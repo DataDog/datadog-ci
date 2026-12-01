@@ -125,15 +125,36 @@ interface SiteExtension {
 }
 
 const getSiteExtensions = (appName: string, rg: string, subscriptionId: string): SiteExtension[] => {
-  try {
-    const url = `/subscriptions/${subscriptionId}/resourceGroups/${rg}/providers/Microsoft.Web/sites/${appName}/siteextensions?api-version=2024-11-01`
-    const output = execSync(`az rest --method get --url "${url}" --output json`)
-    const result = JSON.parse(output)
+  const url = `/subscriptions/${subscriptionId}/resourceGroups/${rg}/providers/Microsoft.Web/sites/${appName}/siteextensions?api-version=2024-11-01`
+  const output = execSync(`az rest --method get --url "${url}" --output json`)
+  const result = JSON.parse(output)
 
-    return result.value || []
-  } catch {
-    return []
+  return result.value || []
+}
+
+// ARM serves this list from the SCM site, which stops answering while the site restarts after `aas instrument`
+// or `aas uninstrument`; each failed read costs about a minute before it fails with GatewayTimeout. Poll, and
+// keep a failed read as unknown instead of absent, so a timeout is never read as a missing extension.
+const verifySiteExtension = (
+  appName: string,
+  rg: string,
+  subscriptionId: string,
+  extensionId: string,
+  expected: boolean
+): void => {
+  let installed: boolean | undefined
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      installed = getSiteExtensions(appName, rg, subscriptionId).some((e) => e.id.includes(extensionId))
+      if (installed === expected) {
+        break
+      }
+    } catch {
+      installed = undefined
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10_000)
   }
+  expect(installed).toBe(expected)
 }
 
 export const verifyLinuxInstrumented = (
@@ -231,9 +252,7 @@ export const verifyWindowsInstrumented = (appName: string, rg: string, subscript
     expect(settings[name]).toBeDefined()
   }
 
-  const extensions = getSiteExtensions(appName, rg, subscriptionId)
-  const ddExtension = extensions.find((e) => e.id.includes('Datadog.AzureAppServices.Node.Apm'))
-  expect(ddExtension).toBeDefined()
+  verifySiteExtension(appName, rg, subscriptionId, 'Datadog.AzureAppServices.Node.Apm', true)
 
   const app = getWebApp(appName, rg)
   const tags = app.tags || {}
@@ -251,9 +270,7 @@ export const verifyWindowsUninstrumented = (appName: string, rg: string, subscri
     expect(settings[name]).toBeUndefined()
   }
 
-  const extensions = getSiteExtensions(appName, rg, subscriptionId)
-  const ddExtensions = extensions.filter((e) => e.id.includes('Datadog.AzureAppServices.'))
-  expect(ddExtensions).toHaveLength(0)
+  verifySiteExtension(appName, rg, subscriptionId, 'Datadog.AzureAppServices.', false)
 
   const app = getWebApp(appName, rg)
   const tags = app.tags || {}
