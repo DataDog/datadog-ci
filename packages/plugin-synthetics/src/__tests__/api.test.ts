@@ -371,7 +371,7 @@ describe('dd-api', () => {
       headers: {etag: '"123"'},
       statusText: 'OK',
       config: {},
-    } as any)
+    })
     const proxyOpts = {protocol: 'http', host: '127.0.0.1', port: 8126} as const
     const api = apiConstructor({...apiConfiguration, ...credentials, proxyOpts})
 
