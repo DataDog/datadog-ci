@@ -5,7 +5,7 @@ import {spawnSync} from 'node:child_process'
 // ESLint's limit of fix passes.
 const maxPasses = 10
 
-const runOxlintFix = () => spawnSync('oxlint', ['--fix', '--format', 'unix'], {encoding: 'utf8', shell: true})
+const runOxlintFix = () => spawnSync('oxlint', ['--fix', '--format', 'unix', ...process.argv.slice(2)], {encoding: 'utf8', shell: true})
 
 const fixUntilStable = (previous, pass) => {
   const result = runOxlintFix()
