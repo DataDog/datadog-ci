@@ -35,6 +35,9 @@ module.exports = {
       'ts-jest',
       {
         tsconfig: 'e2e/tsconfig.json',
+        // Transpile without type-checking: CI runs up to 12 workers, and a type-checking program per worker exhausts
+        // the runner's memory.
+        isolatedModules: true,
       },
     ],
   },

@@ -208,7 +208,7 @@ jobs:
       - name: Run e2e tests
         # The serverless suites (Node 24 only) mostly wait on cloud deployments, and Jest's default of CPU cores - 1
         # (3 workers here) would queue them. Use one worker per running serverless test file, plus one for the rest,
-        # when that's more. Don't go higher: ts-jest type-checks every file, so extra workers just compete for CPU.
+        # when that's more. Don't go higher: extra workers just compete for CPU and memory.
         run: |
           workers=1
           for suite in container-app aas cloud-run lambda ecs-fargate; do
