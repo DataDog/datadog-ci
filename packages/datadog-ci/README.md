@@ -166,7 +166,7 @@ The following `<scope>` and `<command>` values are available.
 
 #### `jvm-mappings`
 
-<sub>**README:** [📚](/packages/base/src/commands/jvm-mappings) | **Documentation:** [🔗](https://docs.datadoghq.com/real_user_monitoring/application_monitoring/android/error_tracking/)</sub>
+<sub>**README:** [📚](/packages/base/src/commands/jvm-mappings) | **Documentation:** [🔗](https://docs.datadoghq.com/real_user_monitoring/application_monitoring/maui/error_tracking/)</sub>
 
 - `upload`: Upload a JVM (R8 or ProGuard) mapping file, keyed by a build ID, for Error Tracking.
 
