@@ -1,4 +1,4 @@
-# JVM Mapping Symbols
+# JVM Mappings
 
 Upload a JVM (R8 or ProGuard) mapping file to Datadog, keyed by a build ID, to deobfuscate the Java and Kotlin frames of errors from Android apps that aren't built with the Datadog Android Gradle plugin, such as .NET MAUI apps.
 
@@ -22,7 +22,7 @@ Additional environment variables available:
 Use the `upload` command to upload the mapping file of a build of your app.
 
 ```bash
-datadog-ci jvm-mapping-symbols upload <mapping-file> --build-id-file <path> --service-name <service> --version <version>
+datadog-ci jvm-mappings upload <mapping-file> --build-id-file <path> --service-name <service> --version <version>
 ```
 
 - `<mapping-file>` (required): the mapping file the build produced, for example `mapping.txt`.

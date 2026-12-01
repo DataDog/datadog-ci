@@ -24,7 +24,7 @@ policy:
             keys:
               - dsyms
               - flutter-symbols
-              - jvm-mapping-symbols
+              - jvm-mappings
               - react-native
               - sourcemaps
               - unity-symbols

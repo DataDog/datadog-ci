@@ -22,7 +22,7 @@ import {cliVersion} from '@datadog/datadog-ci-base/version'
 
 import {apiKeyAuth} from '../../helpers/auth'
 
-import {getJvmMappingSymbolsRequestBuilder, uploadMultipartHelper} from './helpers'
+import {getJvmMappingsRequestBuilder, uploadMultipartHelper} from './helpers'
 import {JVM_MAPPING_FILE_NAME, TYPE_JVM_MAPPING, VALUE_NAME_JVM_MAPPING} from './interfaces'
 import {
   renderArgumentMissingError,
@@ -47,8 +47,8 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 const MAX_BUILD_ID_FILE_SIZE = 1024
 const BYTE_ORDER_MARK = '\uFEFF'
 
-export class JvmMappingSymbolsUploadCommand extends BaseCommand {
-  public static paths = [['jvm-mapping-symbols', 'upload']]
+export class JvmMappingsUploadCommand extends BaseCommand {
+  public static paths = [['jvm-mappings', 'upload']]
 
   public static usage = Command.Usage({
     category: 'RUM',
@@ -61,7 +61,7 @@ export class JvmMappingSymbolsUploadCommand extends BaseCommand {
     examples: [
       [
         'Upload a mapping file with the build ID file the app ships',
-        'datadog-ci jvm-mapping-symbols upload ./mapping.txt --build-id-file ./datadog.buildId --service-name com.example.app --version 1.0.0',
+        'datadog-ci jvm-mappings upload ./mapping.txt --build-id-file ./datadog.buildId --service-name com.example.app --version 1.0.0',
       ],
     ],
   })
@@ -188,18 +188,14 @@ export class JvmMappingSymbolsUploadCommand extends BaseCommand {
       apiKey: this.config.apiKey,
       datadogSite: this.config.datadogSite,
       defaultTags: [`cli_version:${this.cliVersion}`, 'platform:jvm'],
-      prefix: 'datadog.ci.jvm_mapping_symbols.',
+      prefix: 'datadog.ci.jvm_mappings.',
     })
     const apiKeyValidator = newApiKeyValidator({
       apiKey: this.config.apiKey,
       datadogSite: this.config.datadogSite,
       metricsLogger: metricsLogger.logger,
     })
-    const requestBuilder = getJvmMappingSymbolsRequestBuilder(
-      this.config.apiKey,
-      this.cliVersion,
-      this.config.datadogSite
-    )
+    const requestBuilder = getJvmMappingsRequestBuilder(this.config.apiKey, this.cliVersion, this.config.datadogSite)
 
     const payload = {
       content: new Map<string, MultipartValue>([

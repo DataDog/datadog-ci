@@ -7,12 +7,12 @@ import {getRequestBuilder} from '@datadog/datadog-ci-base/helpers/utils'
 
 import {datadogRoute} from '../../helpers/request/datadog-route'
 
-export const getJvmMappingSymbolsRequestBuilder = (apiKey: string, cliVersion: string, site: string) =>
+export const getJvmMappingsRequestBuilder = (apiKey: string, cliVersion: string, site: string) =>
   getRequestBuilder({
     apiKey,
     baseUrl: getBaseSourcemapIntakeUrl(site),
     headers: new Map([
-      ['DD-EVP-ORIGIN', 'datadog-ci_jvm-mapping-symbols'],
+      ['DD-EVP-ORIGIN', 'datadog-ci_jvm-mappings'],
       ['DD-EVP-ORIGIN-VERSION', cliVersion],
     ]),
     overrideUrl: datadogRoute('/api/v2/srcmap'),

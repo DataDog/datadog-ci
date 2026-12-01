@@ -30,7 +30,7 @@ body:
         - dsyms
         - flutter-symbols
         - git-metadata
-        - jvm-mapping-symbols
+        - jvm-mappings
         - junit
         - lambda
         - metric

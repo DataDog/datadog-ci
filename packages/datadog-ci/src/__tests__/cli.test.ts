@@ -137,7 +137,7 @@ describe('cli', () => {
       'ecs-fargate instrument': ['--task-definition', 'my-task-definition'],
       'ecs-fargate uninstrument': ['--task-definition', 'my-task-definition'],
       'elf-symbols upload': [NONEXISTENT_FILE],
-      'jvm-mapping-symbols upload': [
+      'jvm-mappings upload': [
         NONEXISTENT_FILE,
         '--build-id',
         '01234567-89ab-cdef-0123-456789abcdef',

@@ -19,9 +19,9 @@ import {
   renderInvalidBuildId,
   renderInvalidMappingFile,
 } from '../renderer'
-import {JvmMappingSymbolsUploadCommand} from '../upload'
+import {JvmMappingsUploadCommand} from '../upload'
 
-const fixtureDir = 'src/commands/jvm-mapping-symbols/__tests__/fixtures'
+const fixtureDir = 'src/commands/jvm-mappings/__tests__/fixtures'
 const mappingFile = `${fixtureDir}/mapping.txt`
 const buildId = '01234567-89ab-cdef-0123-456789abcdef'
 
@@ -40,9 +40,9 @@ const uploadedPayload = (): MultipartPayload =>
 
 const uploadedEvent = () => JSON.parse((uploadedPayload().content.get('event') as MultipartStringValue).value)
 
-describe('jvm-mapping-symbols upload', () => {
-  const runCommand = async (prepFunction: (command: JvmMappingSymbolsUploadCommand) => void) => {
-    const command = createCommand(JvmMappingSymbolsUploadCommand)
+describe('jvm-mappings upload', () => {
+  const runCommand = async (prepFunction: (command: JvmMappingsUploadCommand) => void) => {
+    const command = createCommand(JvmMappingsUploadCommand)
     command['mappingFile'] = mappingFile
     command['buildId'] = buildId
     command['serviceName'] = 'com.example.app'
@@ -66,7 +66,7 @@ describe('jvm-mapping-symbols upload', () => {
   })
 
   describe('parameter validation', () => {
-    const runCLI = makeRunCLI(JvmMappingSymbolsUploadCommand, ['jvm-mapping-symbols', 'upload'])
+    const runCLI = makeRunCLI(JvmMappingsUploadCommand, ['jvm-mappings', 'upload'])
     const requiredArgs = ['--service-name', 'com.example.app', '--version', '1.2.3', '--disable-git']
 
     test('requires a mapping file', async () => {
@@ -156,7 +156,7 @@ describe('jvm-mapping-symbols upload', () => {
       let tmpDir: string
 
       beforeEach(() => {
-        tmpDir = fs.mkdtempSync(upath.join(os.tmpdir(), 'jvm-mapping-symbols-'))
+        tmpDir = fs.mkdtempSync(upath.join(os.tmpdir(), 'jvm-mappings-'))
       })
 
       afterEach(() => {
