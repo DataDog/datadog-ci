@@ -55,6 +55,12 @@ export const renderInvalidBuildId = (buildId: string) =>
       `for example 01234567-89ab-cdef-0123-456789abcdef.\n`
   )
 
+export const renderBuildIdWithByteOrderMark = () =>
+  chalk.red(
+    `${ICONS.FAILED} Error: the build ID starts with a byte order mark (BOM), which the Datadog Android SDK keeps ` +
+      `as part of the ID, so it wouldn't match. Write the app's datadog.buildId file without a BOM.\n`
+  )
+
 export const renderInvalidSymbolsLocation = (location: string) =>
   chalk.red(`${ICONS.FAILED} Error: ${location} does not exist, or is not a file or a directory.\n`)
 

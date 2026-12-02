@@ -34,6 +34,7 @@ import {readNativeLibraryInfo} from './ndk'
 import {
   renderAllLibrariesStripped,
   renderArgumentMissingError,
+  renderBuildIdWithByteOrderMark,
   renderCommandInfo,
   renderCommandSummary,
   renderConflictingLibraries,
@@ -56,6 +57,7 @@ import {
 } from './renderer'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const BYTE_ORDER_MARK = '\uFEFF'
 // Android only extracts and loads native libraries whose name has this shape.
 const ANDROID_LIBRARY_NAME_REGEX = /^lib.+\.so$/
 
@@ -486,7 +488,12 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
 
     // Trimmed, so that an ID read from a file with a trailing newline is accepted.
     const buildId = this.buildId?.trim()
-    if (!buildId) {
+    if (this.buildId?.startsWith(BYTE_ORDER_MARK)) {
+      // The Android SDK keeps a byte order mark as part of the ID it sends, while trimming removes it: the
+      // uploaded ID would then never match the app's crashes.
+      this.context.stderr.write(renderBuildIdWithByteOrderMark())
+      parametersOkay = false
+    } else if (!buildId) {
       this.context.stderr.write(renderArgumentMissingError('build-id'))
       parametersOkay = false
     } else if (!UUID_REGEX.test(buildId)) {

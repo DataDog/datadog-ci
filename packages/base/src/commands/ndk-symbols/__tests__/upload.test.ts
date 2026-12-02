@@ -15,7 +15,12 @@ import {UploadStatus} from '@datadog/datadog-ci-base/helpers/upload'
 import {cliVersion} from '@datadog/datadog-ci-base/version'
 
 import {uploadMultipartHelper} from '../helpers'
-import {renderArgumentMissingError, renderInvalidBuildId, renderInvalidSymbolsLocation} from '../renderer'
+import {
+  renderArgumentMissingError,
+  renderBuildIdWithByteOrderMark,
+  renderInvalidBuildId,
+  renderInvalidSymbolsLocation,
+} from '../renderer'
 import {NdkSymbolsUploadCommand} from '../upload'
 
 const fixtureDir = 'src/commands/ndk-symbols/__tests__/fixtures'
@@ -93,6 +98,14 @@ describe('ndk-symbols upload', () => {
 
       expect(code).toBe(0)
       expect(uploadedEvent(uploadedPayloads()[0]).build_id).toBe(buildId)
+    })
+
+    test('rejects a build ID that starts with a byte order mark', async () => {
+      const {code, context} = await runCLI([libsDir, '--build-id', `\uFEFF${buildId}`, '--disable-git'])
+
+      expect(code).not.toBe(0)
+      expect(context.stderr.toString()).toContain(renderBuildIdWithByteOrderMark())
+      expect(uploadMultipartHelper).not.toHaveBeenCalled()
     })
 
     test.each(['0', '-5', 'abc'])('rejects a max concurrency of %s', async (maxConcurrency) => {

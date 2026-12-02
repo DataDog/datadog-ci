@@ -42,6 +42,11 @@ datadog-ci ndk-symbols upload <location> --build-id <build-id>
 | `--fips`              | Optional  | Enables FIPS mode. See [FIPS support][2].                                                                                            |
 | `--fips-ignore-error` | Optional  | Ignores errors related to FIPS mode. See [FIPS support][2].                                                                          |
 
+#### Build ID
+
+- Surrounding whitespace is removed, so an ID read from a file that ends with a newline works.
+- The build ID must not start with a byte order mark (BOM). The Datadog Android SDK would keep it as part of the ID, so the uploaded libraries would never match the app's crashes: the command rejects such an ID.
+
 #### Which libraries are uploaded
 
 - **As they are:** each library is uploaded unchanged, under its file name, which is how native crash frames show it. Upload the libraries under the names they have in the app package (APK or AAB): files whose name isn't `lib*.so` are skipped with a warning, because Android doesn't load them, so no crash frame can refer to them.
