@@ -47,6 +47,7 @@ import {
   renderGeneralizedError,
   renderGitWarning,
   renderInvalidBuildId,
+  renderInvalidBuildIdFile,
   renderInvalidSymbolsLocation,
   renderNoSymbols,
   renderNotANativeLibrary,
@@ -502,8 +503,8 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
   }
 
   /**
-   * Reads the build ID from --build-id or --build-id-file and checks it, the same way jvm-mappings does, except for
-   * its case. Returns undefined, after reporting why, when it's missing or invalid.
+   * Reads the build ID from --build-id or --build-id-file and checks it. Returns undefined, after reporting why, when
+   * it's missing or invalid.
    */
   private readBuildId(): string | undefined {
     if ((this.buildId === undefined) === (this.buildIdFile === undefined)) {
@@ -515,7 +516,13 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
     let buildId = this.buildId
     if (this.buildIdFile !== undefined) {
       try {
-        if (fs.statSync(this.buildIdFile).size > MAX_BUILD_ID_FILE_SIZE) {
+        const stats = fs.statSync(this.buildIdFile)
+        if (!stats.isFile()) {
+          this.context.stderr.write(renderUnreadableBuildIdFile(this.buildIdFile, "it's not a file"))
+
+          return undefined
+        }
+        if (stats.size > MAX_BUILD_ID_FILE_SIZE) {
           this.context.stderr.write(renderBuildIdFileTooLarge(this.buildIdFile))
 
           return undefined
@@ -540,7 +547,10 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
     // Trimmed, as a file usually ends with a newline.
     const trimmed = buildId!.trim()
     if (!UUID_REGEX.test(trimmed)) {
-      this.context.stderr.write(renderInvalidBuildId(trimmed))
+      // The content of a file isn't printed: the wrong file could hold a secret, and CI logs are often shared.
+      this.context.stderr.write(
+        this.buildIdFile !== undefined ? renderInvalidBuildIdFile(this.buildIdFile) : renderInvalidBuildId(trimmed)
+      )
 
       return undefined
     }

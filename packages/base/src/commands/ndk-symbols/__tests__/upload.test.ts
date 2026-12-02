@@ -21,7 +21,9 @@ import {
   renderBuildIdOptionsError,
   renderBuildIdWithByteOrderMark,
   renderInvalidBuildId,
+  renderInvalidBuildIdFile,
   renderInvalidSymbolsLocation,
+  renderUnreadableBuildIdFile,
 } from '../renderer'
 import {NdkSymbolsUploadCommand} from '../upload'
 
@@ -105,12 +107,37 @@ describe('ndk-symbols upload', () => {
       expect(uploadedEvent(uploadedPayloads()[0]).build_id).toBe(buildId)
     })
 
-    test('rejects an invalid build ID file', async () => {
-      const {code, context} = await runCLI([libsDir, '--build-id-file', `${buildIdFixtureDir}/invalid.buildId`])
+    test('rejects an invalid build ID file, without printing its content', async () => {
+      const path = `${buildIdFixtureDir}/invalid.buildId`
+      const {code, context} = await runCLI([libsDir, '--build-id-file', path])
 
       expect(code).not.toBe(0)
-      expect(context.stderr.toString()).toContain(renderInvalidBuildId('not-a-uuid'))
+      expect(context.stderr.toString()).toContain(renderInvalidBuildIdFile(path))
+      expect(context.stderr.toString()).not.toContain('not-a-uuid')
       expect(uploadMultipartHelper).not.toHaveBeenCalled()
+    })
+
+    test('does not print a secret from a file given by mistake', async () => {
+      const tmpDir = fs.mkdtempSync(upath.join(os.tmpdir(), 'ndk-symbols-'))
+      try {
+        const path = upath.join(tmpDir, '.env')
+        fs.writeFileSync(path, 'DATADOG_API_KEY=not-a-real-key-0123456789\n')
+
+        const {code, context} = await runCLI([libsDir, '--build-id-file', path])
+
+        expect(code).not.toBe(0)
+        expect(context.stderr.toString()).toContain(renderInvalidBuildIdFile(path))
+        expect(context.stdout.toString() + context.stderr.toString()).not.toContain('not-a-real-key')
+      } finally {
+        fs.rmSync(tmpDir, {recursive: true, force: true})
+      }
+    })
+
+    test('fails if the build ID file is a folder', async () => {
+      const {code, context} = await runCLI([libsDir, '--build-id-file', buildIdFixtureDir])
+
+      expect(code).not.toBe(0)
+      expect(context.stderr.toString()).toContain(renderUnreadableBuildIdFile(buildIdFixtureDir, "it's not a file"))
     })
 
     test('fails if the build ID file cannot be read', async () => {
@@ -139,7 +166,7 @@ describe('ndk-symbols upload', () => {
 
         expect(code).not.toBe(0)
         expect(context.stderr.toString()).toContain(renderBuildIdFileTooLarge(path))
-        expect(context.stderr.toString().length).toBeLessThan(1000)
+        expect(context.stderr.toString()).not.toContain('xxxxxxxxxx')
       } finally {
         fs.rmSync(tmpDir, {recursive: true, force: true})
       }
@@ -183,6 +210,16 @@ describe('ndk-symbols upload', () => {
       expect(context.stderr.toString()).toContain(renderBuildIdWithByteOrderMark())
       expect(uploadMultipartHelper).not.toHaveBeenCalled()
     })
+
+    test.each(['--service-name', '--version', '--variant'])(
+      'rejects %s, which the backend does not use for NDK files',
+      async (option) => {
+        const {code, context} = await runCLI([libsDir, '--build-id', buildId, option, 'value', '--dry-run'])
+
+        expect(code).not.toBe(0)
+        expect(context.stdout.toString() + context.stderr.toString()).toContain(`Unsupported option name ("${option}")`)
+      }
+    )
 
     test.each(['0', '-5', 'abc'])('rejects a max concurrency of %s', async (maxConcurrency) => {
       const {code} = await runCLI([libsDir, '--build-id', buildId, '--max-concurrency', maxConcurrency, '--dry-run'])
@@ -288,17 +325,6 @@ describe('ndk-symbols upload', () => {
         type: 'ndk_symbol_file',
       })
     })
-
-    test.each(['--service-name', '--version', '--variant'])(
-      'rejects %s, which the backend does not use for NDK files',
-      async (option) => {
-        const runCLI = makeRunCLI(NdkSymbolsUploadCommand, ['ndk-symbols', 'upload'])
-        const {code, context} = await runCLI([libsDir, '--build-id', buildId, option, 'value', '--dry-run'])
-
-        expect(code).not.toBe(0)
-        expect(context.stdout.toString() + context.stderr.toString()).toContain(`Unsupported option name ("${option}")`)
-      }
-    )
 
     test('builds the repository part once and attaches it to every upload', async () => {
       const repositoryData = makeFakeRepositoryData()
