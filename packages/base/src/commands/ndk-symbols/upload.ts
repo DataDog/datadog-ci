@@ -111,9 +111,6 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
   private buildIdFile = Option.String('--build-id-file', {
     description: "A file holding the build ID of the app, for example the 'assets/datadog.buildId' file it ships.",
   })
-  private serviceName = Option.String('--service-name', {description: 'The service name of the app.'})
-  private version = Option.String('--version', {description: 'The version of the app.'})
-  private variant = Option.String('--variant', {description: 'The variant (flavor) of the app.'})
   private disableGit = Option.Boolean('--disable-git', false)
   private dryRun = Option.Boolean('--dry-run', false)
   private configPath = Option.String('--config')
@@ -213,9 +210,6 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
       build_id: this.resolvedBuildId!,
       cli_version: this.cliVersion,
       type: TYPE_NDK_SYMBOL_FILE,
-      service: this.serviceName,
-      version: this.version,
-      variant: this.variant,
       git_commit_sha: this.gitData?.hash,
       git_repository_url: this.gitData?.remote,
     }

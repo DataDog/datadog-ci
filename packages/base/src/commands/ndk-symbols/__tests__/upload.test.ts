@@ -257,9 +257,6 @@ describe('ndk-symbols upload', () => {
       await runCommand((cmd) => {
         cmd['symbolsLocations'] = [`${libsDir}/arm64-v8a/libnative.so`]
         cmd['disableGit'] = false
-        cmd['serviceName'] = 'com.example.app'
-        cmd['version'] = '1.2.3'
-        cmd['variant'] = 'prod'
       })
 
       expect(uploadMultipartHelper).toHaveBeenCalledTimes(1)
@@ -268,15 +265,12 @@ describe('ndk-symbols upload', () => {
         build_id: buildId,
         cli_version: cliVersion,
         type: 'ndk_symbol_file',
-        service: 'com.example.app',
-        version: '1.2.3',
-        variant: 'prod',
         git_commit_sha: 'fake-git-hash',
         git_repository_url: 'fake-git-remote',
       })
     })
 
-    test('leaves out service, version and variant when not given', async () => {
+    test('creates the event metadata without git', async () => {
       await runCommand((cmd) => {
         cmd['symbolsLocations'] = [`${libsDir}/arm64-v8a/libnative.so`]
       })
@@ -288,6 +282,17 @@ describe('ndk-symbols upload', () => {
         type: 'ndk_symbol_file',
       })
     })
+
+    test.each(['--service-name', '--version', '--variant'])(
+      'rejects %s, which the backend does not use for NDK files',
+      async (option) => {
+        const runCLI = makeRunCLI(NdkSymbolsUploadCommand, ['ndk-symbols', 'upload'])
+        const {code, context} = await runCLI([libsDir, '--build-id', buildId, option, 'value', '--dry-run'])
+
+        expect(code).not.toBe(0)
+        expect(context.stdout.toString() + context.stderr.toString()).toContain(`Unsupported option name ("${option}")`)
+      }
+    )
 
     test('builds the repository part once and attaches it to every upload', async () => {
       const repositoryData = makeFakeRepositoryData()

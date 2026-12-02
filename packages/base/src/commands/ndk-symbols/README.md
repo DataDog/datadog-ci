@@ -32,9 +32,6 @@ datadog-ci ndk-symbols upload <location> --build-id-file <path>
 | --------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `--build-id`          | Required¹ | The build ID of the app, as a UUID (for example `01234567-89ab-cdef-0123-456789abcdef`).                                             |
 | `--build-id-file`     | Required¹ | A file holding the build ID of the app, such as the `datadog.buildId` file it ships.                                                 |
-| `--service-name`      | Optional  | The service name of the app.                                                                                                         |
-| `--version`           | Optional  | The version of the app.                                                                                                              |
-| `--variant`           | Optional  | The variant (flavor) of the app.                                                                                                     |
 | `--dry-run`           | Optional  | Runs the command without the final upload step. All other checks are performed. Defaults to `false`.                                 |
 | `--max-concurrency`   | Optional  | The number of concurrent upload requests to the API. Defaults to `20`.                                                               |
 | `--repository-url`    | Optional  | Overrides the remote repository URL used for git metadata, instead of the one derived from the local `.git` directory.               |
