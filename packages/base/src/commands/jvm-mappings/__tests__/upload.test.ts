@@ -17,6 +17,7 @@ import {
   renderBuildIdOptionsError,
   renderBuildIdWithByteOrderMark,
   renderInvalidBuildId,
+  renderInvalidBuildIdFile,
   renderInvalidMappingFile,
 } from '../renderer'
 import {JvmMappingsUploadCommand} from '../upload'
@@ -121,14 +122,25 @@ describe('jvm-mappings upload', () => {
       }
     )
 
-    test('rejects an invalid build ID file', async () => {
+    test('rejects an invalid build ID file, without printing its content', async () => {
       const {exitCode, errors} = await runCommand((cmd) => {
         cmd['buildId'] = undefined
         cmd['buildIdFile'] = `${fixtureDir}/invalid.buildId`
       })
 
       expect(exitCode).not.toBe(0)
-      expect(errors).toContain(renderInvalidBuildId('not-a-uuid'))
+      expect(errors).toContain(renderInvalidBuildIdFile(`${fixtureDir}/invalid.buildId`))
+      expect(errors).not.toContain('not-a-uuid')
+    })
+
+    test('fails if the build ID file is a folder', async () => {
+      const {exitCode, errors} = await runCommand((cmd) => {
+        cmd['buildId'] = undefined
+        cmd['buildIdFile'] = fixtureDir
+      })
+
+      expect(exitCode).not.toBe(0)
+      expect(errors).toContain(`could not read the build ID file ${fixtureDir}: it's not a file`)
     })
 
     test('fails if the build ID file cannot be read', async () => {
@@ -190,7 +202,21 @@ describe('jvm-mappings upload', () => {
 
         expect(exitCode).not.toBe(0)
         expect(errors).toContain(renderBuildIdFileTooLarge(path))
-        expect(errors.length).toBeLessThan(1000)
+        expect(errors).not.toContain('xxxxxxxxxx')
+      })
+
+      test('does not print a secret from a file given by mistake', async () => {
+        const path = upath.join(tmpDir, '.env')
+        fs.writeFileSync(path, 'DATADOG_API_KEY=not-a-real-key-0123456789\n')
+
+        const {exitCode, output, errors} = await runCommand((cmd) => {
+          cmd['buildId'] = undefined
+          cmd['buildIdFile'] = path
+        })
+
+        expect(exitCode).not.toBe(0)
+        expect(errors).toContain(renderInvalidBuildIdFile(path))
+        expect(output + errors).not.toContain('not-a-real-key')
       })
 
       test('fails if the mapping file cannot be read', async () => {

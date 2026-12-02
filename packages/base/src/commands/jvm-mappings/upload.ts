@@ -36,6 +36,7 @@ import {
   renderGeneralizedError,
   renderGitWarning,
   renderInvalidBuildId,
+  renderInvalidBuildIdFile,
   renderInvalidMappingFile,
   renderRetriedUpload,
   renderUnreadableBuildIdFile,
@@ -250,7 +251,13 @@ export class JvmMappingsUploadCommand extends BaseCommand {
     let buildId = this.buildId
     if (this.buildIdFile !== undefined) {
       try {
-        if (fs.statSync(this.buildIdFile).size > MAX_BUILD_ID_FILE_SIZE) {
+        const stats = fs.statSync(this.buildIdFile)
+        if (!stats.isFile()) {
+          this.context.stderr.write(renderUnreadableBuildIdFile(this.buildIdFile, "it's not a file"))
+
+          return undefined
+        }
+        if (stats.size > MAX_BUILD_ID_FILE_SIZE) {
           this.context.stderr.write(renderBuildIdFileTooLarge(this.buildIdFile))
 
           return undefined
@@ -276,7 +283,10 @@ export class JvmMappingsUploadCommand extends BaseCommand {
     // matches mapping files to events by an exact comparison of the build ID.
     const trimmed = buildId!.trim()
     if (!UUID_REGEX.test(trimmed)) {
-      this.context.stderr.write(renderInvalidBuildId(trimmed))
+      // The content of a file isn't printed: the wrong file could hold a secret, and CI logs are often shared.
+      this.context.stderr.write(
+        this.buildIdFile !== undefined ? renderInvalidBuildIdFile(this.buildIdFile) : renderInvalidBuildId(trimmed)
+      )
 
       return undefined
     }

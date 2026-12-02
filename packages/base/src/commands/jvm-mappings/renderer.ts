@@ -69,6 +69,12 @@ export const renderInvalidBuildId = (buildId: string) => {
   )
 }
 
+export const renderInvalidBuildIdFile = (path: string) =>
+  chalk.red(
+    `${ICONS.FAILED} Error: ${path} doesn't hold a valid build ID. It must hold only a UUID, ` +
+      `for example 01234567-89ab-cdef-0123-456789abcdef, like the app's 'assets/datadog.buildId' file.\n`
+  )
+
 export const renderBuildIdFileTooLarge = (path: string) =>
   chalk.red(`${ICONS.FAILED} Error: ${path} is too large to be a build ID file.\n`)
 
