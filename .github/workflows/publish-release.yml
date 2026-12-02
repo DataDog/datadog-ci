@@ -447,7 +447,7 @@ jobs:
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
-          node-version: 22.19.0
+          node-version: 26
       - run: yarn install --immutable --mode=skip-build
       - name: Lint packages
         run: yarn lint:packages
@@ -475,7 +475,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
-          node-version: '24' # Needed for OIDC publishing
+          node-version: '26'
           registry-url: 'https://registry.npmjs.org'
       - run: yarn install --immutable
       - run: yarn build

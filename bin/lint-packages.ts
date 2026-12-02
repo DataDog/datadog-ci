@@ -465,41 +465,37 @@ ${e2eTestDependencies}
   }
 }`
 
+const AUTO_INSTALL_NODE_VERSION = 26
+
 const npxArguments = ['@datadog/datadog-ci', ...builtinPlugins.map((p) => p.packageJson.name)]
-  .map((name) => `-p ./artifacts/${name.replace('/', '-')}-20.tgz \\`)
+  .map((name) => `-p ./artifacts/${name.replace('/', '-')}-${AUTO_INSTALL_NODE_VERSION}.tgz \\`)
   .join('\n')
 
 // No matrix version for auto-install e2e tests.
-const overridesNode20 = builtinPlugins
+const autoInstallBuiltinPluginOverrides = builtinPlugins
   .map((p) => p.packageJson.name)
-  .map((name) => `    "${name}": "file:./artifacts/${name.replace('/', '-')}-20.tgz"`)
+  .map((name) => `    "${name}": "file:./artifacts/${name.replace('/', '-')}-${AUTO_INSTALL_NODE_VERSION}.tgz"`)
   .join(',\n')
 
 // No plugins installed. Only the built-in plugins are overridden.
 const npmTestProjectPackageJson = `{
   "name": "datadog-ci-plugin-auto-install-npm",
   "overrides": {
-${overridesNode20}
+${autoInstallBuiltinPluginOverrides}
   },
   "dependencies": {
-    "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-20.tgz"
+    "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-${AUTO_INSTALL_NODE_VERSION}.tgz"
   }
 }`
-
-// No matrix version for auto-install e2e tests.
-const resolutionsNode20 = builtinPlugins
-  .map((p) => p.packageJson.name)
-  .map((name) => `    "${name}": "file:./artifacts/${name.replace('/', '-')}-20.tgz"`)
-  .join(',\n')
 
 // No plugins installed. Only the built-in plugins are overridden.
 const yarnTestProjectPackageJson = `{
   "name": "datadog-ci-plugin-auto-install-yarn",
   "resolutions": {
-${resolutionsNode20}
+${autoInstallBuiltinPluginOverrides}
   },
   "dependencies": {
-    "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-20.tgz"
+    "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-${AUTO_INSTALL_NODE_VERSION}.tgz"
   }
 }`
 
