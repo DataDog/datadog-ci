@@ -34,6 +34,8 @@ import {readNativeLibraryInfo} from './ndk'
 import {
   renderAllLibrariesStripped,
   renderArgumentMissingError,
+  renderBuildIdFileTooLarge,
+  renderBuildIdOptionsError,
   renderBuildIdWithByteOrderMark,
   renderCommandInfo,
   renderCommandSummary,
@@ -50,6 +52,7 @@ import {
   renderNotANativeLibrary,
   renderRetriedUpload,
   renderUnexpectedName,
+  renderUnreadableBuildIdFile,
   renderUnreadableFile,
   renderUnreadableFolder,
   renderUnverifiedLibrary,
@@ -57,6 +60,8 @@ import {
 } from './renderer'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// A build ID file holds a single UUID: anything much bigger is the wrong file.
+const MAX_BUILD_ID_FILE_SIZE = 1024
 const BYTE_ORDER_MARK = '\uFEFF'
 // Android only extracts and loads native libraries whose name has this shape.
 const ANDROID_LIBRARY_NAME_REGEX = /^lib.+\.so$/
@@ -91,13 +96,20 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
         'Upload the native libraries of all ABIs in the given directory',
         'datadog-ci ndk-symbols upload ./native-symbols --build-id 01234567-89ab-cdef-0123-456789abcdef',
       ],
+      [
+        'Upload them with the build ID file the app ships',
+        'datadog-ci ndk-symbols upload ./native-symbols --build-id-file ./datadog.buildId',
+      ],
     ],
   })
 
   public static authRequirement = apiKeyAuth
 
   private buildId = Option.String('--build-id', {
-    description: "Required. The build ID of the app, as shipped in its 'assets/datadog.buildId' file: a UUID.",
+    description: "The build ID of the app, as shipped in its 'assets/datadog.buildId' file: a UUID.",
+  })
+  private buildIdFile = Option.String('--build-id-file', {
+    description: "A file holding the build ID of the app, for example the 'assets/datadog.buildId' file it ships.",
   })
   private serviceName = Option.String('--service-name', {description: 'The service name of the app.'})
   private version = Option.String('--version', {description: 'The version of the app.'})
@@ -117,6 +129,7 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
   }
   private gitData?: RepositoryData
   private gitRepositoryPayload?: MultipartValue
+  private resolvedBuildId?: string
 
   private fips = Option.Boolean('--fips', false)
   private fipsIgnoreError = Option.Boolean('--fips-ignore-error', false)
@@ -134,7 +147,7 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
 
     const initialTime = Date.now()
 
-    this.context.stdout.write(renderCommandInfo(this.dryRun, this.buildId!, this.symbolsLocations))
+    this.context.stdout.write(renderCommandInfo(this.dryRun, this.resolvedBuildId!, this.symbolsLocations))
 
     this.config = await resolveConfigFromFileAndEnvironment(
       this.config,
@@ -197,7 +210,7 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
   private getMetadata(arch: NdkArch): NdkSymbolFileMetadata {
     return {
       arch,
-      build_id: this.buildId!,
+      build_id: this.resolvedBuildId!,
       cli_version: this.cliVersion,
       type: TYPE_NDK_SYMBOL_FILE,
       service: this.serviceName,
@@ -486,25 +499,59 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
       }
     }
 
-    // Trimmed, so that an ID read from a file with a trailing newline is accepted.
-    const buildId = this.buildId?.trim()
-    if (this.buildId?.startsWith(BYTE_ORDER_MARK)) {
-      // The Android SDK keeps a byte order mark as part of the ID it sends, while trimming removes it: the
-      // uploaded ID would then never match the app's crashes.
-      this.context.stderr.write(renderBuildIdWithByteOrderMark())
+    this.resolvedBuildId = this.readBuildId()
+    if (this.resolvedBuildId === undefined) {
       parametersOkay = false
-    } else if (!buildId) {
-      this.context.stderr.write(renderArgumentMissingError('build-id'))
-      parametersOkay = false
-    } else if (!UUID_REGEX.test(buildId)) {
-      this.context.stderr.write(renderInvalidBuildId(buildId))
-      parametersOkay = false
-    } else {
-      // The backend stores the build ID as a UUID: send its canonical, lowercase form.
-      this.buildId = buildId.toLowerCase()
     }
 
     return parametersOkay
+  }
+
+  /**
+   * Reads the build ID from --build-id or --build-id-file and checks it, the same way jvm-mappings does, except for
+   * its case. Returns undefined, after reporting why, when it's missing or invalid.
+   */
+  private readBuildId(): string | undefined {
+    if ((this.buildId === undefined) === (this.buildIdFile === undefined)) {
+      this.context.stderr.write(renderBuildIdOptionsError())
+
+      return undefined
+    }
+
+    let buildId = this.buildId
+    if (this.buildIdFile !== undefined) {
+      try {
+        if (fs.statSync(this.buildIdFile).size > MAX_BUILD_ID_FILE_SIZE) {
+          this.context.stderr.write(renderBuildIdFileTooLarge(this.buildIdFile))
+
+          return undefined
+        }
+        buildId = fs.readFileSync(this.buildIdFile, 'utf8')
+      } catch (error) {
+        this.context.stderr.write(renderUnreadableBuildIdFile(this.buildIdFile, (error as Error).message))
+
+        return undefined
+      }
+    }
+
+    // The Android SDK keeps a byte order mark as part of the ID it sends, while trimming removes it: the uploaded
+    // ID would then never match the app's crashes.
+    if (buildId!.startsWith(BYTE_ORDER_MARK)) {
+      this.context.stderr.write(renderBuildIdWithByteOrderMark())
+
+      return undefined
+    }
+
+    // Trimmed, as a file usually ends with a newline.
+    const trimmed = buildId!.trim()
+    if (!UUID_REGEX.test(trimmed)) {
+      this.context.stderr.write(renderInvalidBuildId(trimmed))
+
+      return undefined
+    }
+
+    // The backend stores the build ID as a UUID: send its canonical, lowercase form.
+    return trimmed.toLowerCase()
   }
 }
 

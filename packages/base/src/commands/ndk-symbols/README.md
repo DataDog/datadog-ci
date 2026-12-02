@@ -22,15 +22,16 @@ Additional environment variables available:
 Use the `upload` command to upload the native libraries of a build of your app.
 
 ```bash
-datadog-ci ndk-symbols upload <location> --build-id <build-id>
+datadog-ci ndk-symbols upload <location> --build-id-file <path>
 ```
 
 - `<location>` (required, variadic): one or more directories or file paths. Directories are scanned recursively for `.so` files.
-- `--build-id` must be the build ID the app ships in its `assets/datadog.buildId` file. The Datadog Android SDK sends it with every native crash, and the backend uses it to find the symbols of that exact build.
+- The build ID must be the one the app ships in its `assets/datadog.buildId` file. The Datadog Android SDK sends it with every native crash, and the backend uses it to find the symbols of that exact build. Give it with exactly one of `--build-id` or `--build-id-file`.
 
 | Parameter             | Condition | Description                                                                                                                          |
 | --------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `--build-id`          | Required  | The build ID of the app, as a UUID (for example `01234567-89ab-cdef-0123-456789abcdef`).                                             |
+| `--build-id`          | Required¹ | The build ID of the app, as a UUID (for example `01234567-89ab-cdef-0123-456789abcdef`).                                             |
+| `--build-id-file`     | Required¹ | A file holding the build ID of the app, such as the `datadog.buildId` file it ships.                                                 |
 | `--service-name`      | Optional  | The service name of the app.                                                                                                         |
 | `--version`           | Optional  | The version of the app.                                                                                                              |
 | `--variant`           | Optional  | The variant (flavor) of the app.                                                                                                     |
@@ -42,10 +43,12 @@ datadog-ci ndk-symbols upload <location> --build-id <build-id>
 | `--fips`              | Optional  | Enables FIPS mode. See [FIPS support][2].                                                                                            |
 | `--fips-ignore-error` | Optional  | Ignores errors related to FIPS mode. See [FIPS support][2].                                                                          |
 
+¹ Exactly one of `--build-id` and `--build-id-file` is required.
+
 #### Build ID
 
-- Surrounding whitespace is removed, so an ID read from a file that ends with a newline works.
-- The build ID must not start with a byte order mark (BOM). The Datadog Android SDK would keep it as part of the ID, so the uploaded libraries would never match the app's crashes: the command rejects such an ID.
+- Surrounding whitespace is removed, so a file that ends with a newline works. The ID is sent in lower case: the backend reads it as a UUID, so its case doesn't matter.
+- The build ID must not start with a byte order mark (BOM). The Datadog Android SDK would keep it as part of the ID, so the uploaded libraries would never match the app's crashes: the command rejects such an ID or file.
 
 #### Which libraries are uploaded
 

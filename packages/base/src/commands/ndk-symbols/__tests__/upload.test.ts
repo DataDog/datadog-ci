@@ -17,6 +17,8 @@ import {cliVersion} from '@datadog/datadog-ci-base/version'
 import {uploadMultipartHelper} from '../helpers'
 import {
   renderArgumentMissingError,
+  renderBuildIdFileTooLarge,
+  renderBuildIdOptionsError,
   renderBuildIdWithByteOrderMark,
   renderInvalidBuildId,
   renderInvalidSymbolsLocation,
@@ -25,6 +27,7 @@ import {NdkSymbolsUploadCommand} from '../upload'
 
 const fixtureDir = 'src/commands/ndk-symbols/__tests__/fixtures'
 const libsDir = `${fixtureDir}/libs`
+const buildIdFixtureDir = `${fixtureDir}/build-id`
 const buildId = '01234567-89ab-cdef-0123-456789abcdef'
 
 jest.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', () => ({
@@ -72,7 +75,74 @@ describe('ndk-symbols upload', () => {
       const {code, context} = await runCLI([libsDir, '--dry-run'])
 
       expect(code).not.toBe(0)
-      expect(context.stderr.toString()).toContain(renderArgumentMissingError('build-id'))
+      expect(context.stderr.toString()).toContain(renderBuildIdOptionsError())
+    })
+
+    test('rejects both --build-id and --build-id-file', async () => {
+      const {code, context} = await runCLI([
+        libsDir,
+        '--build-id',
+        buildId,
+        '--build-id-file',
+        `${buildIdFixtureDir}/datadog.buildId`,
+        '--dry-run',
+      ])
+
+      expect(code).not.toBe(0)
+      expect(context.stderr.toString()).toContain(renderBuildIdOptionsError())
+    })
+
+    test('reads the build ID from a file, and sends it in lower case', async () => {
+      // The file holds the ID in upper case, followed by a newline.
+      const {code} = await runCLI([
+        `${libsDir}/x86`,
+        '--build-id-file',
+        `${buildIdFixtureDir}/datadog.buildId`,
+        '--disable-git',
+      ])
+
+      expect(code).toBe(0)
+      expect(uploadedEvent(uploadedPayloads()[0]).build_id).toBe(buildId)
+    })
+
+    test('rejects an invalid build ID file', async () => {
+      const {code, context} = await runCLI([libsDir, '--build-id-file', `${buildIdFixtureDir}/invalid.buildId`])
+
+      expect(code).not.toBe(0)
+      expect(context.stderr.toString()).toContain(renderInvalidBuildId('not-a-uuid'))
+      expect(uploadMultipartHelper).not.toHaveBeenCalled()
+    })
+
+    test('fails if the build ID file cannot be read', async () => {
+      const path = `${buildIdFixtureDir}/does-not-exist.buildId`
+      const {code, context} = await runCLI([libsDir, '--build-id-file', path])
+
+      expect(code).not.toBe(0)
+      expect(context.stderr.toString()).toContain(`could not read the build ID file ${path}`)
+    })
+
+    test('rejects a build ID file that starts with a byte order mark', async () => {
+      const {code, context} = await runCLI([libsDir, '--build-id-file', `${buildIdFixtureDir}/bom.buildId`])
+
+      expect(code).not.toBe(0)
+      expect(context.stderr.toString()).toContain(renderBuildIdWithByteOrderMark())
+      expect(uploadMultipartHelper).not.toHaveBeenCalled()
+    })
+
+    test('rejects a build ID file too large to be one, without printing it', async () => {
+      const tmpDir = fs.mkdtempSync(upath.join(os.tmpdir(), 'ndk-symbols-'))
+      try {
+        const path = upath.join(tmpDir, 'libnative.so')
+        fs.writeFileSync(path, 'x'.repeat(10000))
+
+        const {code, context} = await runCLI([libsDir, '--build-id-file', path])
+
+        expect(code).not.toBe(0)
+        expect(context.stderr.toString()).toContain(renderBuildIdFileTooLarge(path))
+        expect(context.stderr.toString().length).toBeLessThan(1000)
+      } finally {
+        fs.rmSync(tmpDir, {recursive: true, force: true})
+      }
     })
 
     test.each(['not-a-uuid', '0123456789abcdef0123456789abcdef', `${buildId}0`, `{${buildId}}`])(
