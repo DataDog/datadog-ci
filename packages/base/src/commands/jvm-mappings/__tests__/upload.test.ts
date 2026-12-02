@@ -152,6 +152,22 @@ describe('jvm-mappings upload', () => {
       expect(uploadMultipartHelper).not.toHaveBeenCalled()
     })
 
+    // The Android SDK keeps a byte order mark wherever it is, while trimming would remove one at either end.
+    test.each([
+      ['at the start', `\uFEFF${buildId}`],
+      ['after leading whitespace', ` \uFEFF${buildId}`],
+      ['at the end', `${buildId}\uFEFF\n`],
+      ['after a trailing newline', `${buildId}\n\uFEFF`],
+    ])('rejects a build ID with a byte order mark %s', async (_, buildIdWithBom) => {
+      const {exitCode, errors} = await runCommand((cmd) => {
+        cmd['buildId'] = buildIdWithBom
+      })
+
+      expect(exitCode).not.toBe(0)
+      expect(errors).toContain(renderBuildIdWithByteOrderMark())
+      expect(uploadMultipartHelper).not.toHaveBeenCalled()
+    })
+
     describe('with files made for the test', () => {
       let tmpDir: string
 

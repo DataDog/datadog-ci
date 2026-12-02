@@ -50,7 +50,7 @@ datadog-ci jvm-mappings upload <mapping-file> --build-id-file <path> --service-n
 - The backend keeps one mapping file per build ID, service, version and variant, and ignores later uploads of the same one, even though the command reports them as uploaded. Each build of the app should ship a new build ID.
 - To fix a mapping file uploaded with the wrong service, version or variant, delete it before uploading it again: otherwise both are kept for the same build ID, and either one can be used.
 - Upload the mapping file before releasing the app: errors received before it's available are grouped in Error Tracking with their obfuscated frames.
-- The build ID file must not start with a byte order mark (BOM), which the Datadog Android SDK would keep as part of the ID: the command rejects such a file.
+- The build ID must not contain a byte order mark (BOM), even before or after it, which the Datadog Android SDK would keep as part of the ID: the command rejects such an ID or file.
 
 The command ends with the same summary line as the other symbol commands. Like them, it exits with `0` when the upload fails: check the summary.
 

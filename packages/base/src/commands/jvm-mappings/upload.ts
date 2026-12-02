@@ -263,9 +263,10 @@ export class JvmMappingsUploadCommand extends BaseCommand {
       }
     }
 
-    // The Android SDK keeps a byte order mark as part of the ID it sends, while trimming here would remove it:
-    // the uploaded ID would then never match the app's events.
-    if (buildId!.startsWith(BYTE_ORDER_MARK)) {
+    // The Android SDK keeps a byte order mark as part of the ID it sends, wherever it is (its trim doesn't remove
+    // one), while trimming here removes it at either end: the uploaded ID would then never match the app's events.
+    // No valid ID contains one, so it's rejected anywhere.
+    if (buildId!.includes(BYTE_ORDER_MARK)) {
       this.context.stderr.write(renderBuildIdWithByteOrderMark())
 
       return undefined
