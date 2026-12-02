@@ -178,7 +178,7 @@ The following `<scope>` and `<command>` values are available.
 
 #### `ndk-symbols`
 
-<sub>**README:** [📚](/packages/base/src/commands/ndk-symbols) | **Documentation:** [🔗](https://docs.datadoghq.com/real_user_monitoring/application_monitoring/android/error_tracking/)</sub>
+<sub>**README:** [📚](/packages/base/src/commands/ndk-symbols) | **Documentation:** [🔗](https://docs.datadoghq.com/real_user_monitoring/application_monitoring/maui/error_tracking/)</sub>
 
 - `upload`: Upload Android native libraries (NDK symbol files) for Error Tracking.
 
