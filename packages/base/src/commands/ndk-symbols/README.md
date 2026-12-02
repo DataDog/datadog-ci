@@ -45,7 +45,7 @@ datadog-ci ndk-symbols upload <location> --build-id-file <path>
 #### Build ID
 
 - Surrounding whitespace is removed, so a file that ends with a newline works. The ID is sent in lower case: the backend reads it as a UUID, so its case doesn't matter.
-- The build ID must not start with a byte order mark (BOM). The Datadog Android SDK would keep it as part of the ID, so the uploaded libraries would never match the app's crashes: the command rejects such an ID or file.
+- The build ID must not contain a byte order mark (BOM), even before or after it. The Datadog Android SDK would keep it as part of the ID, so the uploaded libraries would never match the app's crashes: the command rejects such an ID or file.
 
 #### Which libraries are uploaded
 

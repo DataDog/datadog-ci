@@ -170,8 +170,14 @@ describe('ndk-symbols upload', () => {
       expect(uploadedEvent(uploadedPayloads()[0]).build_id).toBe(buildId)
     })
 
-    test('rejects a build ID that starts with a byte order mark', async () => {
-      const {code, context} = await runCLI([libsDir, '--build-id', `\uFEFF${buildId}`, '--disable-git'])
+    // The Android SDK keeps a byte order mark wherever it is, while trimming would remove one at either end.
+    test.each([
+      ['at the start', `\uFEFF${buildId}`],
+      ['after leading whitespace', ` \uFEFF${buildId}`],
+      ['at the end', `${buildId}\uFEFF\n`],
+      ['after a trailing newline', `${buildId}\n\uFEFF`],
+    ])('rejects a build ID with a byte order mark %s', async (_, buildIdWithBom) => {
+      const {code, context} = await runCLI([libsDir, '--build-id', buildIdWithBom, '--disable-git'])
 
       expect(code).not.toBe(0)
       expect(context.stderr.toString()).toContain(renderBuildIdWithByteOrderMark())

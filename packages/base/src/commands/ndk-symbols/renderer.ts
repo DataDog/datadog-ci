@@ -73,7 +73,7 @@ export const renderInvalidBuildId = (buildId: string) => {
 
 export const renderBuildIdWithByteOrderMark = () =>
   chalk.red(
-    `${ICONS.FAILED} Error: the build ID starts with a byte order mark (BOM), which the Datadog Android SDK keeps ` +
+    `${ICONS.FAILED} Error: the build ID contains a byte order mark (BOM), which the Datadog Android SDK keeps ` +
       `as part of the ID, so it wouldn't match. Write the app's datadog.buildId file without a BOM.\n`
   )
 
