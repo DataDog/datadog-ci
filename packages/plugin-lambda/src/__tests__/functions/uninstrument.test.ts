@@ -16,8 +16,8 @@ import {
   DD_LLMOBS_ML_APP_ENV_VAR,
 } from '@datadog/datadog-ci-base/helpers/serverless/constants'
 import {mockClient} from 'aws-sdk-client-mock'
-
 import 'aws-sdk-client-mock-jest'
+
 import {
   API_KEY_SECRET_ARN_ENV_VAR,
   AWS_LAMBDA_EXEC_WRAPPER,
@@ -39,7 +39,6 @@ import {
   getUninstrumentedFunctionConfigsFromRegEx,
 } from '../../functions/uninstrument'
 import * as loggroup from '../../loggroup'
-
 import {mockLambdaClientCommands, mockLambdaConfigurations} from '../fixtures'
 
 describe('uninstrument', () => {

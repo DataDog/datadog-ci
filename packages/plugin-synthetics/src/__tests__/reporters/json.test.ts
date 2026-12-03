@@ -1,11 +1,10 @@
 import fsp from 'fs/promises'
 
+import type {Args} from '../../reporters/json'
 import type {CommandContext} from '@datadog/datadog-ci-base'
 import type {Writable} from 'stream'
 
-import type {Args} from '../../reporters/json'
 import {JSONReporter} from '../../reporters/json'
-
 import {getBrowserResult, getBrowserTest} from '../fixtures'
 
 describe('JSON reporter', () => {

@@ -1,11 +1,9 @@
+import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
 import {Command, Option} from 'clipanion'
 import * as t from 'typanion'
 
-import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
-
-import {apiKeyAuth} from '../../helpers/auth'
-
 import {BaseCommand} from '../..'
+import {apiKeyAuth} from '../../helpers/auth'
 
 export class DoraDeploymentCommand extends BaseCommand {
   public static paths = [['dora', 'deployment']]

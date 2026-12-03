@@ -1,3 +1,5 @@
+import type {MobileAppUploadResult, UploadApplicationCommandConfig} from '../../interfaces'
+
 import {createCommand, getRequestError} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {toBoolean} from '@datadog/datadog-ci-base/helpers/env'
 import * as ciUtils from '@datadog/datadog-ci-base/helpers/utils'
@@ -5,7 +7,6 @@ import * as ciUtils from '@datadog/datadog-ci-base/helpers/utils'
 import {EndpointError} from '../../api'
 import {PluginCommand as UploadApplicationCommand} from '../../commands/upload-application'
 import {CriticalError} from '../../errors'
-import type {MobileAppUploadResult, UploadApplicationCommandConfig} from '../../interfaces'
 import * as mobile from '../../mobile'
 
 describe('upload-application', () => {

@@ -1,5 +1,7 @@
 jest.mock('../../loggroup')
 
+import type {InstrumentationSettings} from '../../interfaces'
+
 import {Architecture, LambdaClient, Runtime} from '@aws-sdk/client-lambda'
 import {MOCK_DATADOG_API_KEY} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {API_KEY_ENV_VAR, CI_API_KEY_ENV_VAR} from '@datadog/datadog-ci-base/helpers/serverless/constants'
@@ -8,8 +10,6 @@ import {mockClient} from 'aws-sdk-client-mock'
 import {CI_API_KEY_SECRET_ARN_ENV_VAR, CI_KMS_API_KEY_ENV_VAR, DEFAULT_LAYER_AWS_ACCOUNT} from '../../constants'
 import * as commons from '../../functions/commons'
 import {calculateUpdateRequest} from '../../functions/instrument'
-import type {InstrumentationSettings} from '../../interfaces'
-
 import {mockAwsAccount, mockLambdaClientCommands, mockLambdaLayers} from '../fixtures'
 
 describe('instrument', () => {

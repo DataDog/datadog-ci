@@ -3,9 +3,6 @@ import {platform} from 'os'
 
 import type {Dsym, GitData} from '../interfaces'
 
-import {Cli} from 'clipanion'
-import upath from 'upath'
-
 import {createMockContext, getEnvVarPlaceholders} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import * as APIKeyHelpers from '@datadog/datadog-ci-base/helpers/apikey'
 import {
@@ -15,6 +12,8 @@ import {
 import {TrackedFilesMatcher, getRepositoryData} from '@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'
 import {globSync} from '@datadog/datadog-ci-base/helpers/glob'
 import {buildPath} from '@datadog/datadog-ci-base/helpers/utils'
+import {Cli} from 'clipanion'
+import upath from 'upath'
 
 import {CompressedDsym} from '../interfaces'
 import {DsymsUploadCommand} from '../upload'

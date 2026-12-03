@@ -3,6 +3,9 @@ import fs from 'fs'
 import {mkdtemp} from 'fs/promises'
 import os from 'os'
 
+import type {RequestBuilder} from '../../helpers/interfaces'
+import type {Logger} from '../../helpers/logger'
+import type {RequestResponse} from '../../helpers/request'
 import type * as simpleGit from 'simple-git'
 
 import FormData from 'form-data'
@@ -10,10 +13,7 @@ import {lte} from 'semver'
 import upath from 'upath'
 
 import {getDefaultRemoteName, gitRemote as getRepoURL} from '../../helpers/git/get-git-data'
-import type {RequestBuilder} from '../../helpers/interfaces'
-import type {Logger} from '../../helpers/logger'
 import {isRequestError} from '../../helpers/request'
-import type {RequestResponse} from '../../helpers/request'
 import {datadogRoute} from '../../helpers/request/datadog-route'
 import {retryRequest} from '../../helpers/retry'
 

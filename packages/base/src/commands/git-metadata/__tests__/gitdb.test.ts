@@ -15,7 +15,6 @@ jest.mock('../../../helpers/request', () => ({
 import {Logger, LogLevel} from '../../../helpers/logger'
 import * as requestModule from '../../../helpers/request'
 import {getRequestBuilder} from '../../../helpers/utils'
-
 import {uploadPackfile, uploadToGitDB} from '../gitdb'
 
 describe('gitdb', () => {

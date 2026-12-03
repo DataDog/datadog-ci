@@ -9,10 +9,6 @@ Object.defineProperty(process, 'platform', {
   writable: true,
 })
 
-import type {CommandContext} from '@datadog/datadog-ci-base'
-
-import {MOCK_BASE_URL} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
-
 import type {
   MainReporter,
   Result,
@@ -24,12 +20,15 @@ import type {
   TestPlan,
   UserConfigOverride,
 } from '../../interfaces'
+import type {InitialSummary} from '../../utils/public'
+import type {CommandContext} from '@datadog/datadog-ci-base'
+
+import {MOCK_BASE_URL} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+
 import {ExecutionRule} from '../../interfaces'
 import {DefaultReporter, renderApiRequestDescription} from '../../reporters/default'
 import {isTimedOutRetry} from '../../utils/internal'
-import type {InitialSummary} from '../../utils/public'
 import {createInitialSummary} from '../../utils/public'
-
 import {
   ciConfig,
   getApiResult,

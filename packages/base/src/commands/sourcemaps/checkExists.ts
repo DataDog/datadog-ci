@@ -1,8 +1,7 @@
-import {getCheckExistsBatches} from '@datadog/sourcemaps-shared'
-
 import {getApiUrl} from '@datadog/datadog-ci-base/helpers/api'
 import {datadogRoute} from '@datadog/datadog-ci-base/helpers/request/datadog-route'
 import {getRequestBuilder} from '@datadog/datadog-ci-base/helpers/utils'
+import {getCheckExistsBatches} from '@datadog/sourcemaps-shared'
 
 // Best effort: a failed or slow check uploads everything anyway, so fail fast.
 const CHECK_EXISTS_TIMEOUT_MS = 1000

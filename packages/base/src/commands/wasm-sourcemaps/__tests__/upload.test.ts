@@ -3,11 +3,10 @@ import os from 'os'
 
 import type {MultipartFileValue, MultipartPayload, MultipartStringValue} from '@datadog/datadog-ci-base/helpers/upload'
 
-import upath from 'upath'
-
 import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {UploadStatus} from '@datadog/datadog-ci-base/helpers/upload'
 import {cliVersion} from '@datadog/datadog-ci-base/version'
+import upath from 'upath'
 
 import {uploadMultipartHelper} from '../helpers'
 import {WasmSourcemapsUploadCommand} from '../upload'

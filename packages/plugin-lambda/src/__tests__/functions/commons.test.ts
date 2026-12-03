@@ -9,10 +9,14 @@ jest.mock('../../renderers/instrument-uninstrument-renderer')
 
 import * as fs from 'fs'
 
+import type {FunctionConfiguration} from '../../interfaces'
+import type {LayerKey} from '../../lambda-layer-runtimes'
+
 import {CloudWatchLogsClient} from '@aws-sdk/client-cloudwatch-logs'
 import {Architecture, LambdaClient, Runtime, UpdateFunctionConfigurationCommand} from '@aws-sdk/client-lambda'
 import {fromNodeProviderChain} from '@aws-sdk/credential-providers'
 import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+import 'aws-sdk-client-mock-jest'
 import {
   API_KEY_ENV_VAR,
   CI_API_KEY_ENV_VAR,
@@ -21,8 +25,6 @@ import {
   DD_TRACE_ENABLED_ENV_VAR,
 } from '@datadog/datadog-ci-base/helpers/serverless/constants'
 import {mockClient} from 'aws-sdk-client-mock'
-
-import 'aws-sdk-client-mock-jest'
 
 import {PluginCommand as InstrumentCommand} from '../../commands/instrument'
 import {
@@ -49,10 +51,7 @@ import {
   updateLambdaFunctionConfig,
   maskConfig,
 } from '../../functions/commons'
-import type {FunctionConfiguration} from '../../interfaces'
 import {DD_LAMBDA_EXTENSION_LAYER_NAME, EXTENSION_LAYER_KEY, LAYER_LOOKUP} from '../../lambda-layer-runtimes'
-import type {LayerKey} from '../../lambda-layer-runtimes'
-
 import {
   MOCK_LAMBDA_CONFIG,
   mockAwsAccessKeyId,

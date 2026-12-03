@@ -1,6 +1,7 @@
 import {Command, Option} from 'clipanion'
 import * as t from 'typanion'
 
+import {BaseCommand} from '../..'
 import {customAuth, getServerlessInstrumentAuthHelp} from '../../helpers/auth'
 import {executePluginCommand} from '../../helpers/plugin'
 import {
@@ -13,8 +14,6 @@ import {
 import {TRACER_READINESS_PORT} from '../../helpers/serverless/ssi/constants'
 import {LIBCS} from '../../helpers/serverless/ssi/injection-spec'
 import {TRACER_IMAGE_TAG_REG_EXP, TRACER_INJECTION_LANGUAGES} from '../../helpers/serverless/ssi/tracer'
-
-import {BaseCommand} from '../..'
 
 import {DEFAULT_TRACER_LIBC, DEFAULT_TRACER_VERSION, TRACER_VOLUME_MEDIA, TRACING_INPUTS} from './constants'
 

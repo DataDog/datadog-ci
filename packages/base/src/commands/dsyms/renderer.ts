@@ -1,10 +1,9 @@
 import type {CompressedDsym, Dsym, DWARF} from './interfaces'
 
-import chalk from 'chalk'
-import upath from 'upath'
-
 import {ICONS} from '@datadog/datadog-ci-base/helpers/formatting'
 import {UploadStatus} from '@datadog/datadog-ci-base/helpers/upload'
+import chalk from 'chalk'
+import upath from 'upath'
 
 import {pluralize} from './utils'
 

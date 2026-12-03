@@ -1,3 +1,5 @@
+import type {RunTestsCommandConfig, UserConfigOverride, CookiesObject, ServerTest, Summary} from '../../interfaces'
+
 import {createCommand, getRequestError} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {toBoolean, toNumber, toStringMap} from '@datadog/datadog-ci-base/helpers/env'
 import {thirdParty} from '@datadog/datadog-ci-base/helpers/request/third-party'
@@ -7,7 +9,6 @@ import {getApiTest, getTestSuite, mockApi, mockServerTriggerResponse} from '../.
 import * as api from '../../api'
 import * as buildAndTest from '../../build-and-test'
 import {PluginCommand as RunTestsCommand} from '../../commands/run-tests'
-import type {RunTestsCommandConfig, UserConfigOverride, CookiesObject, ServerTest, Summary} from '../../interfaces'
 import {ExecutionRule} from '../../interfaces'
 import * as runTestsLib from '../../run-tests-lib'
 import {getDefaultConfig} from '../../run-tests-lib'

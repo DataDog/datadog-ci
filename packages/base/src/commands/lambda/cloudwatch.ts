@@ -1,10 +1,9 @@
 import {Command, Option} from 'clipanion'
 import * as t from 'typanion'
 
+import {BaseCommand} from '../..'
 import {customAuth, getCloudCredentialsOnlyAuthHelp} from '../../helpers/auth'
 import {executePluginCommand} from '../../helpers/plugin'
-
-import {BaseCommand} from '../..'
 
 export class LambdaCloudwatchCommand extends BaseCommand {
   public static paths = [['lambda', 'cloudwatch']]

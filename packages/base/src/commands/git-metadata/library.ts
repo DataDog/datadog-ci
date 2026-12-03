@@ -1,11 +1,11 @@
+import type {RequestBuilder} from '../../helpers/interfaces'
+import type {UploadOptions} from '../../helpers/upload'
 import type {CommitInfo} from './interfaces'
 import type {SimpleGit} from 'simple-git'
 
 import {newApiKeyValidator} from '../../helpers/apikey'
-import type {RequestBuilder} from '../../helpers/interfaces'
 import {Logger, LogLevel} from '../../helpers/logger'
 import {datadogRoute} from '../../helpers/request/datadog-route'
-import type {UploadOptions} from '../../helpers/upload'
 import {upload, UploadStatus} from '../../helpers/upload'
 import {getRequestBuilder, filterAndFormatGithubRemote} from '../../helpers/utils'
 import {cliVersion} from '../../version'
