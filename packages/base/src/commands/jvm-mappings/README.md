@@ -1,6 +1,6 @@
 # JVM Mappings
 
-Upload a JVM (R8 or ProGuard) mapping file to Datadog, keyed by a build ID, to deobfuscate the Java and Kotlin frames of errors from Android apps that aren't built with the Datadog Android Gradle plugin, such as .NET MAUI apps.
+Upload a JVM (R8 or ProGuard) mapping file to Datadog, keyed by a build ID. Datadog uses it to deobfuscate Java and Kotlin frames in errors from Android apps that aren't built with the Datadog Android Gradle plugin, such as .NET MAUI apps.
 
 Apps built with Gradle should keep using the [Datadog Android Gradle plugin][3], which uploads mapping files for you.
 
@@ -13,7 +13,7 @@ Additional environment variables available:
 | Environment Variable | Description                                                                                                        |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `DATADOG_API_KEY`    | (Required) The API key used to authenticate the requests.                                                          |
-| `DD_SITE`            | The Datadog site to upload the symbols to, e.g. `datadoghq.com`, `datadoghq.eu`, etc. Defaults to `datadoghq.com`. |
+| `DD_SITE`            | The Datadog site to upload the symbols to, such as `datadoghq.com` or `datadoghq.eu`. Defaults to `datadoghq.com`. |
 
 ## Commands
 
@@ -26,18 +26,18 @@ datadog-ci jvm-mappings upload <mapping-file> --build-id-file <path> --service-n
 ```
 
 - `<mapping-file>` (required): the mapping file the build produced, for example `mapping.txt`.
-- The build ID must be the one the app ships in its `assets/datadog.buildId` file. The Datadog Android SDK sends it with every event, and when an event has one, the backend uses it, and only it, to find the mapping file. Give it with exactly one of `--build-id` or `--build-id-file`.
+- Build ID (required): the ID the app ships in its `assets/datadog.buildId` file. Pass exactly one of `--build-id` or `--build-id-file`. See [Build ID](#build-id).
 
 | Parameter             | Condition | Description                                                                                                                          |
 | --------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `--build-id`          | Required¹ | The build ID of the app, as a UUID (for example `01234567-89ab-cdef-0123-456789abcdef`).                                             |
+| `--build-id`          | Required¹ | The build ID of the app, as a UUID (for example, `01234567-89ab-cdef-0123-456789abcdef`).                                            |
 | `--build-id-file`     | Required¹ | A file holding the build ID of the app, such as the `datadog.buildId` file it ships.                                                 |
 | `--service-name`      | Required  | The service name of the app.                                                                                                         |
 | `--version`           | Required  | The version of the app.                                                                                                              |
 | `--variant`           | Optional  | The variant (flavor) of the app. Defaults to none.                                                                                   |
 | `--dry-run`           | Optional  | Runs the command without the final upload step. All other checks are performed. Defaults to `false`.                                 |
-| `--repository-url`    | Optional  | Overrides the remote repository URL used for git metadata, instead of the one derived from the local `.git` directory.               |
-| `--disable-git`       | Optional  | Disables the collection of git metadata (repository URL, commit hash) for the uploaded file. Defaults to `false`.                    |
+| `--repository-url`    | Optional  | Overrides the remote repository URL used for Git metadata, instead of the one derived from the local `.git` directory.               |
+| `--disable-git`       | Optional  | Disables the collection of Git metadata (repository URL, commit hash) for the uploaded file. Defaults to `false`.                    |
 | `--config`            | Optional  | Path to a `datadog-ci.json` config file, as described in [Configuration][1]. Defaults to `datadog-ci.json` in the current directory. |
 | `--fips`              | Optional  | Enables FIPS mode. See [FIPS support][2].                                                                                            |
 | `--fips-ignore-error` | Optional  | Ignores errors related to FIPS mode. See [FIPS support][2].                                                                          |
@@ -46,13 +46,14 @@ datadog-ci jvm-mappings upload <mapping-file> --build-id-file <path> --service-n
 
 #### Build ID
 
-- The build ID is sent exactly as it is in the app, apart from surrounding whitespace: the backend compares it as text, so a different case wouldn't match.
-- The backend keeps one mapping file per build ID, service, version and variant, and ignores later uploads of the same one, even though the command reports them as uploaded. Each build of the app should ship a new build ID.
-- To fix a mapping file uploaded with the wrong service, version or variant, delete it before uploading it again: otherwise both are kept for the same build ID, and either one can be used.
-- Upload the mapping file before releasing the app: errors received before it's available are grouped in Error Tracking with their obfuscated frames.
-- The build ID must not contain a byte order mark (BOM), even before or after it, which the Datadog Android SDK would keep as part of the ID: the command rejects such an ID or file.
+- The Datadog Android SDK sends the build ID with every event. When an event has one, Datadog uses only the build ID to find the mapping file.
+- The build ID is sent exactly as it appears in the app, apart from surrounding whitespace. Datadog compares build IDs as text, so an ID in a different case doesn't match.
+- Datadog keeps one mapping file per build ID, service, version, and variant. Later uploads with the same values are ignored, even though the command reports them as uploaded. Ship a new build ID with each build of the app.
+- To fix a mapping file uploaded with the wrong service, version, or variant, delete it before you upload the corrected file. Otherwise, Datadog keeps both files for the same build ID and can use either one.
+- Upload the mapping file before you release the app. Errors that arrive before the mapping file is available are grouped in Error Tracking with obfuscated frames.
+- The build ID must not contain a byte order mark (BOM) anywhere, including at the start or end. The Datadog Android SDK keeps a BOM as part of the ID, so the command rejects any build ID or file that contains one.
 
-The command ends with the same summary line as the other symbol commands. Like them, it exits with `0` when the upload fails: check the summary.
+**Note**: The command exits with `0` even when the upload fails. Check the summary line in the output to confirm the upload succeeded.
 
 [1]: https://github.com/DataDog/datadog-ci#configuration
 [2]: https://github.com/DataDog/datadog-ci#fips-support
