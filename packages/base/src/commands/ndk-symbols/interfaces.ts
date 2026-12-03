@@ -1,5 +1,5 @@
-export const TYPE_NDK_SYMBOL_FILE = 'ndk_symbol_file'
-export const VALUE_NAME_NDK_SYMBOL_FILE = 'ndk_symbol_file'
+// The upload type and attachment name are unity-symbols' own, which uploads the same NDK symbol files.
+export {TYPE_NDK_SYMBOL_FILE, VALUE_NAME_NDK_SYMBOL_FILE} from '../unity-symbols/interfaces'
 
 // Architecture names expected by the symbolication backend for NDK symbol files
 // (the same names the Datadog Android Gradle plugin sends).
