@@ -5,9 +5,6 @@ import type {RepositoryData} from '@datadog/datadog-ci-base/helpers/git/format-g
 import type {MetricsLogger} from '@datadog/datadog-ci-base/helpers/metrics'
 import type {MultipartValue} from '@datadog/datadog-ci-base/helpers/upload'
 
-import {Command, Option} from 'clipanion'
-import upath from 'upath'
-
 import {BaseCommand} from '@datadog/datadog-ci-base'
 import {DsymsUploadCommand} from '@datadog/datadog-ci-base/commands/dsyms/upload'
 import {createUniqueTmpDirectory} from '@datadog/datadog-ci-base/commands/dsyms/utils'
@@ -31,9 +28,10 @@ import {
 import * as validation from '@datadog/datadog-ci-base/helpers/validation'
 import {checkAPIKeyOverride} from '@datadog/datadog-ci-base/helpers/validation'
 import {cliVersion} from '@datadog/datadog-ci-base/version'
+import {Command, Option} from 'clipanion'
+import upath from 'upath'
 
 import {apiKeyAuth} from '../../helpers/auth'
-
 import * as elf from '../elf-symbols/elf'
 
 import {getUnityRequestBuilder, uploadMultipartHelper} from './helpers'

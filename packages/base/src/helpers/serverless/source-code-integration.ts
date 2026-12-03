@@ -4,7 +4,6 @@ import {Cli} from 'clipanion'
 
 import {getCommitInfo, newSimpleGit} from '../../commands/git-metadata/git'
 import {GitMetadataUploadCommand} from '../../commands/git-metadata/upload'
-
 import {renderSoftWarning} from '../renderer'
 import {filterAndFormatGithubRemote} from '../utils'
 

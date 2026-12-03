@@ -5,9 +5,7 @@ import os from 'os'
 import upath from 'upath'
 
 import {newSimpleGit as newGitMetadataSimpleGit} from '../../../commands/git-metadata/git'
-
 import {GIT_COMMIT_MESSAGE, GIT_REPOSITORY_URL, GIT_SHA} from '../../tags'
-
 import {newSimpleGit} from '../format-git-sourcemaps-data'
 import {getGitMetadata} from '../format-git-span-data'
 

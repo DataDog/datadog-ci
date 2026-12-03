@@ -1,6 +1,5 @@
 import {makeRunCLI} from '../../../helpers/__tests__/testing-tools'
 import {UploadStatus} from '../../../helpers/upload'
-
 import * as gitdbModule from '../gitdb'
 import * as libraryModule from '../library'
 import {GitMetadataUploadCommand} from '../upload'

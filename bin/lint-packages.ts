@@ -200,9 +200,9 @@ const formatBasePackageCliFile = () => {
   ].sort((a, b) => a.importPath.localeCompare(b.importPath))
 
   const newContent = `/* eslint-disable eslint-js/quote-props */
-import type {RecordWithKebabCaseKeys} from '@datadog/datadog-ci-base/helpers/types'
-
 // DO NOT EDIT MANUALLY. Update the source of truth in \`bin/lint-packages.ts\` instead.
+
+import type {RecordWithKebabCaseKeys} from '@datadog/datadog-ci-base/helpers/types'
 
 ${imports.map((p) => `import {commands as ${p.importName}} from '${p.importPath}'`).join('\n')}
 

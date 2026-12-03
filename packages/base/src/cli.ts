@@ -1,7 +1,7 @@
 /* eslint-disable eslint-js/quote-props */
-import type {RecordWithKebabCaseKeys} from '@datadog/datadog-ci-base/helpers/types'
-
 // DO NOT EDIT MANUALLY. Update the source of truth in `bin/lint-packages.ts` instead.
+
+import type {RecordWithKebabCaseKeys} from '@datadog/datadog-ci-base/helpers/types'
 
 import {commands as aasCommands} from './commands/aas/cli'
 import {commands as ciEnvCommands} from './commands/ci-env/cli'

@@ -4,7 +4,6 @@ import {Cli} from 'clipanion'
 
 import {createMockContext, getEnvVarPlaceholders} from '../../../helpers/__tests__/testing-tools'
 import * as utils from '../../../helpers/utils'
-
 import {TagCommand} from '../tag'
 
 const fixturesPath = './src/commands/tag/__tests__/fixtures'

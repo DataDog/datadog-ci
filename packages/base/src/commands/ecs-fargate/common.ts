@@ -1,15 +1,15 @@
+import type {Libc} from '../../helpers/serverless/ssi/injection-spec'
+import type {TracingMode} from '../../helpers/serverless/ssi/tracing'
+
 import {Option} from 'clipanion'
 
+import {BaseCommand} from '../..'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '../../constants'
 import {toBoolean} from '../../helpers/env'
 import {enableFips} from '../../helpers/fips'
 import {dryRunTag} from '../../helpers/renderer'
 import {ENV_VAR_REGEX} from '../../helpers/serverless/constants'
-import type {Libc} from '../../helpers/serverless/ssi/injection-spec'
-import type {TracingMode} from '../../helpers/serverless/ssi/tracing'
 import {DEFAULT_CONFIG_PATHS, removeUndefinedValues, resolveConfigFromFile} from '../../helpers/utils'
-
-import {BaseCommand} from '../..'
 
 export type EcsFargateConfigOptions = Partial<{
   // Task definition targeting options

@@ -1,8 +1,7 @@
 import type {Logger} from './helpers/logger'
 
-import chalk from 'chalk'
-
 import {version} from '@datadog/datadog-ci-base/package.json'
+import chalk from 'chalk'
 
 import {SKIP_VERSION_BANNER_ENV_VAR} from './constants'
 import {toBoolean} from './helpers/env'

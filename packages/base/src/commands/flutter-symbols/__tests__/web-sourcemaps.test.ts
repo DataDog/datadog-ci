@@ -3,11 +3,10 @@ import os from 'os'
 
 import type {MultipartPayload, MultipartStringValue} from '@datadog/datadog-ci-base/helpers/upload'
 
-import upath from 'upath'
-
 import {makeRunCLI} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {getRepositoryData, TrackedFilesMatcher} from '@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'
 import {UploadStatus} from '@datadog/datadog-ci-base/helpers/upload'
+import upath from 'upath'
 
 import {FlutterSymbolsUploadCommand} from '../upload'
 

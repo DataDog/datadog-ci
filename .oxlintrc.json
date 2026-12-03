@@ -294,25 +294,6 @@
     "import-x-js/no-named-as-default": "warn",
     "import-x-js/no-named-as-default-member": "warn",
     "import-x-js/no-unresolved": ["error", {"ignore": ["node:sea"]}],
-    "import-x-js/order": [
-      "error",
-      {
-        "alphabetize": {"order": "asc", "caseInsensitive": true},
-        "newlines-between": "always",
-        "groups": [["builtin", "object"], "type", "external", "internal", "parent", ["sibling", "index"]],
-        "pathGroups": [
-          {
-            "pattern": "../../../../../../**",
-            "group": "parent",
-            "position": "before"
-          },
-          {"pattern": "../../../../../**", "group": "parent", "position": "before"},
-          {"pattern": "../../../../**", "group": "parent", "position": "before"},
-          {"pattern": "../../../**", "group": "parent", "position": "before"},
-          {"pattern": "../../**", "group": "parent", "position": "before"}
-        ]
-      }
-    ],
     "jest/expect-expect": "warn",
     "jest/no-alias-methods": "error",
     "jest/no-commented-out-tests": "warn",

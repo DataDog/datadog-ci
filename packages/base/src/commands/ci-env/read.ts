@@ -1,7 +1,6 @@
+import {BaseCommand} from '@datadog/datadog-ci-base'
 import {Command, Option} from 'clipanion'
 import * as t from 'typanion'
-
-import {BaseCommand} from '@datadog/datadog-ci-base'
 
 import {noAuth} from '../../helpers/auth'
 import {getCISpanTags} from '../../helpers/ci'

@@ -2,10 +2,9 @@ import fs from 'fs'
 import {Writable} from 'stream'
 import vm from 'vm'
 
+import {withTempDirectory} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {SourceMapConsumer, SourceMapGenerator} from 'source-map'
 import upath from 'upath'
-
-import {withTempDirectory} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 
 import {
   addDebugIdToPayloads,

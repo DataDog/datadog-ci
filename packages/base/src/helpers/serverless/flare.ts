@@ -10,7 +10,6 @@ import FormData from 'form-data'
 import upath from 'upath'
 
 import {DATADOG_SITES} from '../../constants'
-
 import {getDatadogSite} from '../api'
 import {getBaseUrl} from '../app'
 import {deleteFolder} from '../fs'

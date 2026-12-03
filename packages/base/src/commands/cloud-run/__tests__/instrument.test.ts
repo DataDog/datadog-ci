@@ -1,5 +1,4 @@
 import {makeRunCLI} from '../../../helpers/__tests__/testing-tools'
-
 import {CloudRunInstrumentCommand} from '../instrument'
 
 interface ParsedOptions {

@@ -3,8 +3,6 @@ import os from 'os'
 
 import type {MultipartFileValue, MultipartStringValue} from '@datadog/datadog-ci-base/helpers/upload'
 
-import path from 'upath'
-
 import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {
   expectRepositoryPartBuiltOnce,
@@ -12,6 +10,7 @@ import {
 } from '@datadog/datadog-ci-base/helpers/git/__tests__/repository-payload-testing-tools'
 import {getRepositoryData} from '@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'
 import {UploadStatus} from '@datadog/datadog-ci-base/helpers/upload'
+import path from 'upath'
 
 import {uploadMultipartHelper} from '../helpers'
 import {getPEFileMetadata} from '../pe'

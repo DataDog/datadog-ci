@@ -8,9 +8,8 @@ import {commands as commandDeclarations} from '@datadog/datadog-ci-base/cli'
 import {CliWithAuthHelp} from '@datadog/datadog-ci-base/helpers/auth'
 import {Logger, LogLevel} from '@datadog/datadog-ci-base/helpers/logger'
 import {cliVersion, printVersion} from '@datadog/datadog-ci-base/version'
-import {Builtins} from 'clipanion'
-
 import packageJson from '@datadog/datadog-ci/package.json'
+import {Builtins} from 'clipanion'
 
 export * as gitMetadata from '@datadog/datadog-ci-base/commands/git-metadata/library'
 export * as utils from '@datadog/datadog-ci-base/helpers/utils'

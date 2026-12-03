@@ -1,16 +1,15 @@
 import fs from 'fs'
 import fsp from 'fs/promises'
 
+import type {Device, Result, ServerTest} from '../../interfaces'
+import type {Args, XMLTestCase} from '../../reporters/junit'
 import type {CommandContext} from '@datadog/datadog-ci-base'
 import type {Writable} from 'stream'
 
 import {MOCK_BASE_URL} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 
-import type {Device, Result, ServerTest} from '../../interfaces'
 import {ExecutionRule} from '../../interfaces'
-import type {Args, XMLTestCase} from '../../reporters/junit'
 import {getDefaultSuiteStats, getDefaultTestCaseStats, JUnitReporter, stripInvalidXmlChars} from '../../reporters/junit'
-
 import {
   BATCH_ID,
   getApiResult,
