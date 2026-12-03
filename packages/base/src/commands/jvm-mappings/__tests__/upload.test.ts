@@ -12,7 +12,6 @@ import {cliVersion} from '@datadog/datadog-ci-base/version'
 
 import {uploadMultipartHelper} from '../helpers'
 import {
-  renderArgumentMissingError,
   renderBuildIdFileTooLarge,
   renderBuildIdOptionsError,
   renderBuildIdWithByteOrderMark,
@@ -71,10 +70,10 @@ describe('jvm-mappings upload', () => {
     const requiredArgs = ['--service-name', 'com.example.app', '--version', '1.2.3', '--disable-git']
 
     test('requires a mapping file', async () => {
-      const {code, context} = await runCLI(['--build-id', buildId, ...requiredArgs, '--dry-run'])
+      const {code} = await runCLI(['--build-id', buildId, ...requiredArgs, '--dry-run'])
 
       expect(code).not.toBe(0)
-      expect(context.stderr.toString()).toContain(renderArgumentMissingError('mapping file'))
+      expect(uploadMultipartHelper).not.toHaveBeenCalled()
     })
 
     test.each([
@@ -237,16 +236,21 @@ describe('jvm-mappings upload', () => {
       })
     })
 
-    test.each([
-      ['service-name', 'serviceName'],
-      ['version', 'version'],
-    ])('requires a non-empty --%s', async (optionName, field) => {
-      const {exitCode, errors} = await runCommand((cmd) => {
-        ;(cmd as any)[field] = ' '
-      })
+    test.each(['--service-name', '--version'])('requires %s', async (option) => {
+      const args = [...requiredArgs]
+      args.splice(args.indexOf(option), 2)
+      const {code} = await runCLI([mappingFile, '--build-id', buildId, ...args, '--dry-run'])
 
-      expect(exitCode).not.toBe(0)
-      expect(errors).toContain(renderArgumentMissingError(optionName))
+      expect(code).not.toBe(0)
+      expect(uploadMultipartHelper).not.toHaveBeenCalled()
+    })
+
+    test.each(['--service-name', '--version'])('rejects a blank %s', async (option) => {
+      const args = [...requiredArgs]
+      args[args.indexOf(option) + 1] = ' '
+      const {code} = await runCLI([mappingFile, '--build-id', buildId, ...args, '--dry-run'])
+
+      expect(code).not.toBe(0)
       expect(uploadMultipartHelper).not.toHaveBeenCalled()
     })
 

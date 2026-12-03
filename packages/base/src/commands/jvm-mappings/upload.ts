@@ -5,6 +5,7 @@ import type {RepositoryData} from '@datadog/datadog-ci-base/helpers/git/format-g
 import type {MultipartValue} from '@datadog/datadog-ci-base/helpers/upload'
 
 import {Command, Option} from 'clipanion'
+import * as t from 'typanion'
 
 import {BaseCommand} from '@datadog/datadog-ci-base'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
@@ -25,7 +26,6 @@ import {apiKeyAuth} from '../../helpers/auth'
 import {getJvmMappingsRequestBuilder, uploadMultipartHelper} from './helpers'
 import {JVM_MAPPING_FILE_NAME, TYPE_JVM_MAPPING, VALUE_NAME_JVM_MAPPING} from './interfaces'
 import {
-  renderArgumentMissingError,
   renderBuildIdFileTooLarge,
   renderBuildIdOptionsError,
   renderBuildIdWithByteOrderMark,
@@ -42,6 +42,9 @@ import {
   renderUnreadableBuildIdFile,
   renderUpload,
 } from './renderer'
+
+// Rejects values with nothing but whitespace, which the backend can't match.
+const isNotBlank = t.cascade(t.isString(), [t.matchesRegExp(/\S/)])
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // A build ID file holds a single UUID: anything much bigger is the wrong file.
@@ -69,15 +72,24 @@ export class JvmMappingsUploadCommand extends BaseCommand {
 
   public static authRequirement = apiKeyAuth
 
-  private mappingFile = Option.String({required: false, name: 'mapping-file'})
+  private mappingFile = Option.String({name: 'mapping-file'})
   private buildId = Option.String('--build-id', {
     description: 'The build ID of the app, as shipped in its assets/datadog.buildId file: a UUID.',
   })
   private buildIdFile = Option.String('--build-id-file', {
     description: 'A file holding the build ID of the app, for example the datadog.buildId file it ships.',
   })
-  private serviceName = Option.String('--service-name', {description: 'Required. The service name of the app.'})
-  private version = Option.String('--version', {description: 'Required. The version of the app.'})
+  // The backend requires both to store a mapping file.
+  private serviceName = Option.String('--service-name', {
+    required: true,
+    validator: isNotBlank,
+    description: 'The service name of the app.',
+  })
+  private version = Option.String('--version', {
+    required: true,
+    validator: isNotBlank,
+    description: 'The version of the app.',
+  })
   private variant = Option.String('--variant', '', {description: 'The variant (flavor) of the app. Defaults to none.'})
   private disableGit = Option.Boolean('--disable-git', false)
   private dryRun = Option.Boolean('--dry-run', false)
@@ -108,7 +120,7 @@ export class JvmMappingsUploadCommand extends BaseCommand {
 
     const initialTime = Date.now()
 
-    this.context.stdout.write(renderCommandInfo(this.dryRun, this.mappingFile!, this.resolvedBuildId!))
+    this.context.stdout.write(renderCommandInfo(this.dryRun, this.mappingFile, this.resolvedBuildId!))
 
     this.config = await resolveConfigFromFileAndEnvironment(
       this.config,
@@ -164,17 +176,17 @@ export class JvmMappingsUploadCommand extends BaseCommand {
     return {
       build_id: this.resolvedBuildId!,
       cli_version: this.cliVersion,
-      service: this.serviceName!.trim(),
+      service: this.serviceName.trim(),
       type: TYPE_JVM_MAPPING,
       variant: this.variant.trim(),
-      version: this.version!.trim(),
+      version: this.version.trim(),
       git_commit_sha: this.gitData?.hash,
       git_repository_url: this.gitData?.remote,
     }
   }
 
   private async performMappingUpload(): Promise<UploadStatus> {
-    const mappingFile = this.mappingFile!
+    const mappingFile = this.mappingFile
     const metadata = this.getMetadata()
     const eventValue = JSON.stringify(metadata)
     this.context.stdout.write(renderEventPayload(eventValue))
@@ -297,38 +309,23 @@ export class JvmMappingsUploadCommand extends BaseCommand {
   private verifyParameters(): boolean {
     let parametersOkay = true
 
-    if (!this.mappingFile) {
-      this.context.stderr.write(renderArgumentMissingError('mapping file'))
+    const stats = fs.existsSync(this.mappingFile) ? fs.statSync(this.mappingFile) : undefined
+    if (!stats) {
+      this.context.stderr.write(renderInvalidMappingFile(this.mappingFile, 'does not exist'))
       parametersOkay = false
-    } else {
-      const stats = fs.existsSync(this.mappingFile) ? fs.statSync(this.mappingFile) : undefined
-      if (!stats) {
-        this.context.stderr.write(renderInvalidMappingFile(this.mappingFile, 'does not exist'))
-        parametersOkay = false
-      } else if (!stats.isFile()) {
-        this.context.stderr.write(renderInvalidMappingFile(this.mappingFile, 'is not a file'))
-        parametersOkay = false
-      } else if (stats.size === 0) {
-        this.context.stderr.write(renderInvalidMappingFile(this.mappingFile, 'is empty'))
-        parametersOkay = false
-      } else if (!isReadable(this.mappingFile)) {
-        this.context.stderr.write(renderInvalidMappingFile(this.mappingFile, 'cannot be read'))
-        parametersOkay = false
-      }
+    } else if (!stats.isFile()) {
+      this.context.stderr.write(renderInvalidMappingFile(this.mappingFile, 'is not a file'))
+      parametersOkay = false
+    } else if (stats.size === 0) {
+      this.context.stderr.write(renderInvalidMappingFile(this.mappingFile, 'is empty'))
+      parametersOkay = false
+    } else if (!isReadable(this.mappingFile)) {
+      this.context.stderr.write(renderInvalidMappingFile(this.mappingFile, 'cannot be read'))
+      parametersOkay = false
     }
 
     this.resolvedBuildId = this.readBuildId()
     if (this.resolvedBuildId === undefined) {
-      parametersOkay = false
-    }
-
-    // The backend requires both to store a mapping file.
-    if (!this.serviceName?.trim()) {
-      this.context.stderr.write(renderArgumentMissingError('service-name'))
-      parametersOkay = false
-    }
-    if (!this.version?.trim()) {
-      this.context.stderr.write(renderArgumentMissingError('version'))
       parametersOkay = false
     }
 

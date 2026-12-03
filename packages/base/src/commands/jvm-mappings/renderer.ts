@@ -44,9 +44,6 @@ export const renderCommandSummary = (statuses: UploadStatus[], duration: number,
   return output.join('\n') + '\n'
 }
 
-export const renderArgumentMissingError = (argumentName: string) =>
-  chalk.red(`${ICONS.FAILED} Error: parameter "${argumentName}" is required.\n`)
-
 export const renderInvalidMappingFile = (path: string, reason: string) =>
   chalk.red(`${ICONS.FAILED} Error: ${path} ${reason}.\n`)
 
