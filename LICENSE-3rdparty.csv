@@ -55,7 +55,6 @@ js-yaml,import,MIT,Copyright (C) 2011-2015 by Vitaly Puzrin
 knip,dev,ISC,Copyright 2022-2025 Lars Kappert
 ora,import,MIT,Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 packageurl-js,import,MIT,Copyright (c) the purl authors
-prettier,dev,MIT,Copyright © James Long and contributors
 proxy-agent,import,MIT,Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net>
 rimraf,dev,ISC,Copyright (c) 2011-2022 Isaac Z. Schlueter and Contributors
 semver,import,ISC,Copyright (c) Isaac Z. Schlueter and Contributors
@@ -94,6 +93,7 @@ tsx,dev,MIT,Copyright (c) Hiroki Osame <hiroki.osame@gmail.com>
 @typescript-eslint/eslint-plugin,dev,MIT,Copyright (c) 2019 typescript-eslint and other contributors
 @typescript-eslint/parser,dev,MIT,Copyright (c) 2019 typescript-eslint and other contributors
 @stylistic/eslint-plugin,dev,MIT,Copyright (c) 2023-PRESENT ESLint Stylistic contributors
+oxfmt,dev,MIT,Copyright (c) 2024-present VoidZero Inc. & Contributors
 oxlint,dev,MIT,Copyright (c) 2024-present VoidZero Inc. & Contributors
 oxlint-plugin-eslint,dev,MIT,Copyright (c) 2024-present VoidZero Inc. & Contributors
 tsrs,dev,Apache-2.0,Copyright 2026 Max Schwenk and the tsrs contributors

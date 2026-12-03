@@ -46,7 +46,7 @@ with `yarn workspace @datadog/datadog-ci-plugin-lambda prepack`.
 
 - [clipanion](https://github.com/arcanis/clipanion): CLI library to handle the different commands.
 - [oxlint](https://oxc.rs/docs/guide/usage/linter): Linting ([.oxlintrc.json](/.oxlintrc.json)). ESLint only lints YAML files ([eslint.config.mjs](/eslint.config.mjs)).
-- [prettier](https://prettier.io): Formatting ([.prettierrc.yml](/.prettierrc.yml)).
+- [oxfmt](https://oxc.rs/docs/guide/usage/formatter): Formatting ([.oxfmtrc.json](/.oxfmtrc.json)).
 - [jest](https://github.com/facebook/jest): Tests are written in Jest.
 - [volta](https://github.com/volta-cli/volta): Node.js and yarn versioning.
 

@@ -38,7 +38,7 @@ File config -> environment variables -> CLI args (highest priority).
 
 ## Code style
 
-Prettier and Oxlint enforce formatting and style ([`.oxlintrc.json`](.oxlintrc.json)); ESLint only lints YAML files (`yarn lint:yaml`). Run `yarn format` to auto-fix, `yarn lint` to check. A post-commit hook runs lint automatically.
+Oxfmt and Oxlint enforce formatting and style ([`.oxfmtrc.json`](.oxfmtrc.json), [`.oxlintrc.json`](.oxlintrc.json)); ESLint only lints YAML files (`yarn lint:yaml`). Run `yarn format` to auto-fix, `yarn lint` to check. A post-commit hook runs lint automatically.
 
 Not enforced by lint -- follow manually:
 - Use `getRequestBuilder()` from `helpers/utils` or `httpRequest()` from `helpers/request` for HTTP -- not raw fetch or axios
