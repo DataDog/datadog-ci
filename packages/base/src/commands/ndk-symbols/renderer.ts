@@ -46,9 +46,6 @@ export const renderCommandSummary = (statuses: UploadStatus[], duration: number,
   return output.join('\n') + '\n'
 }
 
-export const renderArgumentMissingError = (argumentName: string) =>
-  chalk.red(`${ICONS.FAILED} Error: parameter "${argumentName}" is required.\n`)
-
 export const renderBuildIdOptionsError = () =>
   chalk.red(
     `${ICONS.FAILED} Error: give the app's build ID with exactly one of --build-id or --build-id-file ` +

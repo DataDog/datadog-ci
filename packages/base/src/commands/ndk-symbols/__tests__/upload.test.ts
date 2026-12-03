@@ -16,7 +16,6 @@ import {cliVersion} from '@datadog/datadog-ci-base/version'
 
 import {uploadMultipartHelper} from '../helpers'
 import {
-  renderArgumentMissingError,
   renderBuildIdFileTooLarge,
   renderBuildIdOptionsError,
   renderBuildIdWithByteOrderMark,
@@ -236,12 +235,10 @@ describe('ndk-symbols upload', () => {
     })
 
     test('fails if no symbols location is given', async () => {
-      const {exitCode, context} = await runCommand((cmd) => {
-        cmd['symbolsLocations'] = []
-      })
+      const {code} = await runCLI(['--build-id', buildId, '--dry-run'])
 
-      expect(exitCode).not.toBe(0)
-      expect(context.stderr.toString()).toContain(renderArgumentMissingError('symbols locations'))
+      expect(code).not.toBe(0)
+      expect(uploadMultipartHelper).not.toHaveBeenCalled()
     })
 
     test('fails if a symbols location does not exist', async () => {

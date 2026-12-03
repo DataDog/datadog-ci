@@ -33,7 +33,6 @@ import {TYPE_NDK_SYMBOL_FILE, VALUE_NAME_NDK_SYMBOL_FILE} from './interfaces'
 import {readNativeLibraryInfo} from './ndk'
 import {
   renderAllLibrariesStripped,
-  renderArgumentMissingError,
   renderBuildIdFileTooLarge,
   renderBuildIdOptionsError,
   renderBuildIdWithByteOrderMark,
@@ -481,16 +480,12 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
   private verifyParameters(): boolean {
     let parametersOkay = true
 
-    if (!this.symbolsLocations || this.symbolsLocations.length === 0) {
-      this.context.stderr.write(renderArgumentMissingError('symbols locations'))
-      parametersOkay = false
-    } else {
-      for (const symbolsLocation of this.symbolsLocations) {
-        const stats = fs.existsSync(symbolsLocation) ? fs.statSync(symbolsLocation) : undefined
-        if (!stats || (!stats.isDirectory() && !stats.isFile())) {
-          this.context.stderr.write(renderInvalidSymbolsLocation(symbolsLocation))
-          parametersOkay = false
-        }
+    // Option.Rest({required: 1}) guarantees at least one location.
+    for (const symbolsLocation of this.symbolsLocations) {
+      const stats = fs.existsSync(symbolsLocation) ? fs.statSync(symbolsLocation) : undefined
+      if (!stats || (!stats.isDirectory() && !stats.isFile())) {
+        this.context.stderr.write(renderInvalidSymbolsLocation(symbolsLocation))
+        parametersOkay = false
       }
     }
 
