@@ -14,7 +14,7 @@
     "JSON": {
       "formatter": {
         "external": {
-          "command": "prettier",
+          "command": "oxfmt",
           "arguments": ["--stdin-filepath", "{buffer_path}"]
         }
       }
