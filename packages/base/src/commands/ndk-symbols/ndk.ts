@@ -18,27 +18,33 @@ const ANDROID_ARCHS = new Map<number, {arch: NdkArch; elfClass: ElfClass}>([
   [MachineType.EM_X86_64, {arch: 'x64', elfClass: ElfClass.ELFCLASS64}], // x86_64
 ])
 
-export type NativeLibraryInfo = {
+type FileInfo = {
   path: string
   // The name the library is loaded with, which is also how native crash frames show it.
   filename: string
-  // Set when the file is an Android native library.
-  arch?: NdkArch
-  // Set when the file was read but isn't an Android native library.
-  notALibraryReason?: string
-  // Set when the file couldn't be read at all (permissions, too many open files...).
-  readError?: string
-  hasSymbols: boolean
-  // False for debug-only copies, such as `objcopy --only-keep-debug` output, which aren't the library itself.
-  hasCode: boolean
 }
+
+export type NativeLibraryInfo =
+  // An Android native library.
+  | (FileInfo & {
+      kind: 'library'
+      arch: NdkArch
+      hasSymbols: boolean
+      // False for debug-only copies, such as `objcopy --only-keep-debug` output, which aren't the library itself.
+      hasCode: boolean
+    })
+  // A file that was read but isn't an Android native library.
+  | (FileInfo & {kind: 'notALibrary'; reason: string})
+  // A file that couldn't be read at all (permissions, too many open files...).
+  | (FileInfo & {kind: 'unreadable'; error: string})
 
 /**
  * Reads what's needed to upload an Android native library as an NDK symbol file:
  * its architecture, from the ELF header, and whether it still has symbols (a symbol table or debug info).
  */
 export const readNativeLibraryInfo = async (path: string): Promise<NativeLibraryInfo> => {
-  const info: NativeLibraryInfo = {path, filename: upath.basename(path), hasSymbols: false, hasCode: false}
+  const file: FileInfo = {path, filename: upath.basename(path)}
+  const notALibrary = (reason: string): NativeLibraryInfo => ({...file, kind: 'notALibrary', reason})
 
   let fileHandle: fs.promises.FileHandle | undefined
   try {
@@ -46,35 +52,23 @@ export const readNativeLibraryInfo = async (path: string): Promise<NativeLibrary
     const reader = new FileReader(fileHandle)
     const {isElf, elfHeader, error} = await readElfHeader(reader)
     if (!isElf) {
-      info.notALibraryReason = 'not an ELF file'
-
-      return info
+      return notALibrary('not an ELF file')
     }
     if (error || !elfHeader) {
-      info.notALibraryReason = `invalid ELF file (${error?.message ?? 'no header'})`
-
-      return info
+      return notALibrary(`invalid ELF file (${error?.message ?? 'no header'})`)
     }
     if ((elfHeader.e_type as ElfFileType) !== ElfFileType.ET_DYN) {
-      info.notALibraryReason = 'not a shared library'
-
-      return info
+      return notALibrary('not a shared library')
     }
     if (!elfHeader.littleEndian) {
-      info.notALibraryReason = 'big-endian, while Android libraries are little-endian'
-
-      return info
+      return notALibrary('big-endian, while Android libraries are little-endian')
     }
     const androidArch = ANDROID_ARCHS.get(elfHeader.e_machine)
     if (androidArch === undefined) {
-      info.notALibraryReason = `not an Android architecture (ELF machine type ${elfHeader.e_machine})`
-
-      return info
+      return notALibrary(`not an Android architecture (ELF machine type ${elfHeader.e_machine})`)
     }
     if (androidArch.elfClass !== elfHeader.elfClass) {
-      info.notALibraryReason = `invalid ELF file (${androidArch.arch} with the wrong 32/64-bit class)`
-
-      return info
+      return notALibrary(`invalid ELF file (${androidArch.arch} with the wrong 32/64-bit class)`)
     }
 
     const sectionHeaders = await readElfSectionHeaderTable(reader, elfHeader)
@@ -83,21 +77,17 @@ export const readNativeLibraryInfo = async (path: string): Promise<NativeLibrary
       (section) => section.sh_type === SectionHeaderType.SHT_SYMTAB && section.sh_size > BigInt(0)
     )
     const {hasDebugInfo, hasCode} = getSectionInfo(sectionHeaders)
-    info.arch = androidArch.arch
-    info.hasSymbols = hasSymbolTable || hasDebugInfo
-    info.hasCode = hasCode
+
+    return {...file, kind: 'library', arch: androidArch.arch, hasSymbols: hasSymbolTable || hasDebugInfo, hasCode}
   } catch (error) {
-    info.arch = undefined
     // System errors (from opening or reading the file) mean the file couldn't be checked at all,
     // others mean its content is broken, e.g. truncated.
     if (typeof (error as NodeJS.ErrnoException)?.syscall === 'string') {
-      info.readError = (error as Error).message
-    } else {
-      info.notALibraryReason = `invalid ELF file (${(error as Error).message})`
+      return {...file, kind: 'unreadable', error: (error as Error).message}
     }
+
+    return notALibrary(`invalid ELF file (${(error as Error).message})`)
   } finally {
     await fileHandle?.close()
   }
-
-  return info
 }

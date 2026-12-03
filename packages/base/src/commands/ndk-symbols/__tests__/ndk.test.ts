@@ -19,6 +19,7 @@ describe('readNativeLibraryInfo', () => {
     expect(info).toEqual({
       path: `${fixtureDir}/libs/${abi}/libnative.so`,
       filename: 'libnative.so',
+      kind: 'library',
       arch,
       hasSymbols: true,
       hasCode: true,
@@ -28,55 +29,43 @@ describe('readNativeLibraryInfo', () => {
   test('detects a stripped library', async () => {
     const info = await readNativeLibraryInfo(`${fixtureDir}/stripped/arm64-v8a/libstripped.so`)
 
-    expect(info.arch).toBe('arm64')
-    expect(info.hasSymbols).toBe(false)
-    expect(info.hasCode).toBe(true)
+    expect(info).toMatchObject({kind: 'library', arch: 'arm64', hasSymbols: false, hasCode: true})
   })
 
   test('counts debug info without a symbol table as symbols', async () => {
     const info = await readNativeLibraryInfo(`${fixtureDir}/debug-only/arm64-v8a/libdebugonly.so`)
 
-    expect(info.arch).toBe('arm64')
-    expect(info.hasSymbols).toBe(true)
-    expect(info.hasCode).toBe(true)
+    expect(info).toMatchObject({kind: 'library', arch: 'arm64', hasSymbols: true, hasCode: true})
   })
 
   test('detects a debug-only copy, which has no code', async () => {
     const info = await readNativeLibraryInfo(`${fixtureDir}/no-code/arm64-v8a/libnocode.so`)
 
-    expect(info.arch).toBe('arm64')
-    expect(info.hasSymbols).toBe(true)
-    expect(info.hasCode).toBe(false)
+    expect(info).toMatchObject({kind: 'library', arch: 'arm64', hasSymbols: true, hasCode: false})
   })
 
   test('rejects a file that is not ELF', async () => {
     const info = await readNativeLibraryInfo(`${fixtureDir}/not-elf/libfake.so`)
 
-    expect(info.arch).toBeUndefined()
-    expect(info.notALibraryReason).toBe('not an ELF file')
-    expect(info.readError).toBeUndefined()
+    expect(info).toMatchObject({kind: 'notALibrary', reason: 'not an ELF file'})
   })
 
   test('rejects an ELF file that is not a shared library', async () => {
     const info = await readNativeLibraryInfo('src/commands/elf-symbols/__tests__/fixtures/exec_aarch64')
 
-    expect(info.arch).toBeUndefined()
-    expect(info.notALibraryReason).toBe('not a shared library')
+    expect(info).toMatchObject({kind: 'notALibrary', reason: 'not a shared library'})
   })
 
   test('rejects a big-endian shared library', async () => {
     const info = await readNativeLibraryInfo(`${fixtureDir}/big-endian/libbigendian.so`)
 
-    expect(info.arch).toBeUndefined()
-    expect(info.notALibraryReason).toBe('big-endian, while Android libraries are little-endian')
+    expect(info).toMatchObject({kind: 'notALibrary', reason: 'big-endian, while Android libraries are little-endian'})
   })
 
   test('rejects a truncated ELF file', async () => {
     const info = await readNativeLibraryInfo('src/commands/elf-symbols/__tests__/fixtures/truncated_elf_file')
 
-    expect(info.arch).toBeUndefined()
-    expect(info.notALibraryReason).toBeDefined()
-    expect(info.readError).toBeUndefined()
+    expect(info.kind).toBe('notALibrary')
   })
 
   describe('with files made for the test', () => {
@@ -99,8 +88,7 @@ describe('readNativeLibraryInfo', () => {
 
       const info = await readNativeLibraryInfo(path)
 
-      expect(info.arch).toBeUndefined()
-      expect(info.notALibraryReason).toBe('invalid ELF file (arm with the wrong 32/64-bit class)')
+      expect(info).toMatchObject({kind: 'notALibrary', reason: 'invalid ELF file (arm with the wrong 32/64-bit class)'})
     })
 
     test('reports a file that cannot be read as a read error', async () => {
@@ -108,9 +96,8 @@ describe('readNativeLibraryInfo', () => {
 
       const info = await readNativeLibraryInfo(path)
 
-      expect(info.arch).toBeUndefined()
-      expect(info.notALibraryReason).toBeUndefined()
-      expect(info.readError).toContain('ENOENT')
+      expect(info.kind).toBe('unreadable')
+      expect(info.kind === 'unreadable' && info.error).toContain('ENOENT')
     })
   })
 })

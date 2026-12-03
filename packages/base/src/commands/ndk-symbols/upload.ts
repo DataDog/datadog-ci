@@ -67,7 +67,7 @@ const BYTE_ORDER_MARK = '\uFEFF'
 // Android only extracts and loads native libraries whose name has this shape.
 const ANDROID_LIBRARY_NAME_REGEX = /^lib.+\.so$/
 
-type LibraryToUpload = NativeLibraryInfo & {arch: NdkArch}
+type LibraryToUpload = Extract<NativeLibraryInfo, {kind: 'library'}>
 
 type FoundFiles = {
   files: string[]
@@ -325,14 +325,14 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
     let withoutSymbols = 0
 
     for (const library of libraries) {
-      if (library.readError !== undefined) {
-        this.context.stdout.write(renderUnreadableFile(library.path, library.readError))
+      if (library.kind === 'unreadable') {
+        this.context.stdout.write(renderUnreadableFile(library.path, library.error))
         unreadableNames.add(library.filename)
         notUploaded.push(UploadStatus.Failure)
         continue
       }
-      if (library.arch === undefined) {
-        this.context.stdout.write(renderNotANativeLibrary(library.path, library.notALibraryReason ?? 'unknown reason'))
+      if (library.kind === 'notALibrary') {
+        this.context.stdout.write(renderNotANativeLibrary(library.path, library.reason))
         notUploaded.push(UploadStatus.Skipped)
         continue
       }
@@ -355,7 +355,7 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
       }
 
       const key = `${library.arch}/${library.filename}`
-      candidatesByKey.set(key, [...(candidatesByKey.get(key) ?? []), {...library, arch: library.arch}])
+      candidatesByKey.set(key, [...(candidatesByKey.get(key) ?? []), library])
     }
 
     const toUpload: LibraryToUpload[] = []
