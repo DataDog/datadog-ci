@@ -37,7 +37,6 @@ import {
   DD_LLMOBS_ML_APP_ENV_VAR,
 } from '@datadog/datadog-ci-base/helpers/serverless/constants'
 import {mockClient} from 'aws-sdk-client-mock'
-
 import 'aws-sdk-client-mock-jest'
 
 import {PluginCommand as UninstrumentCommand} from '../commands/uninstrument'

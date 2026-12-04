@@ -42,15 +42,7 @@ import child_process from 'child_process'
 import * as fs from 'fs'
 import process from 'process'
 
-import type {MockedReporter, RenderResultsTestCase} from '../fixtures'
-import type * as path from 'upath'
-
-import {getRequestError} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
-import * as glob from '@datadog/datadog-ci-base/helpers/glob'
-
-import * as api from '../../api'
 import type {CiErrorCode} from '../../errors'
-import {CiError, CriticalError} from '../../errors'
 import type {
   RemoteTestPayload,
   Result,
@@ -59,10 +51,17 @@ import type {
   Test,
   UserConfigOverride,
 } from '../../interfaces'
+import type {MockedReporter, RenderResultsTestCase} from '../fixtures'
+import type * as path from 'upath'
+
+import {getRequestError} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+import * as glob from '@datadog/datadog-ci-base/helpers/glob'
+
+import * as api from '../../api'
+import {CiError, CriticalError} from '../../errors'
 import {ExecutionRule} from '../../interfaces'
 import {getDefaultConfig} from '../../run-tests-lib'
 import * as utils from '../../utils/public'
-
 import {ciConfig, getApiResult, getApiTest, getResults, getSummary, mockApi, mockReporter} from '../fixtures'
 
 const DEFAULT_COMMAND_CONFIG = getDefaultConfig()
@@ -874,14 +873,14 @@ describe('utils', () => {
       expect(
         utils.getDatadogHost({
           apiVersion: 'v1',
-          config: {...ciConfig, datadogSite: 'datadoghq.com' as string},
+          config: {...ciConfig, datadogSite: 'datadoghq.com'},
           useIntake: true,
         })
       ).toBe('https://intake.synthetics.datadoghq.com/api/v1')
       expect(
         utils.getDatadogHost({
           apiVersion: 'v1',
-          config: {...ciConfig, datadogSite: 'datad0g.com' as string},
+          config: {...ciConfig, datadogSite: 'datad0g.com'},
           useIntake: true,
         })
       ).toBe('https://intake.synthetics.datad0g.com/api/v1')

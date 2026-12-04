@@ -1,6 +1,5 @@
-import {Command} from 'clipanion'
-
 import {BaseCommand} from '@datadog/datadog-ci-base'
+import {Command} from 'clipanion'
 
 import {noAuth} from '../../helpers/auth'
 import {cliVersion} from '../../version'

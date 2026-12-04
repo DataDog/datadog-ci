@@ -1,7 +1,5 @@
+import type {RequestError} from '../../helpers/request'
 import type {CILevel} from '@datadog/datadog-ci-base/helpers/ci'
-
-import chalk from 'chalk'
-import {Command, Option} from 'clipanion'
 
 import {BaseCommand} from '@datadog/datadog-ci-base'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
@@ -12,9 +10,10 @@ import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
 import {retryRequest} from '@datadog/datadog-ci-base/helpers/retry'
 import {parseMeasuresFile} from '@datadog/datadog-ci-base/helpers/tags'
 import {getApiHostForSite, getRequestBuilder} from '@datadog/datadog-ci-base/helpers/utils'
+import chalk from 'chalk'
+import {Command, Option} from 'clipanion'
 
 import {apiKeyAuth} from '../../helpers/auth'
-import type {RequestError} from '../../helpers/request'
 import {datadogRoute} from '../../helpers/request/datadog-route'
 
 export const parseMeasures = (measures: string[]) =>

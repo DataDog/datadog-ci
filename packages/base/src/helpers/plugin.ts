@@ -6,10 +6,9 @@ import {inspect} from 'node:util'
 import type {CommandContext} from '..'
 import type {Command, CommandClass} from 'clipanion'
 
+import {peerDependencies} from '@datadog/datadog-ci-base/package.json'
 import chalk from 'chalk'
 import createDebug from 'debug'
-
-import {peerDependencies} from '@datadog/datadog-ci-base/package.json'
 
 import {cliVersion} from '../version'
 
@@ -298,7 +297,7 @@ const printPluginVersion = (plugin: PackageInfo) => {
 }
 
 // Injected by esbuild in bundled builds (SEA and NPM bundle).
-// eslint-disable-next-line @typescript-eslint/naming-convention
+// eslint-disable-next-line @typescript-eslint-js/naming-convention
 declare const __getInjectedPlugins:
   | (() => {
       injectedPluginSubmodules?: Record<string, Record<string, PluginSubModule>>

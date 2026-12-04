@@ -1,5 +1,4 @@
 import {SyntheticsRunTestsCommand} from '../../commands/synthetics/run-tests'
-
 import {isStandaloneBinary} from '../is-standalone-binary'
 import {messageBox} from '../message-box'
 import * as pluginModule from '../plugin'

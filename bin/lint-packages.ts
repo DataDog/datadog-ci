@@ -200,10 +200,10 @@ const formatBasePackageCliFile = () => {
     })),
   ].sort((a, b) => a.importPath.localeCompare(b.importPath))
 
-  const newContent = `/* eslint-disable quote-props */
-import type {RecordWithKebabCaseKeys} from '@datadog/datadog-ci-base/helpers/types'
-
+  const newContent = `/* eslint-disable eslint-js/quote-props */
 // DO NOT EDIT MANUALLY. Update the source of truth in \`bin/lint-packages.ts\` instead.
+
+import type {RecordWithKebabCaseKeys} from '@datadog/datadog-ci-base/helpers/types'
 
 ${imports.map((p) => `import {commands as ${p.importName}} from '${p.importPath}'`).join('\n')}
 
@@ -466,41 +466,37 @@ ${e2eTestDependencies}
   }
 }`
 
+const AUTO_INSTALL_NODE_VERSION = 26
+
 const npxArguments = ['@datadog/datadog-ci', ...builtinPlugins.map((p) => p.packageJson.name)]
-  .map((name) => `-p ./artifacts/${name.replace('/', '-')}-20.tgz \\`)
+  .map((name) => `-p ./artifacts/${name.replace('/', '-')}-${AUTO_INSTALL_NODE_VERSION}.tgz \\`)
   .join('\n')
 
 // No matrix version for auto-install e2e tests.
-const overridesNode20 = builtinPlugins
+const autoInstallBuiltinPluginOverrides = builtinPlugins
   .map((p) => p.packageJson.name)
-  .map((name) => `    "${name}": "file:./artifacts/${name.replace('/', '-')}-20.tgz"`)
+  .map((name) => `    "${name}": "file:./artifacts/${name.replace('/', '-')}-${AUTO_INSTALL_NODE_VERSION}.tgz"`)
   .join(',\n')
 
 // No plugins installed. Only the built-in plugins are overridden.
 const npmTestProjectPackageJson = `{
   "name": "datadog-ci-plugin-auto-install-npm",
   "overrides": {
-${overridesNode20}
+${autoInstallBuiltinPluginOverrides}
   },
   "dependencies": {
-    "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-20.tgz"
+    "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-${AUTO_INSTALL_NODE_VERSION}.tgz"
   }
 }`
-
-// No matrix version for auto-install e2e tests.
-const resolutionsNode20 = builtinPlugins
-  .map((p) => p.packageJson.name)
-  .map((name) => `    "${name}": "file:./artifacts/${name.replace('/', '-')}-20.tgz"`)
-  .join(',\n')
 
 // No plugins installed. Only the built-in plugins are overridden.
 const yarnTestProjectPackageJson = `{
   "name": "datadog-ci-plugin-auto-install-yarn",
   "resolutions": {
-${resolutionsNode20}
+${autoInstallBuiltinPluginOverrides}
   },
   "dependencies": {
-    "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-20.tgz"
+    "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-${AUTO_INSTALL_NODE_VERSION}.tgz"
   }
 }`
 
@@ -586,7 +582,7 @@ const formatCommandList = (plugin: PluginPackage) => {
 TO_APPLY.push(
   replaceWholeFile(
     'packages/datadog-ci/shims/plugin-commands.mjs',
-    `/* eslint-disable quote-props */
+    `/* eslint-disable eslint-js/quote-props */
 export const builtinPluginCommands = {
 ${builtinPlugins.map(formatCommandList).join('\n')}
 }

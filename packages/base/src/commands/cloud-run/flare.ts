@@ -1,9 +1,8 @@
 import {Command, Option} from 'clipanion'
 
+import {BaseCommand} from '../..'
 import {customAuth, getFlareAuthHelp} from '../../helpers/auth'
 import {executePluginCommand} from '../../helpers/plugin'
-
-import {BaseCommand} from '../..'
 
 export class CloudRunFlareCommand extends BaseCommand {
   public static paths = [['cloud-run', 'flare']]

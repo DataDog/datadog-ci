@@ -1,4 +1,5 @@
 import type {ResultInBatch} from '../../interfaces'
+
 import {ExecutionRule} from '../../interfaces'
 import {
   getOverriddenExecutionRule,
@@ -7,7 +8,6 @@ import {
   toExecutionRule,
   validateAndParseOverrides,
 } from '../../utils/internal'
-
 import {getApiTest} from '../fixtures'
 
 describe('utils', () => {

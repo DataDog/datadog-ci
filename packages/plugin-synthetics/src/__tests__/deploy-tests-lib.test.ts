@@ -30,7 +30,7 @@ describe('deploy-tests', () => {
         }),
         editTest: jest.fn(),
       })
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
 
       await deployTests(mockReporter, config)
 
@@ -41,7 +41,7 @@ describe('deploy-tests', () => {
       expect(apiHelper.getTest).toHaveBeenNthCalledWith(1, '123-456-789')
       expect(apiHelper.getTest).toHaveBeenNthCalledWith(2, '987-654-321')
 
-      // eslint-disable-next-line @typescript-eslint/naming-convention
+      // eslint-disable-next-line @typescript-eslint-js/naming-convention
       let {public_id, monitor_id, ...expectedUpdate} = getApiTest('123-456-789')
       expect(apiHelper.editTest).toHaveBeenNthCalledWith(1, '123-456-789', expectedUpdate)
       ;({public_id, monitor_id, ...expectedUpdate} = getBrowserTest('987-654-321'))
@@ -65,7 +65,7 @@ describe('deploy-tests', () => {
         }),
         editTest: jest.fn(),
       })
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
 
       await deployTests(mockReporter, config)
 
@@ -75,7 +75,7 @@ describe('deploy-tests', () => {
 
       expect(apiHelper.getTest).toHaveBeenNthCalledWith(1, '123-456-789')
 
-      // eslint-disable-next-line @typescript-eslint/naming-convention
+      // eslint-disable-next-line @typescript-eslint-js/naming-convention
       const {public_id, monitor_id, ...expectedUpdate} = getApiTest('123-456-789')
       expect(apiHelper.editTest).toHaveBeenNthCalledWith(1, '123-456-789', expectedUpdate)
     })
@@ -124,7 +124,7 @@ describe('deploy-tests', () => {
         getTest: jest.fn(async () => existingRemoteTest),
         editTest: jest.fn(),
       })
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
 
       await deployTests(mockReporter, config)
 
@@ -143,7 +143,7 @@ describe('deploy-tests', () => {
         status: 'live',
         tags: [],
       }
-      // eslint-disable-next-line @typescript-eslint/naming-convention
+      // eslint-disable-next-line @typescript-eslint-js/naming-convention
       const {public_id, ...expectedUpdate} = expectedTest
       expect(apiHelper.editTest).toHaveBeenCalledWith('123-456-789', expectedUpdate)
     })
@@ -183,7 +183,7 @@ describe('deploy-tests', () => {
         getTest: jest.fn(async () => existingRemoteTest),
         editTest: jest.fn(),
       })
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
 
       await deployTests(mockReporter, config)
 
@@ -199,7 +199,7 @@ describe('deploy-tests', () => {
         status: 'live',
         tags: [],
       }
-      // eslint-disable-next-line @typescript-eslint/naming-convention
+      // eslint-disable-next-line @typescript-eslint-js/naming-convention
       const {public_id, ...expectedUpdate} = expectedTest
       expect(apiHelper.editTest).toHaveBeenCalledWith('123-456-789', expectedUpdate)
     })

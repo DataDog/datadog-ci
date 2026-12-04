@@ -20,7 +20,6 @@ import {GetFunctionCommand, LambdaClient, ListFunctionsCommand} from '@aws-sdk/c
 import {fromNodeProviderChain} from '@aws-sdk/credential-providers'
 import {makeRunCLI} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {mockClient} from 'aws-sdk-client-mock'
-
 import 'aws-sdk-client-mock-jest'
 
 import {PluginCommand as CloudwatchCommand} from '../commands/cloudwatch'

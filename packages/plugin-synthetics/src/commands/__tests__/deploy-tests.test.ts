@@ -1,8 +1,9 @@
+import type {DeployTestsCommandConfig} from '../../interfaces'
+
 import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import * as ciUtils from '@datadog/datadog-ci-base/helpers/utils'
 
 import {PluginCommand as DeployTestsCommand} from '../../commands/deploy-tests'
-import type {DeployTestsCommandConfig} from '../../interfaces'
 
 describe('deploy-tests', () => {
   beforeEach(() => {

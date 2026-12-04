@@ -1,5 +1,4 @@
 import {execPromiseWithRetries} from '../../helpers/exec'
-
 import {SSI_CASES as ssiCases} from '../helpers/ssi'
 
 import {commandEnv, instrumentCommand, uninstrumentCommand} from './ecs-fargate-command'

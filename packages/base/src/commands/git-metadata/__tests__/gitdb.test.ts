@@ -15,7 +15,6 @@ jest.mock('../../../helpers/request', () => ({
 import {Logger, LogLevel} from '../../../helpers/logger'
 import * as requestModule from '../../../helpers/request'
 import {getRequestBuilder} from '../../../helpers/utils'
-
 import {uploadPackfile, uploadToGitDB} from '../gitdb'
 
 describe('gitdb', () => {
@@ -239,6 +238,7 @@ describe('gitdb', () => {
           return param.output
         })
       })
+      /* eslint-disable jest/no-standalone-expect -- called from tests through expectCalls() */
       this.httpRequestMetExpectations = () => {
         expect(this.httpRequest.mock.calls).toHaveLength(mockParams.httpRequest.length)
         mockParams.httpRequest.forEach((param, i) => {
@@ -251,6 +251,7 @@ describe('gitdb', () => {
           }
         })
       }
+      /* eslint-enable jest/no-standalone-expect */
     }
 
     public expectCalls() {
