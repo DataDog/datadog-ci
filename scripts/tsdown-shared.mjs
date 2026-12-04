@@ -154,10 +154,12 @@ export const assertBundlesParse = (outputPaths) => {
 
 // In ESM builds, tsdown emits `.d.ts` files in the same build as `.js` files, so the shared rolldown runtime ends up in its own chunk.
 // Building types separately keeps each JavaScript bundle self-contained.
-export const buildJsAndDts = async (options) => [
-  ...(await build({...options, dts: false})),
-  ...(await build({...options, sourcemap: false, dts: {emitDtsOnly: true}})),
-]
+export const buildJsAndDts = async (options) => {
+  const jsBuild = await build({...options, dts: false})
+  const dtsBuild = await build({...options, sourcemap: false, dts: {dtsOnly: true}})
+
+  return {bundles: [...jsBuild.bundles, ...dtsBuild.bundles]}
+}
 
 export const createOutExtensions = (jsExtension) => () => ({js: jsExtension})
 

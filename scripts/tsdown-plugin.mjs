@@ -1,4 +1,4 @@
-import {access, mkdir, readFile, readdir, writeFile} from 'node:fs/promises'
+import {access, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 
 import chalk from 'chalk'
@@ -77,16 +77,16 @@ try {
   hasIndex = false
 }
 
-const temporaryEntryPath = path.join(packageDir, 'dist', '.bundle-entry.ts')
+const temporaryEntryPath = path.join(packageDir, 'src', '__bundle-entry.ts')
 const commandWrapperPaths = commands.map((command) => path.join(packageDir, 'dist', 'commands', `${command}.js`))
 const toCommandImportName = (command) => `command_${command.replaceAll(/[^a-zA-Z0-9_$]+/g, '_')}`
 const virtualEntryLines = [
-  ...(hasIndex ? [`export * from '../src/index'`] : []),
+  ...(hasIndex ? [`export * from './index'`] : []),
 
   ...commands.map((command) => {
     const commandImportName = toCommandImportName(command)
 
-    return `import {PluginCommand as ${commandImportName}} from ${JSON.stringify(`../src/commands/${command}`)}`
+    return `import {PluginCommand as ${commandImportName}} from ${JSON.stringify(`./commands/${command}`)}`
   }),
   '',
   `export const commands = {`,
@@ -118,7 +118,7 @@ try {
     plugins: [createQuickjsWasmInlining()],
   }
 
-  const mainBundles = await buildJsAndDts({
+  const {bundles: mainBundles} = await buildJsAndDts({
     ...buildOptions,
     entry: {
       bundle: temporaryEntryPath,
@@ -140,7 +140,7 @@ try {
 
   const extraBundles = []
   for (const {outputName, sourcePath} of extraBundleEntries) {
-    const entryBundles = await buildJsAndDts({
+    const {bundles: entryBundles} = await buildJsAndDts({
       ...buildOptions,
       deps: extraBuildDeps,
       outputOptions: createOutputOptions(),
@@ -193,5 +193,7 @@ try {
   console.log(`  Bundle size: ${formatBundleSizeMb(summary.totalBytes)} MB`)
 } catch (error) {
   console.error(chalk.red(`Failed to bundle ${pluginName}:`), error)
-  process.exit(1)
+  process.exitCode = 1
+} finally {
+  await rm(temporaryEntryPath, {force: true})
 }

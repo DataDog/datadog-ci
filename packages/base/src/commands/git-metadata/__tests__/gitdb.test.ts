@@ -1,4 +1,4 @@
-import child_process from 'child_process'
+import childProcess from 'child_process'
 import fs from 'fs'
 import {mkdtemp} from 'fs/promises'
 import os from 'os'
@@ -171,7 +171,7 @@ describe('gitdb', () => {
       }
       // call spyOn on these two mocks to make sure the underlying implementation is never called
       // as the default behavior of spyOn is to actually call the initial implem if not overridden
-      this.execSync = vi.spyOn(child_process, 'execSync').mockImplementation(() => '') as Mock
+      this.execSync = vi.spyOn(childProcess, 'execSync').mockImplementation(() => '') as Mock
       this.httpRequest = vi.mocked(requestModule.httpRequest)
       this.httpRequest.mockResolvedValue({
         data: {},

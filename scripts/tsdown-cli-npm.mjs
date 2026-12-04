@@ -20,7 +20,7 @@ const cliEntryPath = `${packageDir}/src/cli.ts`
 const outputPath = `${packageDir}/dist/bundle.js`
 
 try {
-  const bundles = await buildJsAndDts({
+  const {bundles} = await buildJsAndDts({
     cwd: packageDir,
     entry: {
       bundle: cliEntryPath,
