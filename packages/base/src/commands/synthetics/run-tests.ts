@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint-js/member-ordering */
 import {Command, Option} from 'clipanion'
 
 import {BaseCommand} from '../..'

@@ -4,7 +4,6 @@
   "jsPlugins": [
     {"name": "eslint-js", "specifier": "oxlint-plugin-eslint"},
     "@stylistic/eslint-plugin",
-    {"name": "@typescript-eslint-js", "specifier": "./scripts/oxlint-plugins/typescript-eslint.mjs"},
     {"name": "import-x-js", "specifier": "eslint-plugin-import-x"},
     "eslint-plugin-no-null",
     "eslint-plugin-prefer-arrow"
@@ -13,7 +12,6 @@
   "settings": {
     "import-x/extensions": [".ts", ".tsx", ".cts", ".mts", ".js", ".jsx", ".cjs", ".mjs"],
     "import-x/external-module-folders": ["node_modules", "node_modules/@types"],
-    "import-x/parsers": {"@typescript-eslint/parser": [".ts", ".tsx", ".cts", ".mts", ".js", ".jsx", ".cjs", ".mjs"]},
     "import-x/resolver": {
       "typescript": {"conditionNames": ["development"]},
       "node": true
@@ -276,23 +274,18 @@
     "typescript/triple-slash-reference": ["error", {"path": "always", "types": "prefer-import", "lib": "always"}],
     "typescript/unbound-method": "warn",
     "typescript/unified-signatures": "error",
-    "@typescript-eslint-js/member-ordering": "error",
-    "@typescript-eslint-js/naming-convention": [
+    "id-match": [
       "error",
-      {
-        "selector": "variable",
-        "format": ["camelCase", "PascalCase", "UPPER_CASE"],
-        "leadingUnderscore": "allow",
-        "trailingUnderscore": "forbid"
-      }
+      "^(_|_?[a-zA-Z$][a-zA-Z0-9]*|_?[A-Z][A-Z0-9_]*[A-Z0-9])$",
+      {"onlyDeclarations": true, "ignoreDestructuring": true}
     ],
     "import/default": "error",
+    "import/export": "error",
     "import/namespace": "error",
     "import/no-duplicates": "error",
-    "import-x-js/export": "error",
+    "import/no-named-as-default": "warn",
+    "import/no-named-as-default-member": "warn",
     "import-x-js/no-extraneous-dependencies": "error",
-    "import-x-js/no-named-as-default": "warn",
-    "import-x-js/no-named-as-default-member": "warn",
     "import-x-js/no-unresolved": ["error", {"ignore": ["node:sea"]}],
     "jest/expect-expect": "warn",
     "jest/no-alias-methods": "error",
@@ -329,7 +322,7 @@
         "typescript/no-var-requires": "off",
         "typescript/restrict-template-expressions": "off",
         "typescript/unbound-method": "off",
-        "import-x-js/no-named-as-default": "off",
+        "import/no-named-as-default": "off",
         "jest/expect-expect": "off"
       }
     },
@@ -358,8 +351,7 @@
         "typescript/only-throw-error": "off",
         "typescript/restrict-plus-operands": "off",
         "typescript/restrict-template-expressions": "off",
-        "typescript/unbound-method": "off",
-        "@typescript-eslint-js/naming-convention": "off"
+        "typescript/unbound-method": "off"
       }
     },
     {
