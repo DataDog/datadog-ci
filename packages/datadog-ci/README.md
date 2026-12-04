@@ -162,6 +162,12 @@ The following `<scope>` and `<command>` values are available.
 
 - `upload`: Upload JUnit test reports for Test Visibility.
 
+#### `jvm-mappings`
+
+<sub>**README:** [📚](/packages/base/src/commands/jvm-mappings) | **Documentation:** [🔗](https://docs.datadoghq.com/real_user_monitoring/application_monitoring/maui/error_tracking/)</sub>
+
+- `upload`: Upload a JVM (R8 or ProGuard) mapping file, keyed by a build ID, for Error Tracking.
+
 #### `lambda`
 
 <sub>**README:** [📚](/packages/plugin-lambda) | **Documentation:** [🔗](https://docs.datadoghq.com/serverless/aws_lambda/) | **Plugin:** `@datadog/datadog-ci-plugin-lambda`</sub>

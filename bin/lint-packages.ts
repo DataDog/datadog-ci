@@ -18,6 +18,7 @@ const noPluginExceptions = new Set([
   'elf-symbols',
   'flutter-symbols',
   'git-metadata',
+  'jvm-mappings',
   'measure',
   'ndk-symbols',
   'pe-symbols',

@@ -17,6 +17,7 @@ import {commands as flutterSymbolsCommands} from './commands/flutter-symbols/cli
 import {commands as gateCommands} from './commands/gate/cli'
 import {commands as gitMetadataCommands} from './commands/git-metadata/cli'
 import {commands as junitCommands} from './commands/junit/cli'
+import {commands as jvmMappingsCommands} from './commands/jvm-mappings/cli'
 import {commands as lambdaCommands} from './commands/lambda/cli'
 import {commands as measureCommands} from './commands/measure/cli'
 import {commands as ndkSymbolsCommands} from './commands/ndk-symbols/cli'
@@ -56,6 +57,7 @@ export const commands = {
   'gate': gateCommands,
   'git-metadata': gitMetadataCommands,
   'junit': junitCommands,
+  'jvm-mappings': jvmMappingsCommands,
   'lambda': lambdaCommands,
   'measure': measureCommands,
   'ndk-symbols': ndkSymbolsCommands,
@@ -89,6 +91,7 @@ export const noPluginExceptions: Set<string> = new Set([
   'elf-symbols',
   'flutter-symbols',
   'git-metadata',
+  'jvm-mappings',
   'measure',
   'ndk-symbols',
   'pe-symbols',
