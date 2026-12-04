@@ -20,6 +20,7 @@ const noPluginExceptions = new Set([
   'git-metadata',
   'jvm-mappings',
   'measure',
+  'ndk-symbols',
   'pe-symbols',
   'plugin',
   'ppdb-symbols',

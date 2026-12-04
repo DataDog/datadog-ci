@@ -25,6 +25,7 @@ policy:
               - dsyms
               - flutter-symbols
               - jvm-mappings
+              - ndk-symbols
               - react-native
               - sourcemaps
               - unity-symbols
