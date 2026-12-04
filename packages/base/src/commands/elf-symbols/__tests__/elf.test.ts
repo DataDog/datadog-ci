@@ -1,13 +1,13 @@
 import {execSync} from 'child_process'
 
 import type {ElfFileMetadata} from '../elf'
+import type {FileReader} from '@datadog/datadog-ci-base/helpers/filereader'
 import type {ExecException} from 'child_process'
-
-import upath from 'upath'
 
 import {createUniqueTmpDirectory, deleteDirectory} from '@datadog/datadog-ci-base/commands/dsyms/utils'
 import {createReaderFromFile} from '@datadog/datadog-ci-base/helpers/filereader'
 import * as utils from '@datadog/datadog-ci-base/helpers/utils'
+import upath from 'upath'
 
 import {
   copyElfDebugInfo,
@@ -28,6 +28,15 @@ import {MachineType, ElfFileType, ElfClass, SectionHeaderType, ProgramHeaderType
 
 const fixtureDir = './src/commands/elf-symbols/__tests__/fixtures'
 
+const withReader = async <T>(filename: string, fn: (reader: FileReader) => Promise<T>): Promise<T> => {
+  const reader = await createReaderFromFile(filename)
+  try {
+    return await fn(reader)
+  } finally {
+    await reader.close()
+  }
+}
+
 const requireObjcopy = () => {
   try {
     execSync('objcopy --version', {stdio: 'ignore'})
@@ -40,12 +49,7 @@ const requireObjcopy = () => {
 
 describe('elf', () => {
   describe('readElfHeader', () => {
-    const getElfHeader = async (filename: string) => {
-      const reader = await createReaderFromFile(filename)
-      const elfResult = await readElfHeader(reader)
-
-      return elfResult
-    }
+    const getElfHeader = (filename: string) => withReader(filename, readElfHeader)
 
     test('throw an error if file does not exist', async () => {
       await expect(getElfHeader(`${fixtureDir}/non_existing_file`)).rejects.toThrow()
@@ -173,9 +177,11 @@ describe('elf', () => {
 
   describe('readElfSectionHeaderTable', () => {
     test('return section header table for ELF file', async () => {
-      const reader = await createReaderFromFile(`${fixtureDir}/dyn_aarch64`)
-      const elfResult = await readElfHeader(reader)
-      const sectionHeaders = await readElfSectionHeaderTable(reader, elfResult.elfHeader!)
+      const sectionHeaders = await withReader(`${fixtureDir}/dyn_aarch64`, async (reader) => {
+        const elfResult = await readElfHeader(reader)
+
+        return readElfSectionHeaderTable(reader, elfResult.elfHeader!)
+      })
 
       expect(sectionHeaders).toEqual([
         {
@@ -574,9 +580,11 @@ describe('elf', () => {
 
   describe('readElfProgranHeaderTable', () => {
     test('return program header table for ELF file', async () => {
-      const reader = await createReaderFromFile(`${fixtureDir}/dyn_aarch64`)
-      const elfResult = await readElfHeader(reader)
-      const programHeaders = await readElfProgramHeaderTable(reader, elfResult.elfHeader!)
+      const programHeaders = await withReader(`${fixtureDir}/dyn_aarch64`, async (reader) => {
+        const elfResult = await readElfHeader(reader)
+
+        return readElfProgramHeaderTable(reader, elfResult.elfHeader!)
+      })
 
       expect(programHeaders).toEqual([
         {
@@ -677,31 +685,30 @@ describe('elf', () => {
   })
 
   describe('getBuildIds', () => {
+    const readBuildIds = (filename: string) =>
+      withReader(filename, async (reader) => {
+        const {elfHeader} = await readElfHeader(reader)
+        const sectionHeaders = await readElfSectionHeaderTable(reader, elfHeader!)
+
+        return getBuildIds(reader, sectionHeaders, elfHeader!)
+      })
+
     test('return GNU build id from ELF file', async () => {
-      const reader = await createReaderFromFile(`${fixtureDir}/dyn_aarch64`)
-      const {elfHeader} = await readElfHeader(reader)
-      const sectionHeaders = await readElfSectionHeaderTable(reader, elfHeader!)
-      const {gnuBuildId, goBuildId} = await getBuildIds(reader, sectionHeaders, elfHeader!)
+      const {gnuBuildId, goBuildId} = await readBuildIds(`${fixtureDir}/dyn_aarch64`)
 
       expect(gnuBuildId).toEqual('90aef8b4a3cd45d758501e49d1d9844736c872cd')
       expect(goBuildId).toBeFalsy()
     })
 
     test('return Go build id from ELF file', async () => {
-      const reader = await createReaderFromFile(`${fixtureDir}/go_x86_64_only_go_build_id`)
-      const {elfHeader} = await readElfHeader(reader)
-      const sectionHeaders = await readElfSectionHeaderTable(reader, elfHeader!)
-      const {gnuBuildId, goBuildId} = await getBuildIds(reader, sectionHeaders, elfHeader!)
+      const {gnuBuildId, goBuildId} = await readBuildIds(`${fixtureDir}/go_x86_64_only_go_build_id`)
 
       expect(goBuildId).toEqual('tUhrGOwxi48kXlLhYlY3/WlmPekR2qonrFvofssLt/8beXJbt0rDaHhn3I6x8D/IA6Zd8Qc8Rsh_bFKoPVn')
       expect(gnuBuildId).toBeFalsy()
     })
 
     test('return Go and GNU build id from ELF file', async () => {
-      const reader = await createReaderFromFile(`${fixtureDir}/go_x86_64_both_gnu_and_go_build_id`)
-      const {elfHeader} = await readElfHeader(reader)
-      const sectionHeaders = await readElfSectionHeaderTable(reader, elfHeader!)
-      const {gnuBuildId, goBuildId} = await getBuildIds(reader, sectionHeaders, elfHeader!)
+      const {gnuBuildId, goBuildId} = await readBuildIds(`${fixtureDir}/go_x86_64_both_gnu_and_go_build_id`)
 
       expect(goBuildId).toEqual('tUhrGOwxi48kXlLhYlY3/WlmPekR2qonrFvofssLt/8beXJbt0rDaHhn3I6x8D/IA6Zd8Qc8Rsh_bFKoPVn')
       expect(gnuBuildId).toEqual('6a5e565db576fe96acd8ab12bf857eb36f8afdf4')

@@ -1,10 +1,9 @@
 import type {Sourcemap} from './interfaces'
 
-import upath from 'upath'
-
 import {doWithMaxConcurrency} from '@datadog/datadog-ci-base/helpers/concurrency'
 import {globSync} from '@datadog/datadog-ci-base/helpers/glob'
 import {buildPath} from '@datadog/datadog-ci-base/helpers/utils'
+import upath from 'upath'
 
 import {getMinifiedFilePath, readLastLine} from './utils'
 

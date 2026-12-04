@@ -1,10 +1,8 @@
+import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
 import {Command, Option} from 'clipanion'
 
-import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
-
-import {apiKeyAuth} from '../../helpers/auth'
-
 import {BaseCommand} from '../..'
+import {apiKeyAuth} from '../../helpers/auth'
 
 /**
  * This command collects environment variables and git information to correlate commits from the

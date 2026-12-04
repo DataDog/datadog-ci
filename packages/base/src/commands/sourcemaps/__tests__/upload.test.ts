@@ -2,9 +2,6 @@ import fs from 'fs'
 
 import type {MetricsLogger} from '@datadog/datadog-ci-base/helpers/metrics'
 
-import chalk from 'chalk'
-import upath from 'upath'
-
 import {
   createCommand,
   getRequestError,
@@ -13,6 +10,8 @@ import {
 } from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {TrackedFilesMatcher} from '@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'
 import * as requestModule from '@datadog/datadog-ci-base/helpers/request'
+import chalk from 'chalk'
+import upath from 'upath'
 
 import {checkExistingDebugIds} from '../checkExists'
 import {Sourcemap} from '../interfaces'

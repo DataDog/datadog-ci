@@ -1,7 +1,7 @@
+import type {AppUploadDetails, ReporterContext} from '../../interfaces'
+
 import chalk from 'chalk'
 import ora from 'ora'
-
-import type {AppUploadDetails, ReporterContext} from '../../interfaces'
 
 import {ICONS} from '../constants'
 

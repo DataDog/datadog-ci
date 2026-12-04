@@ -23,7 +23,6 @@ import {
   getInstrumentedFunctionConfigsFromRegEx,
 } from '../../functions/instrument'
 import * as loggroup from '../../loggroup'
-
 import {mockLambdaClientCommands, mockLambdaConfigurations} from '../fixtures'
 
 describe('instrument', () => {

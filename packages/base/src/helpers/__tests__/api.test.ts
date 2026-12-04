@@ -1,5 +1,4 @@
 import {DATADOG_SITE_US1} from '../../constants'
-
 import {getApiUrl, getBaseIntakeUrl, getDatadogSite, getDatadogSiteFromEnv, getIntakeUrl} from '../api'
 
 describe('api helpers', () => {

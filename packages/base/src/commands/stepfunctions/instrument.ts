@@ -1,9 +1,8 @@
 import {Command, Option} from 'clipanion'
 
+import {BaseCommand} from '../..'
 import {customAuth, getCloudCredentialsOnlyAuthHelp} from '../../helpers/auth'
 import {executePluginCommand} from '../../helpers/plugin'
-
-import {BaseCommand} from '../..'
 
 export class StepfunctionsInstrumentCommand extends BaseCommand {
   public static paths = [['stepfunctions', 'instrument']]

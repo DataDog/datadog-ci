@@ -3,7 +3,6 @@ import * as ciUtils from '@datadog/datadog-ci-base/helpers/utils'
 
 import {PluginCommand as RunTestsCommand} from '../../commands/run-tests'
 import * as utils from '../../utils/public'
-
 import {getSyntheticsProxy} from '../fixtures'
 
 describe('Proxy configuration', () => {

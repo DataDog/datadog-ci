@@ -1,10 +1,8 @@
+import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
 import {Command, Option} from 'clipanion'
 
-import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
-
-import {apiKeyAuth} from '../../helpers/auth'
-
 import {BaseCommand} from '../..'
+import {apiKeyAuth} from '../../helpers/auth'
 
 /**
  * This command is a wrapper around the datadog-ci tag command, allowing customers to mark CI jobs

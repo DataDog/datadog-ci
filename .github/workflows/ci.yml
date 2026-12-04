@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [20, 22, 24]
+        version: [20, 22, 24, 26]
 
     name: Build and test
     runs-on: ubuntu-latest
@@ -38,7 +38,7 @@ jobs:
       - name: Run yarn lint:ci
         run: |
           if ! yarn lint:ci ; then
-            echo "ESLint failed with the following errors:"
+            echo "Oxlint or Oxfmt failed with the following errors:"
             jq '.runs[].results' sarif-datadog-ci.sarif
 
             echo ""
@@ -78,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [20, 22, 24]
+        version: [20, 22, 24, 26]
 
     name: Unit tests (Windows)
     runs-on: windows-latest
@@ -106,7 +106,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [20, 22, 24]
+        version: [20, 22, 24, 26]
 
     name: End-to-end test the package
     runs-on: ubuntu-latest
@@ -176,14 +176,14 @@ jobs:
           yarn config set nodeLinker node-modules
           yarn install --no-immutable
       - name: Azure login (OIDC)
-        if: (needs.check-container-app-changes.outputs.should_run == 'true' || needs.check-aas-changes.outputs.should_run == 'true') && matrix.version == 24
+        if: (needs.check-container-app-changes.outputs.should_run == 'true' || needs.check-aas-changes.outputs.should_run == 'true') && matrix.version == 26
         uses: azure/login@532459ea530d8321f2fb9bb10d1e0bcf23869a43 # v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID_E2E }}
           tenant-id: ${{ vars.AZURE_TENANT_ID_E2E }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID_E2E }}
       - name: Export App Service access token
-        if: (needs.check-container-app-changes.outputs.should_run == 'true' || needs.check-aas-changes.outputs.should_run == 'true') && matrix.version == 24
+        if: (needs.check-container-app-changes.outputs.should_run == 'true' || needs.check-aas-changes.outputs.should_run == 'true') && matrix.version == 26
         # `azure/login` only caches a management token. Getting a token for another audience later needs the federated
         # login assertion, which expires after 5 minutes, so get the Kudu token now.
         run: |
@@ -191,24 +191,24 @@ jobs:
           echo "::add-mask::$token"
           echo "AZURE_APP_SERVICE_ACCESS_TOKEN=$token" >> "$GITHUB_ENV"
       - name: Google Cloud auth (OIDC)
-        if: needs.check-cloud-run-changes.outputs.should_run == 'true' && matrix.version == 24
+        if: needs.check-cloud-run-changes.outputs.should_run == 'true' && matrix.version == 26
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER_E2E }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT_E2E }}
       - name: Set up Google Cloud CLI
-        if: needs.check-cloud-run-changes.outputs.should_run == 'true' && matrix.version == 24
+        if: needs.check-cloud-run-changes.outputs.should_run == 'true' && matrix.version == 26
         uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
       - name: Configure AWS credentials (OIDC)
-        if: (needs.check-lambda-changes.outputs.should_run == 'true' || needs.check-ecs-fargate-changes.outputs.should_run == 'true') && matrix.version == 24
+        if: (needs.check-lambda-changes.outputs.should_run == 'true' || needs.check-ecs-fargate-changes.outputs.should_run == 'true') && matrix.version == 26
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN_E2E }}
           aws-region: eu-central-1
       - name: Run e2e tests
-        # The serverless suites (Node 24 only) mostly wait on cloud deployments, and Jest's default of CPU cores - 1
+        # The serverless suites (Node 26 only) mostly wait on cloud deployments, and Jest's default of CPU cores - 1
         # (3 workers here) would queue them. Use one worker per running serverless test file, plus one for the rest,
-        # when that's more. Don't go higher: ts-jest type-checks every file, so extra workers just compete for CPU.
+        # when that's more. Don't go higher: extra workers just compete for CPU and memory.
         run: |
           workers=1
           for suite in container-app aas cloud-run lambda ecs-fargate; do
@@ -225,11 +225,11 @@ jobs:
           DD_API_KEY: ${{ secrets.DD_API_KEY_CI_VISIBILITY }}
           DD_APP_KEY: ${{ secrets.DD_APP_KEY_CI_VISIBILITY }}
           GITHUB_SHA: ${{ github.sha }}
-          SKIP_CONTAINER_APP_TESTS: ${{ matrix.version != 24 || needs.check-container-app-changes.outputs.should_run != 'true' || needs.check-version-bump-only.outputs.result == 'true' }}
-          SKIP_AAS_TESTS: ${{ matrix.version != 24 || needs.check-aas-changes.outputs.should_run != 'true' || needs.check-version-bump-only.outputs.result == 'true' }}
-          SKIP_CLOUD_RUN_TESTS: ${{ matrix.version != 24 || needs.check-cloud-run-changes.outputs.should_run != 'true' || needs.check-version-bump-only.outputs.result == 'true' }}
-          SKIP_LAMBDA_TESTS: ${{ matrix.version != 24 || needs.check-lambda-changes.outputs.should_run != 'true' }}
-          SKIP_ECS_FARGATE_TESTS: ${{ matrix.version != 24 || needs.check-ecs-fargate-changes.outputs.should_run != 'true' || needs.check-version-bump-only.outputs.result == 'true' }}
+          SKIP_CONTAINER_APP_TESTS: ${{ matrix.version != 26 || needs.check-container-app-changes.outputs.should_run != 'true' || needs.check-version-bump-only.outputs.result == 'true' }}
+          SKIP_AAS_TESTS: ${{ matrix.version != 26 || needs.check-aas-changes.outputs.should_run != 'true' || needs.check-version-bump-only.outputs.result == 'true' }}
+          SKIP_CLOUD_RUN_TESTS: ${{ matrix.version != 26 || needs.check-cloud-run-changes.outputs.should_run != 'true' || needs.check-version-bump-only.outputs.result == 'true' }}
+          SKIP_LAMBDA_TESTS: ${{ matrix.version != 26 || needs.check-lambda-changes.outputs.should_run != 'true' }}
+          SKIP_ECS_FARGATE_TESTS: ${{ matrix.version != 26 || needs.check-ecs-fargate-changes.outputs.should_run != 'true' || needs.check-version-bump-only.outputs.result == 'true' }}
           GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID_E2E }}
           GCP_REGION: ${{ vars.GCP_REGION_E2E }}
           GCP_CLOUD_RUN_APP_IMAGE_E2E: ${{ vars.GCP_CLOUD_RUN_APP_IMAGE_E2E }}
@@ -282,10 +282,10 @@ jobs:
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         with:
-          name: artifacts-24
+          name: artifacts-26
           path: artifacts/
       # Force all dependencies to be installed from the artifacts
       - name: Create e2e project
@@ -293,24 +293,24 @@ jobs:
           echo '{
             "name": "datadog-ci-e2e-tests",
             "resolutions": {
-              "@datadog/datadog-ci-plugin-coverage": "file:./artifacts/@datadog-datadog-ci-plugin-coverage-24.tgz",
-              "@datadog/datadog-ci-plugin-deployment": "file:./artifacts/@datadog-datadog-ci-plugin-deployment-24.tgz",
-              "@datadog/datadog-ci-plugin-dora": "file:./artifacts/@datadog-datadog-ci-plugin-dora-24.tgz",
-              "@datadog/datadog-ci-plugin-gate": "file:./artifacts/@datadog-datadog-ci-plugin-gate-24.tgz",
-              "@datadog/datadog-ci-plugin-junit": "file:./artifacts/@datadog-datadog-ci-plugin-junit-24.tgz",
-              "@datadog/datadog-ci-plugin-sarif": "file:./artifacts/@datadog-datadog-ci-plugin-sarif-24.tgz",
-              "@datadog/datadog-ci-plugin-sbom": "file:./artifacts/@datadog-datadog-ci-plugin-sbom-24.tgz"
+              "@datadog/datadog-ci-plugin-coverage": "file:./artifacts/@datadog-datadog-ci-plugin-coverage-26.tgz",
+              "@datadog/datadog-ci-plugin-deployment": "file:./artifacts/@datadog-datadog-ci-plugin-deployment-26.tgz",
+              "@datadog/datadog-ci-plugin-dora": "file:./artifacts/@datadog-datadog-ci-plugin-dora-26.tgz",
+              "@datadog/datadog-ci-plugin-gate": "file:./artifacts/@datadog-datadog-ci-plugin-gate-26.tgz",
+              "@datadog/datadog-ci-plugin-junit": "file:./artifacts/@datadog-datadog-ci-plugin-junit-26.tgz",
+              "@datadog/datadog-ci-plugin-sarif": "file:./artifacts/@datadog-datadog-ci-plugin-sarif-26.tgz",
+              "@datadog/datadog-ci-plugin-sbom": "file:./artifacts/@datadog-datadog-ci-plugin-sbom-26.tgz"
             },
             "dependencies": {
-              "@datadog/datadog-ci": "./artifacts/@datadog-datadog-ci-24.tgz",
-              "@datadog/datadog-ci-plugin-aas": "./artifacts/@datadog-datadog-ci-plugin-aas-24.tgz",
-              "@datadog/datadog-ci-plugin-cloud-run": "./artifacts/@datadog-datadog-ci-plugin-cloud-run-24.tgz",
-              "@datadog/datadog-ci-plugin-container-app": "./artifacts/@datadog-datadog-ci-plugin-container-app-24.tgz",
-              "@datadog/datadog-ci-plugin-ecs-fargate": "./artifacts/@datadog-datadog-ci-plugin-ecs-fargate-24.tgz",
-              "@datadog/datadog-ci-plugin-lambda": "./artifacts/@datadog-datadog-ci-plugin-lambda-24.tgz",
-              "@datadog/datadog-ci-plugin-stepfunctions": "./artifacts/@datadog-datadog-ci-plugin-stepfunctions-24.tgz",
-              "@datadog/datadog-ci-plugin-synthetics": "./artifacts/@datadog-datadog-ci-plugin-synthetics-24.tgz",
-              "@datadog/datadog-ci-plugin-terraform": "./artifacts/@datadog-datadog-ci-plugin-terraform-24.tgz",
+              "@datadog/datadog-ci": "./artifacts/@datadog-datadog-ci-26.tgz",
+              "@datadog/datadog-ci-plugin-aas": "./artifacts/@datadog-datadog-ci-plugin-aas-26.tgz",
+              "@datadog/datadog-ci-plugin-cloud-run": "./artifacts/@datadog-datadog-ci-plugin-cloud-run-26.tgz",
+              "@datadog/datadog-ci-plugin-container-app": "./artifacts/@datadog-datadog-ci-plugin-container-app-26.tgz",
+              "@datadog/datadog-ci-plugin-ecs-fargate": "./artifacts/@datadog-datadog-ci-plugin-ecs-fargate-26.tgz",
+              "@datadog/datadog-ci-plugin-lambda": "./artifacts/@datadog-datadog-ci-plugin-lambda-26.tgz",
+              "@datadog/datadog-ci-plugin-stepfunctions": "./artifacts/@datadog-datadog-ci-plugin-stepfunctions-26.tgz",
+              "@datadog/datadog-ci-plugin-synthetics": "./artifacts/@datadog-datadog-ci-plugin-synthetics-26.tgz",
+              "@datadog/datadog-ci-plugin-terraform": "./artifacts/@datadog-datadog-ci-plugin-terraform-26.tgz",
               "@types/jest": "29.5.14",
               "jest": "29.6.2",
               "ts-jest": "29.1.1",
@@ -513,7 +513,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [20, 22, 24]
+        version: [20, 22, 24, 26]
 
     name: End-to-end test the package (Windows)
     runs-on: windows-latest
@@ -597,22 +597,22 @@ jobs:
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
-          node-version: 20
+          node-version: 26
       - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         with:
-          name: artifacts-20
+          name: artifacts-26
           path: artifacts/
       - name: Run AAS command with auto-install (NPX)
         run: |
           output=$(npx \
-              -p ./artifacts/@datadog-datadog-ci-20.tgz \
-              -p ./artifacts/@datadog-datadog-ci-plugin-coverage-20.tgz \
-              -p ./artifacts/@datadog-datadog-ci-plugin-deployment-20.tgz \
-              -p ./artifacts/@datadog-datadog-ci-plugin-dora-20.tgz \
-              -p ./artifacts/@datadog-datadog-ci-plugin-gate-20.tgz \
-              -p ./artifacts/@datadog-datadog-ci-plugin-junit-20.tgz \
-              -p ./artifacts/@datadog-datadog-ci-plugin-sarif-20.tgz \
-              -p ./artifacts/@datadog-datadog-ci-plugin-sbom-20.tgz \
+              -p ./artifacts/@datadog-datadog-ci-26.tgz \
+              -p ./artifacts/@datadog-datadog-ci-plugin-coverage-26.tgz \
+              -p ./artifacts/@datadog-datadog-ci-plugin-deployment-26.tgz \
+              -p ./artifacts/@datadog-datadog-ci-plugin-dora-26.tgz \
+              -p ./artifacts/@datadog-datadog-ci-plugin-gate-26.tgz \
+              -p ./artifacts/@datadog-datadog-ci-plugin-junit-26.tgz \
+              -p ./artifacts/@datadog-datadog-ci-plugin-sarif-26.tgz \
+              -p ./artifacts/@datadog-datadog-ci-plugin-sbom-26.tgz \
               datadog-ci aas instrument || true
           )
           if echo "$output" | grep "Successfully installed"; then
@@ -626,7 +626,7 @@ jobs:
         env:
           DEBUG: plugins
           # Needed during releases, to avoid a "No matching version found" errors
-          PLUGIN_INSTALL_VERSION_OVERRIDE: file:./artifacts/@datadog-datadog-ci-plugin-aas-20.tgz
+          PLUGIN_INSTALL_VERSION_OVERRIDE: file:./artifacts/@datadog-datadog-ci-plugin-aas-26.tgz
 
   # Using `npx datadog-ci` only runs the binary without fetching any package.
   test-plugin-auto-install-in-project-npm:
@@ -640,26 +640,26 @@ jobs:
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
-          node-version: 20
+          node-version: 26
       - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         with:
-          name: artifacts-20
+          name: artifacts-26
           path: artifacts/
       - name: Create test project (NPM)
         run: |
           echo '{
             "name": "datadog-ci-plugin-auto-install-npm",
             "overrides": {
-              "@datadog/datadog-ci-plugin-coverage": "file:./artifacts/@datadog-datadog-ci-plugin-coverage-20.tgz",
-              "@datadog/datadog-ci-plugin-deployment": "file:./artifacts/@datadog-datadog-ci-plugin-deployment-20.tgz",
-              "@datadog/datadog-ci-plugin-dora": "file:./artifacts/@datadog-datadog-ci-plugin-dora-20.tgz",
-              "@datadog/datadog-ci-plugin-gate": "file:./artifacts/@datadog-datadog-ci-plugin-gate-20.tgz",
-              "@datadog/datadog-ci-plugin-junit": "file:./artifacts/@datadog-datadog-ci-plugin-junit-20.tgz",
-              "@datadog/datadog-ci-plugin-sarif": "file:./artifacts/@datadog-datadog-ci-plugin-sarif-20.tgz",
-              "@datadog/datadog-ci-plugin-sbom": "file:./artifacts/@datadog-datadog-ci-plugin-sbom-20.tgz"
+              "@datadog/datadog-ci-plugin-coverage": "file:./artifacts/@datadog-datadog-ci-plugin-coverage-26.tgz",
+              "@datadog/datadog-ci-plugin-deployment": "file:./artifacts/@datadog-datadog-ci-plugin-deployment-26.tgz",
+              "@datadog/datadog-ci-plugin-dora": "file:./artifacts/@datadog-datadog-ci-plugin-dora-26.tgz",
+              "@datadog/datadog-ci-plugin-gate": "file:./artifacts/@datadog-datadog-ci-plugin-gate-26.tgz",
+              "@datadog/datadog-ci-plugin-junit": "file:./artifacts/@datadog-datadog-ci-plugin-junit-26.tgz",
+              "@datadog/datadog-ci-plugin-sarif": "file:./artifacts/@datadog-datadog-ci-plugin-sarif-26.tgz",
+              "@datadog/datadog-ci-plugin-sbom": "file:./artifacts/@datadog-datadog-ci-plugin-sbom-26.tgz"
             },
             "dependencies": {
-              "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-20.tgz"
+              "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-26.tgz"
             }
           }' > package.json
 
@@ -679,7 +679,7 @@ jobs:
         env:
           DEBUG: plugins
           # Needed during releases, to avoid a "No matching version found" errors
-          PLUGIN_INSTALL_VERSION_OVERRIDE: file:./artifacts/@datadog-datadog-ci-plugin-aas-20.tgz
+          PLUGIN_INSTALL_VERSION_OVERRIDE: file:./artifacts/@datadog-datadog-ci-plugin-aas-26.tgz
         run: |
           output=$(npx datadog-ci aas instrument || true)
           if echo "$output" | grep "Successfully installed"; then
@@ -695,7 +695,7 @@ jobs:
         env:
           DEBUG: plugins
           # Needed during releases, to avoid a "No matching version found" errors
-          PLUGIN_INSTALL_VERSION_OVERRIDE: file:./artifacts/@datadog-datadog-ci-plugin-aas-20.tgz
+          PLUGIN_INSTALL_VERSION_OVERRIDE: file:./artifacts/@datadog-datadog-ci-plugin-aas-26.tgz
       - name: Check that AAS plugin is installed
         run: |
           if npx datadog-ci plugin check aas; then
@@ -717,26 +717,26 @@ jobs:
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
-          node-version: 20
+          node-version: 26
       - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         with:
-          name: artifacts-20
+          name: artifacts-26
           path: artifacts/
       - name: Create test project (Yarn)
         run: |
           echo '{
             "name": "datadog-ci-plugin-auto-install-yarn",
             "resolutions": {
-              "@datadog/datadog-ci-plugin-coverage": "file:./artifacts/@datadog-datadog-ci-plugin-coverage-20.tgz",
-              "@datadog/datadog-ci-plugin-deployment": "file:./artifacts/@datadog-datadog-ci-plugin-deployment-20.tgz",
-              "@datadog/datadog-ci-plugin-dora": "file:./artifacts/@datadog-datadog-ci-plugin-dora-20.tgz",
-              "@datadog/datadog-ci-plugin-gate": "file:./artifacts/@datadog-datadog-ci-plugin-gate-20.tgz",
-              "@datadog/datadog-ci-plugin-junit": "file:./artifacts/@datadog-datadog-ci-plugin-junit-20.tgz",
-              "@datadog/datadog-ci-plugin-sarif": "file:./artifacts/@datadog-datadog-ci-plugin-sarif-20.tgz",
-              "@datadog/datadog-ci-plugin-sbom": "file:./artifacts/@datadog-datadog-ci-plugin-sbom-20.tgz"
+              "@datadog/datadog-ci-plugin-coverage": "file:./artifacts/@datadog-datadog-ci-plugin-coverage-26.tgz",
+              "@datadog/datadog-ci-plugin-deployment": "file:./artifacts/@datadog-datadog-ci-plugin-deployment-26.tgz",
+              "@datadog/datadog-ci-plugin-dora": "file:./artifacts/@datadog-datadog-ci-plugin-dora-26.tgz",
+              "@datadog/datadog-ci-plugin-gate": "file:./artifacts/@datadog-datadog-ci-plugin-gate-26.tgz",
+              "@datadog/datadog-ci-plugin-junit": "file:./artifacts/@datadog-datadog-ci-plugin-junit-26.tgz",
+              "@datadog/datadog-ci-plugin-sarif": "file:./artifacts/@datadog-datadog-ci-plugin-sarif-26.tgz",
+              "@datadog/datadog-ci-plugin-sbom": "file:./artifacts/@datadog-datadog-ci-plugin-sbom-26.tgz"
             },
             "dependencies": {
-              "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-20.tgz"
+              "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-26.tgz"
             }
           }' > package.json
 
@@ -756,7 +756,7 @@ jobs:
         env:
           DEBUG: plugins
           # Needed during releases, to avoid a "No matching version found" errors
-          PLUGIN_INSTALL_VERSION_OVERRIDE: file:./artifacts/@datadog-datadog-ci-plugin-aas-20.tgz
+          PLUGIN_INSTALL_VERSION_OVERRIDE: file:./artifacts/@datadog-datadog-ci-plugin-aas-26.tgz
         run: |
           output=$(yarn datadog-ci aas instrument || true)
           if echo "$output" | grep "Successfully installed"; then
@@ -772,7 +772,7 @@ jobs:
         env:
           DEBUG: plugins
           # Needed during releases, to avoid a "No matching version found" errors
-          PLUGIN_INSTALL_VERSION_OVERRIDE: file:./artifacts/@datadog-datadog-ci-plugin-aas-20.tgz
+          PLUGIN_INSTALL_VERSION_OVERRIDE: file:./artifacts/@datadog-datadog-ci-plugin-aas-26.tgz
       - name: Check that AAS plugin is installed
         run: |
           if yarn datadog-ci plugin check aas; then
@@ -1097,7 +1097,7 @@ jobs:
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
-          node-version: 22.19.0
+          node-version: 26
           cache: yarn
       - run: yarn install --immutable
       - run: yarn lint:yaml
@@ -1111,7 +1111,7 @@ jobs:
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
-          node-version: 22.19.0
+          node-version: 26
           cache: yarn
       # The install step has been added here such that the `.yarn/install-state.gz` file is generated. This file is used
       # by the script `check-licenses` below.

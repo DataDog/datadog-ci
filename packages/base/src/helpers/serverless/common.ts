@@ -4,7 +4,6 @@ import chalk from 'chalk'
 import {diff} from 'jest-diff'
 
 import {DATADOG_SITE_US1} from '../../constants'
-
 import {getDatadogSite} from '../api'
 
 import {

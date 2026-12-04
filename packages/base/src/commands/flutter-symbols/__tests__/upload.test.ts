@@ -11,7 +11,6 @@ import {performSubCommand} from '@datadog/datadog-ci-base/helpers/utils'
 import {cliVersion} from '@datadog/datadog-ci-base/version'
 
 import {SourcemapsUploadCommand} from '../../sourcemaps/upload'
-
 import {getArchInfoFromFilename, uploadMultipartHelper} from '../helpers'
 import {
   renderArgumentMissingError,

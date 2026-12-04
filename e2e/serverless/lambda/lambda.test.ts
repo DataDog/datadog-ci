@@ -4,8 +4,8 @@ import os from 'node:os'
 import path from 'node:path'
 
 import type {ExecResult} from '../../helpers/exec'
-import {DATADOG_CI_COMMAND, execPromise, execPromiseWithRetries} from '../../helpers/exec'
 
+import {DATADOG_CI_COMMAND, execPromise, execPromiseWithRetries} from '../../helpers/exec'
 import {checkTelemetryFlowing} from '../helpers/telemetry-checker'
 
 import {

@@ -1,8 +1,7 @@
-import {Command, Option} from 'clipanion'
-import * as t from 'typanion'
-
 import {BaseCommand} from '@datadog/datadog-ci-base'
 import * as validation from '@datadog/datadog-ci-base/helpers/validation'
+import {Command, Option} from 'clipanion'
+import * as t from 'typanion'
 
 import {apiKeyAuth} from '../../helpers/auth'
 import {executePluginCommand} from '../../helpers/plugin'

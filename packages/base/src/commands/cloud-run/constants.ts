@@ -1,5 +1,6 @@
-import {ENVIRONMENT_ENV_VAR, SERVICE_ENV_VAR, SITE_ENV_VAR} from '../../helpers/serverless/constants'
 import type {Language} from '../../helpers/serverless/ssi/tracer'
+
+import {ENVIRONMENT_ENV_VAR, SERVICE_ENV_VAR, SITE_ENV_VAR} from '../../helpers/serverless/constants'
 import {LANGUAGE_METADATA} from '../../helpers/serverless/ssi/tracer'
 
 export const CLOUD_RUN_TRACER_REGISTRY = 'gcr.io/datadoghq' as const

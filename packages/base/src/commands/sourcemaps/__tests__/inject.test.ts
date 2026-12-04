@@ -2,9 +2,8 @@ import fs from 'fs'
 import os from 'os'
 import vm from 'vm'
 
-import upath from 'upath'
-
 import {makeRunCLI} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+import upath from 'upath'
 
 import {SourcemapsInjectCommand} from '../inject'
 

@@ -1,11 +1,10 @@
-/* eslint-disable @typescript-eslint/member-ordering */
+/* eslint-disable @typescript-eslint-js/member-ordering */
 import {Command, Option} from 'clipanion'
 
+import {BaseCommand} from '../..'
 import {orgActionAuth} from '../../helpers/auth'
 import {executePluginCommand} from '../../helpers/plugin'
 import {makeTerminalLink} from '../../helpers/terminal-link'
-
-import {BaseCommand} from '../..'
 
 const datadogDocsBaseUrl = 'https://docs.datadoghq.com'
 const datadogAppBaseUrl = 'https://app.datadoghq.com'

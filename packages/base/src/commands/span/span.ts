@@ -1,9 +1,7 @@
+import * as validation from '@datadog/datadog-ci-base/helpers/validation'
 import {Command, Option} from 'clipanion'
 
-import * as validation from '@datadog/datadog-ci-base/helpers/validation'
-
 import {apiKeyAuth} from '../../helpers/auth'
-
 import {CustomSpanCommand} from '../trace/helper'
 
 export class SpanCommand extends CustomSpanCommand {
