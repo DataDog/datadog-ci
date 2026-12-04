@@ -61,7 +61,7 @@ const timeoutPerPlatform: Record<typeof os, number> = {
 }
 
 describe('standalone binary', () => {
-  jest.setTimeout(timeoutPerPlatform[os])
+  vi.setConfig({testTimeout: timeoutPerPlatform[os]})
 
   describe('version', () => {
     it('can be called', async () => {

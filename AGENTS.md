@@ -1,6 +1,6 @@
 # datadog-ci
 
-TypeScript monorepo for the Datadog CI CLI tool. Uses Yarn 4 workspaces, [Clipanion](https://github.com/arcanis/clipanion) for CLI commands, and Jest for testing.
+TypeScript monorepo for the Datadog CI CLI tool. Uses Yarn 4 workspaces, [Clipanion](https://github.com/arcanis/clipanion) for CLI commands, and Vitest for testing.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for full details on creating commands, releasing, and CI.
 
@@ -47,10 +47,10 @@ Not enforced by lint -- follow manually:
 
 ## Testing
 
-- Jest, files in `__tests__/*.test.ts`, fixtures in `__tests__/fixtures/`
+- Vitest, files in `__tests__/*.test.ts`, fixtures in `__tests__/fixtures/`
 - Use `createMockContext()` and `makeRunCLI()` from `packages/base/src/helpers/__tests__/testing-tools.ts`
 - Use `createCommand()` to instantiate a command with mock context for unit tests
-- `jest.spyOn()` for mocking, follow existing patterns in nearby test files
+- `vi.spyOn()` for mocking, follow existing patterns in nearby test files
 
 ## Verification
 
