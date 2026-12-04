@@ -2,9 +2,8 @@ import fs from 'fs'
 
 import type {NdkArch} from './interfaces'
 
-import upath from 'upath'
-
 import {FileReader} from '@datadog/datadog-ci-base/helpers/filereader'
+import upath from 'upath'
 
 import {getSectionInfo, readElfHeader, readElfSectionHeaderTable} from '../elf-symbols/elf'
 import {ElfClass, ElfFileType, MachineType, SectionHeaderType} from '../elf-symbols/elf-constants'

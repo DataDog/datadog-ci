@@ -7,10 +7,6 @@ import type {RepositoryData} from '@datadog/datadog-ci-base/helpers/git/format-g
 import type {MetricsLogger} from '@datadog/datadog-ci-base/helpers/metrics'
 import type {MultipartValue} from '@datadog/datadog-ci-base/helpers/upload'
 
-import {Command, Option} from 'clipanion'
-import * as t from 'typanion'
-import upath from 'upath'
-
 import {BaseCommand} from '@datadog/datadog-ci-base'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
 import {getDatadogSiteFromEnv} from '@datadog/datadog-ci-base/helpers/api'
@@ -25,6 +21,9 @@ import {UploadStatus} from '@datadog/datadog-ci-base/helpers/upload'
 import {DEFAULT_CONFIG_PATHS, resolveConfigFromFileAndEnvironment} from '@datadog/datadog-ci-base/helpers/utils'
 import {checkAPIKeyOverride} from '@datadog/datadog-ci-base/helpers/validation'
 import {cliVersion} from '@datadog/datadog-ci-base/version'
+import {Command, Option} from 'clipanion'
+import * as t from 'typanion'
+import upath from 'upath'
 
 import {apiKeyAuth} from '../../helpers/auth'
 
