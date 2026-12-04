@@ -31,4 +31,4 @@ jobs:
       - run: yarn build
       - run: >-
           yarn test packages/ci-visibility
-          packages/base/src/helpers/__tests__/ci-visibility-parity.test.ts --runInBand
+          packages/base/src/helpers/__tests__/ci-visibility-parity.test.ts --no-file-parallelism
