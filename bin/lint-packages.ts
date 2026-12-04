@@ -446,13 +446,7 @@ const dependencies = ['@datadog/datadog-ci', ...installablePlugins.map((p) => p.
   .map((name) => `    "${name}": "./artifacts/${name.replace('/', '-')}-\${{ matrix.version }}.tgz"`)
   .join(',\n')
 
-const e2eTestDependencies = [
-  '"@types/jest": "29.5.14"',
-  '"jest": "29.6.2"',
-  '"ts-jest": "29.1.1"',
-  '"typescript": "5.1.6"',
-  '"@datadog/datadog-api-client": "^1.0.0"',
-]
+const e2eTestDependencies = ['"vitest": "4.1.12"', '"@datadog/datadog-api-client": "^1.0.0"']
   .map((dep) => `    ${dep}`)
   .join(',\n')
 
