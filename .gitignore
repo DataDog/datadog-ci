@@ -101,9 +101,6 @@ packages/datadog-ci/src/commands/react-native/__tests__/fixtures/with-sources-co
 !.yarn/sdks
 !.yarn/versions
 
-# Jest cache directories
-.jest-cache/
-
 endpoints.csv
 
 # Standalone binary built locally
