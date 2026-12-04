@@ -43,7 +43,7 @@ vi.mock('upath', async () => {
   return {...mockedPath, default: mockedPath}
 })
 
-import child_process from 'child_process'
+import childProcess from 'child_process'
 import * as fs from 'fs'
 import process from 'process'
 
@@ -84,7 +84,7 @@ describe('utils', () => {
     ;(fs.readFile as any).mockImplementation((path: 'file1' | 'file2', opts: any, callback: any) =>
       callback(undefined, FILES_CONTENT[path])
     )
-    ;(child_process.exec as any).mockImplementation(
+    ;(childProcess.exec as any).mockImplementation(
       (command: string, callback: (error: any, stdout: string, stderr: string) => void) => callback(undefined, '.', '')
     )
 
@@ -102,7 +102,7 @@ describe('utils', () => {
       vi.spyOn(process, 'cwd').mockImplementation(() => pathToProject)
 
       // Directory without `.git` folder.
-      ;(child_process.exec as any).mockImplementation(
+      ;(childProcess.exec as any).mockImplementation(
         (command: string, callback: (error: any, stdout: string, stderr: string) => void) =>
           callback(Error('Not a git repository'), '', '')
       )
@@ -127,7 +127,7 @@ describe('utils', () => {
       vi.spyOn(process, 'cwd').mockImplementation(() => pathToGitRepository)
 
       // Process working directory is the git repository's root.
-      ;(child_process.exec as any).mockImplementation(
+      ;(childProcess.exec as any).mockImplementation(
         (command: string, callback: (error: any, stdout: string, stderr: string) => void) =>
           callback(undefined, pathToGitRepository, '')
       )
@@ -159,7 +159,7 @@ describe('utils', () => {
       vi.spyOn(process, 'cwd').mockImplementation(() => pathToGitRepositorySubfolder)
 
       // Process working directory is a subfolder of the git repository...
-      ;(child_process.exec as any).mockImplementation(
+      ;(childProcess.exec as any).mockImplementation(
         (command: string, callback: (error: any, stdout: string, stderr: string) => void) =>
           callback(undefined, '/path/to/git/repository', '')
       )

@@ -1,4 +1,4 @@
-import child_process from 'node:child_process'
+import childProcess from 'node:child_process'
 
 export interface ExecResult {
   exitCode: number
@@ -23,7 +23,7 @@ export const getOrgActionEnv = (keys: Record<string, string | undefined>): Recor
 
 export const execPromise = async (command: string, env?: Record<string, string | undefined>): Promise<ExecResult> => {
   return new Promise((resolve) => {
-    child_process.exec(command, {env: {...process.env, ...env}}, (error, stdout, stderr) => {
+    childProcess.exec(command, {env: {...process.env, ...env}}, (error, stdout, stderr) => {
       if (error) {
         resolve({
           exitCode: typeof error.code === 'number' ? error.code : 1,
@@ -96,7 +96,7 @@ export const execPromiseWithRetries = async (
 }
 
 export const execSync = (command: string, env?: Record<string, string | undefined>): string => {
-  return child_process.execSync(command, {
+  return childProcess.execSync(command, {
     encoding: 'utf-8',
     env: {...process.env, ...env},
   })

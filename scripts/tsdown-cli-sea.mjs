@@ -21,7 +21,7 @@ const packageDir = `${REPO_ROOT}/packages/datadog-ci`
 const outputPath = `${packageDir}/dist/bundle.js`
 
 try {
-  const bundles = await build({
+  const {bundles} = await build({
     cwd: packageDir,
     entry: {
       bundle: `${packageDir}/dist/cli.js`,
