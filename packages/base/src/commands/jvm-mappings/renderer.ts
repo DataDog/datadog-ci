@@ -1,8 +1,7 @@
-import chalk from 'chalk'
-
 import {ICONS} from '@datadog/datadog-ci-base/helpers/formatting'
 import {UploadStatus} from '@datadog/datadog-ci-base/helpers/upload'
 import {pluralize} from '@datadog/datadog-ci-base/helpers/utils'
+import chalk from 'chalk'
 
 export const renderCommandInfo = (dryRun: boolean, mappingFile: string, buildId: string) => {
   let fullString = ''
