@@ -1,17 +1,21 @@
-jest.mock('fs', () => ({
-  ...jest.createMockFromModule<typeof fs>('fs'),
-  promises: {
-    readFile: jest.fn().mockResolvedValue(''),
-  },
+import type {Mock} from 'vitest'
+vi.mock('fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof fs>()
+  const automocked = Object.fromEntries(
+    Object.entries(actual).map(([key, value]) => [key, typeof value === 'function' ? vi.fn() : value])
+  )
+  const fsMock = {...automocked, promises: {readFile: vi.fn().mockResolvedValue('')}}
+
+  return {...fsMock, default: fsMock}
+})
+vi.mock('@aws-sdk/credential-providers', async () => ({
+  ...(await vi.importActual('@aws-sdk/credential-providers')),
+  fromIni: vi.fn(),
+  fromNodeProviderChain: vi.fn(),
 }))
-jest.mock('@aws-sdk/credential-providers', () => ({
-  ...jest.requireActual('@aws-sdk/credential-providers'),
-  fromIni: jest.fn(),
-  fromNodeProviderChain: jest.fn(),
-}))
-jest.mock('../prompt')
-jest.mock('@datadog/datadog-ci-base/helpers/prompt')
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
+vi.mock('../prompt')
+vi.mock('@datadog/datadog-ci-base/helpers/prompt')
+vi.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
 
 import type * as fs from 'fs'
 
@@ -20,7 +24,7 @@ import {GetFunctionCommand, LambdaClient, ListFunctionsCommand} from '@aws-sdk/c
 import {fromNodeProviderChain} from '@aws-sdk/credential-providers'
 import {makeRunCLI} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {mockClient} from 'aws-sdk-client-mock'
-import 'aws-sdk-client-mock-jest'
+import 'aws-sdk-client-mock-jest/vitest'
 
 import {PluginCommand as CloudwatchCommand} from '../commands/cloudwatch'
 import {DENY_POLICY_NAME, getDenyPolicyDocument} from '../functions/cloudwatch'
@@ -35,7 +39,7 @@ describe('lambda cloudwatch', () => {
   const iamClientMock = mockClient(IAMClient)
 
   beforeEach(() => {
-    ;(fromNodeProviderChain as jest.Mock).mockReturnValue(jest.fn().mockResolvedValue(mockAwsCredentials))
+    ;(fromNodeProviderChain as Mock).mockReturnValue(vi.fn().mockResolvedValue(mockAwsCredentials))
   })
 
   describe('invalid action', () => {
@@ -60,7 +64,7 @@ describe('lambda cloudwatch', () => {
     beforeEach(() => {
       lambdaClientMock.reset()
       iamClientMock.reset()
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
 
       lambdaClientMock.on(ListFunctionsCommand).resolves({Functions: []})
@@ -357,7 +361,7 @@ describe('lambda cloudwatch', () => {
     beforeEach(() => {
       lambdaClientMock.reset()
       iamClientMock.reset()
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
 
       lambdaClientMock.on(ListFunctionsCommand).resolves({Functions: []})

@@ -1,13 +1,16 @@
-jest.unmock('chalk')
+vi.hoisted(() => {
+  process.env.FORCE_COLOR = '1'
 
-// Force `process.platform` to have the same spinner snapshots on all platforms.
-// Without this, `ora` falls back to use a `-` on Windows, resulting in snapshot diffs (`-` instead of `⠋`).
-// See https://github.com/sindresorhus/ora#spinner
-Object.defineProperty(process, 'platform', {
-  value: 'linux',
-  configurable: true,
-  writable: true,
+  // Force `process.platform` to have the same spinner snapshots on all platforms.
+  // Without this, `ora` falls back to use a `-` on Windows, resulting in snapshot diffs (`-` instead of `⠋`).
+  // See https://github.com/sindresorhus/ora#spinner
+  Object.defineProperty(process, 'platform', {
+    value: 'linux',
+    configurable: true,
+    writable: true,
+  })
 })
+vi.unmock('chalk')
 
 import type {
   MainReporter,
@@ -51,7 +54,7 @@ import {
  */
 
 describe('Default reporter', () => {
-  const writeMock = jest.fn()
+  const writeMock = vi.fn()
   const mockContext: unknown = {
     context: {
       stdout: {
@@ -174,12 +177,12 @@ describe('Default reporter', () => {
     let initialCiEnv: string | undefined
 
     beforeAll(() => {
-      jest.useFakeTimers()
+      vi.useFakeTimers()
       initialCiEnv = process.env.CI
     })
 
     afterAll(() => {
-      jest.useRealTimers()
+      vi.useRealTimers()
       if (initialCiEnv !== undefined) {
         process.env.CI = initialCiEnv
       } else {
@@ -203,7 +206,7 @@ describe('Default reporter', () => {
     test.each([false, true])('the spinner text is updated and cleared at the end (in CI: %s)', async (inCI) => {
       let simulatedTerminalOutput = ''
 
-      const write = jest.fn().mockImplementation((text: string) => {
+      const write = vi.fn().mockImplementation((text: string) => {
         // Ignore show/hide cursor ANSI codes.
         if (text.match(/\u001b\[\?25(l|h)/)) {
           return
@@ -212,7 +215,7 @@ describe('Default reporter', () => {
         simulatedTerminalOutput += text
       })
 
-      const clearLine = jest.fn().mockImplementation(() => {
+      const clearLine = vi.fn().mockImplementation(() => {
         simulatedTerminalOutput = simulatedTerminalOutput.split('\n').slice(0, -1).join('\n')
       })
 
@@ -228,8 +231,8 @@ describe('Default reporter', () => {
             isTTY: true,
             write,
             clearLine,
-            cursorTo: jest.fn(),
-            moveCursor: jest.fn(),
+            cursorTo: vi.fn(),
+            moveCursor: vi.fn(),
           },
         },
       }
@@ -480,7 +483,7 @@ describe('Default reporter', () => {
   describe('runEnd', () => {
     beforeEach(() => {
       writeMock.mockClear()
-      jest.useFakeTimers()
+      vi.useFakeTimers()
       reporter.reportStart({startTime: Date.now() - 567890}) // 9m 28s
     })
 

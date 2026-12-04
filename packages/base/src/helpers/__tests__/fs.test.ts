@@ -1,6 +1,8 @@
 import fs from 'fs'
 import process from 'process'
 
+import type {Mock} from 'vitest'
+
 import JSZip from 'jszip'
 import upath from 'upath'
 
@@ -28,19 +30,25 @@ const MOCK_LAMBDA_CONFIG = {
 }
 
 // fs mocks
-jest.spyOn(process, 'cwd').mockReturnValue(MOCK_CWD)
-jest.mock('fs')
-;(fs.statSync as jest.Mock).mockImplementation((file_path: string) => ({
+vi.spyOn(process, 'cwd').mockReturnValue(MOCK_CWD)
+vi.mock('fs')
+;(fs.statSync as Mock).mockImplementation((file_path: string) => ({
   isDirectory: () => file_path === MOCK_FOLDER_PATH || file_path === MOCK_CWD,
 }))
 
 // Zip mocks
-jest.mock('jszip')
+vi.mock('jszip')
 const mockJSZip = {
-  file: jest.fn(),
-  generateAsync: jest.fn().mockResolvedValue('zip content'),
+  file: vi.fn(),
+  generateAsync: vi.fn().mockResolvedValue('zip content'),
 }
-;(JSZip as any).mockImplementation(() => mockJSZip)
+;(JSZip as any).mockImplementation(
+  class {
+    constructor() {
+      return mockJSZip
+    }
+  }
+)
 
 describe('fileSystem', () => {
   describe('deleteFolder', () => {
@@ -51,19 +59,19 @@ describe('fileSystem', () => {
     })
 
     it('throws error when unable to delete a folder', async () => {
-      ;(fs.rmSync as jest.Mock).mockImplementation(() => {
+      ;(fs.rmSync as Mock).mockImplementation(() => {
         throw new Error('MOCK ERROR: Unable to delete folder')
       })
 
       expect(() => deleteFolder(MOCK_FOLDER_PATH)).toThrowErrorMatchingSnapshot()
       expect(fs.rmSync).toHaveBeenCalledWith(MOCK_FOLDER_PATH, {recursive: true, force: true})
-      ;(fs.rmSync as jest.Mock).mockRestore()
+      ;(fs.rmSync as Mock).mockRestore()
     })
   })
 
   describe('writeFile', () => {
     const MOCK_DATA = 'mock data'
-    ;(fs.existsSync as jest.Mock).mockReturnValue(false)
+    ;(fs.existsSync as Mock).mockReturnValue(false)
 
     it('successfully writes data to a file with no error', async () => {
       writeFile(MOCK_FILE_NAME, MOCK_DATA)
@@ -72,19 +80,19 @@ describe('fileSystem', () => {
     })
 
     it('throws error when unable to write data to a file', async () => {
-      ;(fs.writeFileSync as jest.Mock).mockImplementation(() => {
+      ;(fs.writeFileSync as Mock).mockImplementation(() => {
         throw new Error('MOCK ERROR: Unable to write file')
       })
 
       expect(() => writeFile(MOCK_FILE_NAME, MOCK_DATA)).toThrowErrorMatchingSnapshot()
       expect(fs.writeFileSync).toHaveBeenCalledWith(MOCK_FILE_NAME, MOCK_DATA)
-      fs.writeFileSync = jest.fn().mockImplementation(() => {})
+      fs.writeFileSync = vi.fn().mockImplementation(() => {})
     })
   })
 
   describe('zipContents', () => {
-    ;(fs.existsSync as jest.Mock).mockReturnValue(true)
-    ;(fs.readdirSync as jest.Mock).mockImplementation((file_path: string) =>
+    ;(fs.existsSync as Mock).mockReturnValue(true)
+    ;(fs.readdirSync as Mock).mockImplementation((file_path: string) =>
       file_path === MOCK_FOLDER_PATH ? Array.from(MOCK_FILES) : []
     )
 
@@ -120,7 +128,7 @@ describe('fileSystem', () => {
       expect(fs.writeFileSync).not.toHaveBeenCalled()
 
       // Reset mock
-      ;(fs.statSync as jest.Mock).mockImplementation((file_path: string) => ({
+      ;(fs.statSync as Mock).mockImplementation((file_path: string) => ({
         isDirectory: () => file_path === MOCK_FOLDER_PATH || file_path === MOCK_CWD,
       }))
     })
@@ -158,7 +166,7 @@ describe('fileSystem', () => {
     })
 
     it('throws error when unable to generate zip', async () => {
-      mockJSZip.generateAsync = jest.fn().mockImplementation(() => {
+      mockJSZip.generateAsync = vi.fn().mockImplementation(() => {
         throw new Error('MOCK ERROR: Unable to generate zip')
       })
 
@@ -170,11 +178,11 @@ describe('fileSystem', () => {
       expect(fs.writeFileSync).not.toHaveBeenCalled()
 
       // Reset mock
-      mockJSZip.generateAsync = jest.fn().mockImplementation(() => 'zip content')
+      mockJSZip.generateAsync = vi.fn().mockImplementation(() => 'zip content')
     })
 
     it('throws error when unable to save zip', async () => {
-      fs.writeFileSync = jest.fn().mockImplementation(() => {
+      fs.writeFileSync = vi.fn().mockImplementation(() => {
         throw new Error('MOCK ERROR: Unable to save zip')
       })
 
@@ -186,7 +194,7 @@ describe('fileSystem', () => {
       expect(fs.writeFileSync).toHaveBeenCalled()
 
       // Reset mock
-      fs.writeFileSync = jest.fn().mockImplementation(() => {})
+      fs.writeFileSync = vi.fn().mockImplementation(() => {})
     })
   })
 
@@ -207,13 +215,13 @@ describe('fileSystem', () => {
     })
 
     it('throws error when unable to create a folder', async () => {
-      ;(fs.mkdirSync as jest.Mock).mockImplementation(() => {
+      ;(fs.mkdirSync as Mock).mockImplementation(() => {
         throw new Error('MOCK ERROR: Unable to create folder')
       })
 
       expect(() => createDirectories(MOCK_FOLDER_PATH, [])).toThrowErrorMatchingSnapshot()
       expect(fs.mkdirSync).toHaveBeenCalledWith(MOCK_FOLDER_PATH)
-      fs.mkdirSync = jest.fn().mockImplementation(() => {})
+      fs.mkdirSync = vi.fn().mockImplementation(() => {})
     })
   })
 })

@@ -11,11 +11,11 @@ describe('CI Visibility recorder', () => {
   })
   afterEach(() => {
     data.cleanup()
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('records in-process and uploads only at flush, including a late API key', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const recorder = createRecorder({env: data.env})
     expect(
       await recorder.span('Compile', (current) => {
@@ -59,13 +59,10 @@ describe('CI Visibility recorder', () => {
   })
 
   test('does not fall back to ambient credentials with a supplied environment', async () => {
-    jest.replaceProperty(process, 'env', {
-      ...process.env,
-      DATADOG_API_KEY: 'ambient-primary',
-      DD_API_KEY: 'ambient-secondary',
-    })
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
-    const warning = jest.fn()
+    vi.stubEnv('DATADOG_API_KEY', 'ambient-primary')
+    vi.stubEnv('DD_API_KEY', 'ambient-secondary')
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const warning = vi.fn()
     const recorder = createRecorder({env: data.env, onWarning: warning})
     recorder.setTags({version: '1'})
     expect(await recorder.flush()).toEqual({sent: 0, failed: 0, skipped: 1})
@@ -74,12 +71,9 @@ describe('CI Visibility recorder', () => {
   })
 
   test('uses the default site when the supplied environment has no site', async () => {
-    jest.replaceProperty(process, 'env', {
-      ...process.env,
-      DATADOG_SITE: 'datadoghq.eu',
-      DD_SITE: 'us3.datadoghq.com',
-    })
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    vi.stubEnv('DATADOG_SITE', 'datadoghq.eu')
+    vi.stubEnv('DD_SITE', 'us3.datadoghq.com')
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test-key'}})
     recorder.setTags({version: '1'})
     expect(await recorder.flush()).toEqual({sent: 1, failed: 0, skipped: 0})
@@ -87,7 +81,7 @@ describe('CI Visibility recorder', () => {
   })
 
   test('captures the originating identity before an explicit flush', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const env = {...data.env, DD_API_KEY: 'test-key'}
     const recorder = createRecorder({env})
     recorder.setTags({version: '1'}, {levels: ['job', 'step']})
@@ -113,7 +107,7 @@ describe('CI Visibility recorder', () => {
   })
 
   test('does not upload credentials embedded in repository metadata', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const recorder = createRecorder({
       env: {
         ...data.env,
@@ -131,7 +125,7 @@ describe('CI Visibility recorder', () => {
   })
 
   test('sanitizes the shared GitHub server in spans and native annotation uploads', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const server = 'https://github.example.com:8443'
     const recorder = createRecorder({
       env: {
@@ -166,8 +160,8 @@ describe('CI Visibility recorder', () => {
   })
 
   test('ends a manual span once, preserving explicit status, timing, and annotations', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
-    const now = jest.spyOn(Date, 'now').mockReturnValue(1000)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000)
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test'}})
     const current = recorder.startSpan('Build', {'tool.version': '1', mode: 'initial'})
     expect(await recorder.flush()).toEqual({sent: 0, failed: 0, skipped: 0})
@@ -203,7 +197,7 @@ describe('CI Visibility recorder', () => {
     {options: {exitCode: 23, error: 'command failed'}, exitCode: 23, message: 'command failed'},
     {options: {exitCode: 0, error: new Error('ignored')}, exitCode: 0, message: ''},
   ])('records a manual outcome without throwing: $exitCode', async ({options, exitCode, message}) => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test'}})
     expect(() => recorder.startSpan('Build').end(options)).not.toThrow()
     await recorder.flush()
@@ -216,8 +210,8 @@ describe('CI Visibility recorder', () => {
   test.each([-1, NaN, Infinity, 1.5, Number.MAX_SAFE_INTEGER + 1, '7', null])(
     'discards manual and completed spans with invalid exit codes: %p',
     async (exitCode) => {
-      const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
-      const warning = jest.fn()
+      const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
+      const warning = vi.fn()
       const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test'}, onWarning: warning})
       const options = {exitCode: exitCode as number, error: new Error('Build failed')}
       const manual = recorder.startSpan('Manual')
@@ -238,8 +232,8 @@ describe('CI Visibility recorder', () => {
   )
 
   test('discards signal-terminated spans with a null exit status and no error', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
-    const warning = jest.fn()
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const warning = vi.fn()
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test'}, onWarning: warning})
     // eslint-disable-next-line no-null/no-null -- Exercise a real child-process exit status from JavaScript.
     const exitCode = null as unknown as number
@@ -256,7 +250,7 @@ describe('CI Visibility recorder', () => {
   })
 
   test('preserves an explicitly ended callback span and its nonthrowing result', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test'}})
     expect(
       await recorder.span('Build', (current) => {
@@ -270,8 +264,8 @@ describe('CI Visibility recorder', () => {
   })
 
   test('keeps the manual outcome when end annotations are invalid', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
-    const warning = jest.fn()
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const warning = vi.fn()
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test'}, onWarning: warning})
     const current = recorder.startSpan('Build', {mode: 'release'})
     expect(() =>
@@ -290,7 +284,7 @@ describe('CI Visibility recorder', () => {
   })
 
   test('keeps overlapping spans and native annotations isolated', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test'}})
     recorder.setTags({shared: 'job'})
     await Promise.all(
@@ -320,7 +314,7 @@ describe('CI Visibility recorder', () => {
   })
 
   test('preserves the original error when recording, upload, and diagnostic callbacks fail', async () => {
-    jest.spyOn(request, 'httpRequest').mockRejectedValue(new request.TransportError('unreachable'))
+    vi.spyOn(request, 'httpRequest').mockRejectedValue(new request.TransportError('unreachable'))
     const recorder = createRecorder({
       env: {...data.env, DD_API_KEY: 'test'},
       onWarning: () => {
@@ -344,7 +338,7 @@ describe('CI Visibility recorder', () => {
   })
 
   test('records failed spans and does not duplicate requests during concurrent flushes', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test'}})
     const failure = new Error('compile failed')
     await expect(
@@ -360,7 +354,7 @@ describe('CI Visibility recorder', () => {
   })
 
   test('fans out to all declared main steps and merges native patches before flush', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test'}})
     recorder.setTags({version: 'old'}, {levels: ['pipeline', 'job', 'step'], steps: 'all'})
     recorder.setTags({version: 'new'}, {levels: ['pipeline', 'job', 'step'], steps: 'all'})
@@ -376,8 +370,8 @@ describe('CI Visibility recorder', () => {
   })
 
   test('keeps recorder queues independent and drains failed uploads', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(403)
-    const options = {env: {...data.env, DD_API_KEY: 'test'}, onWarning: jest.fn()}
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(403)
+    const options = {env: {...data.env, DD_API_KEY: 'test'}, onWarning: vi.fn()}
     const first = createRecorder(options)
     const second = createRecorder(options)
     await first.span('First', () => {})
@@ -393,8 +387,8 @@ describe('CI Visibility recorder', () => {
 
   test('skips unknown step identity without dropping the other targets', async () => {
     data.env.GITHUB_ACTION = 'unknown'
-    const warning = jest.fn()
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const warning = vi.fn()
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test'}, onWarning: warning})
     recorder.setTags({version: '1'}, {levels: ['pipeline', 'job', 'step']})
     expect(await recorder.flush()).toEqual({sent: 2, failed: 0, skipped: 1})
@@ -402,8 +396,8 @@ describe('CI Visibility recorder', () => {
   })
 
   test('validates annotations without failing the application', async () => {
-    const warning = jest.fn()
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const warning = vi.fn()
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const recorder = createRecorder({env: data.env, onWarning: warning})
     recorder.setMeasure('invalid', NaN)
     recorder.setTags({invalid: 12} as unknown as Record<string, string>)
@@ -413,8 +407,8 @@ describe('CI Visibility recorder', () => {
   })
 
   test('keeps valid native tags when another entry is invalid', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
-    const warning = jest.fn()
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const warning = vi.fn()
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test'}, onWarning: warning})
     recorder.setTags(JSON.parse('{"version":"1","invalid":null,"later":"kept"}'))
     recorder.setMeasure('invalid', NaN)
@@ -429,8 +423,8 @@ describe('CI Visibility recorder', () => {
   })
 
   test('keeps valid entries in wrapped, manual, and completed span annotations', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
-    const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test'}, onWarning: jest.fn()})
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test'}, onWarning: vi.fn()})
     const tags = JSON.parse('{"valid":"kept","invalid":null,"later":"also-kept"}')
     const measures = {valid: 42, invalid: NaN, later: 7}
     await recorder.span('Wrapped', (current) => {
@@ -459,7 +453,7 @@ describe('CI Visibility recorder', () => {
   })
 
   test('exposes the resolved job name without recording or exporting it', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const recorder = createRecorder({env: data.env})
     expect(recorder.getJobName()).toBe('Build')
     data.writeLog('Worker_20260101.log', 'Changed')
@@ -486,11 +480,11 @@ describe('CI Visibility recorder', () => {
     {level: 'invalid', output: 'warn'},
   ] as const)('routes recording and upload diagnostics at warning level $level', async ({level, output}) => {
     const logs = {
-      warn: jest.spyOn(console, 'warn').mockImplementation(() => {}),
-      info: jest.spyOn(console, 'info').mockImplementation(() => {}),
-      debug: jest.spyOn(console, 'debug').mockImplementation(() => {}),
+      warn: vi.spyOn(console, 'warn').mockImplementation(() => {}),
+      info: vi.spyOn(console, 'info').mockImplementation(() => {}),
+      debug: vi.spyOn(console, 'debug').mockImplementation(() => {}),
     }
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(403)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(403)
     const recorder = createRecorder({
       env: {...data.env, DD_API_KEY: 'test', DD_CI_VISIBILITY_WARNING_LEVEL: level},
     })
@@ -511,9 +505,9 @@ describe('CI Visibility recorder', () => {
   })
 
   test('reads the warning level again when flushing', async () => {
-    const info = jest.spyOn(console, 'info').mockImplementation(() => {})
-    const debug = jest.spyOn(console, 'debug').mockImplementation(() => {})
-    jest.spyOn(request, 'httpRequest').mockResolvedValue(403)
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {})
+    vi.spyOn(request, 'httpRequest').mockResolvedValue(403)
     data.env.DD_API_KEY = 'test'
     data.env.DD_CI_VISIBILITY_WARNING_LEVEL = 'info'
     const recorder = createRecorder({env: data.env})
@@ -527,11 +521,11 @@ describe('CI Visibility recorder', () => {
 
   test('keeps explicit diagnostic callbacks in control when default logging is off', async () => {
     const logs = (['warn', 'info', 'debug'] as const).map((level) =>
-      jest.spyOn(console, level).mockImplementation(() => {})
+      vi.spyOn(console, level).mockImplementation(() => {})
     )
-    jest.spyOn(request, 'httpRequest').mockResolvedValue(403)
-    const warning = jest.fn()
-    const flushWarning = jest.fn()
+    vi.spyOn(request, 'httpRequest').mockResolvedValue(403)
+    const warning = vi.fn()
+    const flushWarning = vi.fn()
     const recorder = createRecorder({
       env: {...data.env, DD_API_KEY: 'test', DD_CI_VISIBILITY_WARNING_LEVEL: 'off'},
       onWarning: warning,
@@ -548,7 +542,7 @@ describe('CI Visibility recorder', () => {
   })
 
   test('honors disabling before flush and does not truncate span correlation data', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     data.env.DD_API_KEY = 'test'
     const recorder = createRecorder({env: data.env})
     await recorder.span('Build', (current) => current.setTags({long: 'x'.repeat(1000)}))
@@ -564,8 +558,8 @@ describe('CI Visibility recorder', () => {
   test.each([{}, {GITHUB_ACTIONS: 'true', DD_CI_VISIBILITY_ENABLED: 'false'}])(
     'executes application code with reporting disabled: %p',
     async (env) => {
-      const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
-      const warning = jest.fn()
+      const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
+      const warning = vi.fn()
       const recorder = createRecorder({
         env: {...data.env, GITHUB_ACTIONS: undefined, DD_API_KEY: 'test', ...env},
         onWarning: warning,

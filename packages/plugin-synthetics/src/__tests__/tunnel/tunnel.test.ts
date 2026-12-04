@@ -1,3 +1,4 @@
+/* oxlint-disable prefer-arrow/prefer-arrow-functions -- mocked constructors must be callable with `new` */
 import {once} from 'events'
 import {createServer} from 'net'
 import {PassThrough} from 'stream'
@@ -11,13 +12,13 @@ import {Client as SSHClient} from 'ssh2'
 import {getTunnelReporter} from '../../reporters/default'
 import {Tunnel} from '../../tunnel'
 import {WebSocket} from '../../tunnel/websocket'
-jest.mock('../../tunnel/websocket')
+vi.mock('../../tunnel/websocket')
 
 import {mockReporter} from '../fixtures'
 
 describe('Tunnel', () => {
-  const mockConnect = jest.fn()
-  const mockClose = jest.fn()
+  const mockConnect = vi.fn()
+  const mockClose = vi.fn()
   const mockTunnelReporter = getTunnelReporter(mockReporter)
   const mockWebSocket = {
     close: mockClose,
@@ -33,10 +34,12 @@ describe('Tunnel', () => {
   const testIDs = ['aaa-bbb-ccc']
   const wsPresignedURL = 'wss://tunnel.synthetics'
 
-  const mockedWebSocket = jest.mocked(WebSocket)
+  const mockedWebSocket = vi.mocked(WebSocket)
 
   test('starts by connecting over WebSocket and closes the WebSocket when stopping', async () => {
-    mockedWebSocket.mockImplementation(() => mockWebSocket as any)
+    mockedWebSocket.mockImplementation(function () {
+      return mockWebSocket as any
+    })
 
     const tunnel = new Tunnel(wsPresignedURL, testIDs, undefined, mockTunnelReporter)
     const connectionInfo = await tunnel.start()
@@ -54,13 +57,12 @@ describe('Tunnel', () => {
   })
 
   test('throws an error if the WebSocket connection fails', async () => {
-    mockedWebSocket.mockImplementation(
-      () =>
-        ({
-          close: mockClose,
-          connect: mockConnect,
-        }) as any
-    )
+    mockedWebSocket.mockImplementation(function () {
+      return {
+        close: mockClose,
+        connect: mockConnect,
+      } as any
+    })
 
     const websocketConnectError = new Error('Error when connecting over WebSocket!')
     mockConnect.mockImplementation(() => {
@@ -73,7 +75,9 @@ describe('Tunnel', () => {
   })
 
   test('use provided proxy agent', async () => {
-    mockedWebSocket.mockImplementation(() => mockWebSocket as any)
+    mockedWebSocket.mockImplementation(function () {
+      return mockWebSocket as any
+    })
     const localProxyAgent = await getProxyAgent({
       host: '127.0.0.1',
       port: 8080,
@@ -94,10 +98,12 @@ describe('Tunnel', () => {
     let tunnelServer: Server
     let tunnel: Tunnel
     let sshClient: SSHClient
-    const tunnelReporter = {error: jest.fn(), log: jest.fn(), warn: jest.fn()}
+    const tunnelReporter = {error: vi.fn(), log: vi.fn(), warn: vi.fn()}
 
     const openTunnel = async (allowedDomains?: string[]) => {
-      mockedWebSocket.mockImplementation(() => mockWebSocket as any)
+      mockedWebSocket.mockImplementation(function () {
+        return mockWebSocket as any
+      })
       tunnel = new Tunnel(wsPresignedURL, testIDs, undefined, tunnelReporter, allowedDomains)
       const {privateKey} = await tunnel.start()
 
@@ -130,7 +136,7 @@ describe('Tunnel', () => {
     }
 
     beforeEach(async () => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
       targetConnections = 0
       targetServer = createServer((socket) => {
         targetConnections++

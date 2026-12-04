@@ -1,8 +1,9 @@
-jest.mock('@inquirer/prompts', () => ({
-  checkbox: jest.fn(),
-  input: jest.fn(),
-  password: jest.fn(),
-  select: jest.fn(),
+import type {Mock} from 'vitest'
+vi.mock('@inquirer/prompts', () => ({
+  checkbox: vi.fn(),
+  input: vi.fn(),
+  password: vi.fn(),
+  select: vi.fn(),
 }))
 
 import {MOCK_DATADOG_API_KEY} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
@@ -27,14 +28,14 @@ import {
 
 import {mockAwsAccessKeyId, mockAwsSecretAccessKey} from './fixtures'
 
-const mockCheckbox = checkbox as jest.Mock
-const mockInput = input as jest.Mock
-const mockPassword = password as jest.Mock
-const mockSelect = select as jest.Mock
+const mockCheckbox = checkbox as Mock
+const mockInput = input as Mock
+const mockPassword = password as Mock
+const mockSelect = select as Mock
 
 describe('prompt', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('datadogApiKeyTypeQuestion', () => {
@@ -95,7 +96,7 @@ describe('prompt', () => {
   describe('requestAWSCrendentials', () => {
     const OLD_ENV = process.env
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
     })
     afterAll(() => {
@@ -132,7 +133,7 @@ describe('prompt', () => {
   describe('requestDatadogEnvVars', () => {
     const OLD_ENV = process.env
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
     })
     afterAll(() => {

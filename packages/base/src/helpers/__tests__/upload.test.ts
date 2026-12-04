@@ -5,15 +5,15 @@ import {upload, UploadStatus} from '../upload'
 
 describe('upload', () => {
   describe('upload', () => {
-    const errorCallback = jest.fn()
-    const retryCallback = jest.fn()
-    const uploadCallback = jest.fn()
-    const verifyKey = jest.fn()
+    const errorCallback = vi.fn()
+    const retryCallback = vi.fn()
+    const uploadCallback = vi.fn()
+    const verifyKey = vi.fn()
 
     const makeRequestBuilder = (responses: (() => Promise<RequestResponse>)[]) => {
       let i = 0
 
-      return jest.fn().mockImplementation(() => {
+      return vi.fn().mockImplementation(() => {
         const response = responses[i]
         i++
 
@@ -22,7 +22,7 @@ describe('upload', () => {
     }
 
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     test('should upload successfully a multipart payload', async () => {
@@ -77,7 +77,7 @@ describe('upload', () => {
       let firstRequestBody = ''
       let secondRequestBody = ''
 
-      const mockRequest = jest
+      const mockRequest = vi
         .fn()
         .mockImplementationOnce(async (config: any) => {
           firstRequestBody = await readStream(config.data)
@@ -174,7 +174,7 @@ describe('upload', () => {
         {
           apiKeyValidator: {
             verifyApiKey: verifyKey,
-            validateApiKey: jest.fn(),
+            validateApiKey: vi.fn(),
           },
           onError: errorCallback,
           onRetry: retryCallback,
@@ -205,7 +205,7 @@ describe('upload', () => {
         {
           apiKeyValidator: {
             verifyApiKey: verifyKey,
-            validateApiKey: jest.fn(),
+            validateApiKey: vi.fn(),
           },
           onError: errorCallback,
           onRetry: retryCallback,

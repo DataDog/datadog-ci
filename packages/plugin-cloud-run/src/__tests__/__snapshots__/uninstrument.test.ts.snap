@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`UninstrumentCommand snapshot tests interactive mode 1`] = `
+exports[`UninstrumentCommand > snapshot tests > interactive mode 1`] = `
 "
 🐶 Uninstrumenting Cloud Run service(s)
 
@@ -73,7 +73,7 @@ exports[`UninstrumentCommand snapshot tests interactive mode 1`] = `
 "
 `;
 
-exports[`UninstrumentCommand snapshot tests prints dry run data 1`] = `
+exports[`UninstrumentCommand > snapshot tests > prints dry run data 1`] = `
 "
 [Dry Run] 🐶 Uninstrumenting Cloud Run service(s)
 

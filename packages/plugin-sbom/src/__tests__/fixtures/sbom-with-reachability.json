@@ -11,9 +11,9 @@
       "version": "3.8.1",
       "purl": "pkg:maven/junit/junit@3.8.1",
       "properties": [
-        { "name": "datadog:is-dev", "value": "true" },
-        { "name": "datadog:is-direct", "value": "true" },
-        { "name": "datadog:package-manager", "value": "Maven" }
+        {"name": "datadog:is-dev", "value": "true"},
+        {"name": "datadog:is-direct", "value": "true"},
+        {"name": "datadog:package-manager", "value": "Maven"}
       ],
       "evidence": {
         "occurrences": [
@@ -30,8 +30,8 @@
       "version": "5.3.30",
       "purl": "pkg:maven/org.springframework/spring-context@5.3.30",
       "properties": [
-        { "name": "datadog:is-direct", "value": "true" },
-        { "name": "datadog:package-manager", "value": "Maven" }
+        {"name": "datadog:is-direct", "value": "true"},
+        {"name": "datadog:package-manager", "value": "Maven"}
       ],
       "evidence": {
         "occurrences": [
@@ -48,8 +48,8 @@
       "version": "5.3.30",
       "purl": "pkg:maven/org.springframework/spring-web@5.3.30",
       "properties": [
-        { "name": "datadog:is-direct", "value": "true" },
-        { "name": "datadog:package-manager", "value": "Maven" },
+        {"name": "datadog:is-direct", "value": "true"},
+        {"name": "datadog:package-manager", "value": "Maven"},
         {
           "name": "datadog:reachable-symbol-location:GHSA-4wrc-f8pq-fpqp",
           "value": "[{\"file_name\":\"src/main/java/com/example/InsecureDeserializationExample.java\",\"line_start\":41,\"line_end\":41,\"column_start\":58,\"column_end\":88,\"symbol\":\"CodebaseAwareObjectInputStream\"}]"
@@ -79,7 +79,7 @@
     {
       "bom-ref": "GHSA-4wrc-f8pq-fpqp",
       "id": "GHSA-4wrc-f8pq-fpqp",
-      "affects": [{ "ref": "pkg:maven/org.springframework/spring-web@5.3.30" }]
+      "affects": [{"ref": "pkg:maven/org.springframework/spring-web@5.3.30"}]
     },
     {
       "bom-ref": "GHSA-4jrv-ppp4-jm57",

@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`Default reporter dryRunEnd Simple case: 1 blocking test to trigger 1`] = `
+exports[`Default reporter > dryRunEnd > 'Simple case: 1 blocking test to trigg…' 1`] = `
 "[1mDry Run Summary:[22m
 • Would trigger [1m1[22m test
 • Fail on timeout: [1mtrue[22m
@@ -10,7 +10,7 @@ exports[`Default reporter dryRunEnd Simple case: 1 blocking test to trigger 1`] 
 "
 `;
 
-exports[`Default reporter dryRunEnd With all config options 1`] = `
+exports[`Default reporter > dryRunEnd > 'With all config options' 1`] = `
 "[1mDry Run Summary:[22m
 • Would trigger [1m1[22m test
 • Fail on timeout: [1mfalse[22m
@@ -22,7 +22,7 @@ exports[`Default reporter dryRunEnd With all config options 1`] = `
 "
 `;
 
-exports[`Default reporter dryRunEnd With default overrides 1`] = `
+exports[`Default reporter > dryRunEnd > 'With default overrides' 1`] = `
 "[1mDry Run Summary:[22m
 • Would trigger [1m1[22m test
 • Default overrides applied to all tests: [90mstartUrl, body[39m
@@ -33,7 +33,7 @@ exports[`Default reporter dryRunEnd With default overrides 1`] = `
 "
 `;
 
-exports[`Default reporter dryRunEnd With onDemandConcurrencyCap set 1`] = `
+exports[`Default reporter > dryRunEnd > 'With onDemandConcurrencyCap set' 1`] = `
 "[1mDry Run Summary:[22m
 • Would trigger [1m1[22m test
 • Fail on timeout: [1mtrue[22m
@@ -43,7 +43,7 @@ exports[`Default reporter dryRunEnd With onDemandConcurrencyCap set 1`] = `
 "
 `;
 
-exports[`Default reporter dryRunEnd With skipped tests 1`] = `
+exports[`Default reporter > dryRunEnd > 'With skipped tests' 1`] = `
 "[1mDry Run Summary:[22m
 • Would trigger [1m2[22m tests
 • [1m1[22m skipped
@@ -54,7 +54,7 @@ exports[`Default reporter dryRunEnd With skipped tests 1`] = `
 "
 `;
 
-exports[`Default reporter dryRunEnd With tests not found and not authorized 1`] = `
+exports[`Default reporter > dryRunEnd > 'With tests not found and not authoriz…' 1`] = `
 "[33m[1m1[22m test not found[39m [90m(aaa-aaa-aaa)[39m
 
 [31m[1m2[22m tests not authorized[39m [90m(bbb-bbb-bbb, ccc-ccc-ccc)[39m
@@ -68,7 +68,7 @@ exports[`Default reporter dryRunEnd With tests not found and not authorized 1`] 
 "
 `;
 
-exports[`Default reporter dryRunEnd communicates N tests parallelization 1`] = `
+exports[`Default reporter > dryRunEnd > 'communicates N tests parallelization' 1`] = `
 "[1mDry Run Summary:[22m
 • Would trigger [1m1[22m test
 • Fail on timeout: [1mtrue[22m
@@ -79,7 +79,7 @@ exports[`Default reporter dryRunEnd communicates N tests parallelization 1`] = `
 "
 `;
 
-exports[`Default reporter dryRunEnd communicates no parallelization (1 test at a time) 1`] = `
+exports[`Default reporter > dryRunEnd > 'communicates no parallelization (1 te…' 1`] = `
 "[1mDry Run Summary:[22m
 • Would trigger [1m1[22m test
 • Fail on timeout: [1mtrue[22m
@@ -90,7 +90,7 @@ exports[`Default reporter dryRunEnd communicates no parallelization (1 test at a
 "
 `;
 
-exports[`Default reporter dryRunEnd does not communicate for uncapped orgs 1`] = `
+exports[`Default reporter > dryRunEnd > 'does not communicate for uncapped orgs' 1`] = `
 "[1mDry Run Summary:[22m
 • Would trigger [1m1[22m test
 • Fail on timeout: [1mtrue[22m
@@ -100,39 +100,39 @@ exports[`Default reporter dryRunEnd does not communicate for uncapped orgs 1`] =
 "
 `;
 
-exports[`Default reporter renderApiRequestDescription dns result 1`] = `"Query for example.org"`;
+exports[`Default reporter > renderApiRequestDescription > dns result 1`] = `"Query for example.org"`;
 
-exports[`Default reporter renderApiRequestDescription dns result 2`] = `"Query for example.org on server 1.2.3.4"`;
+exports[`Default reporter > renderApiRequestDescription > dns result 2`] = `"Query for example.org on server 1.2.3.4"`;
 
-exports[`Default reporter renderApiRequestDescription dns result 3`] = `"Query for example.org on server 1.2.3.4:42"`;
+exports[`Default reporter > renderApiRequestDescription > dns result 3`] = `"Query for example.org on server 1.2.3.4:42"`;
 
-exports[`Default reporter renderApiRequestDescription fallback 1`] = `"[1munknown-subtype[22m test"`;
+exports[`Default reporter > renderApiRequestDescription > fallback 1`] = `"[1munknown-subtype[22m test"`;
 
-exports[`Default reporter renderApiRequestDescription host + port, any subtype 1`] = `"Host: example.org:80"`;
+exports[`Default reporter > renderApiRequestDescription > host + port, any subtype 1`] = `"Host: example.org:80"`;
 
-exports[`Default reporter renderApiRequestDescription invalid dns result 1`] = `"Invalid DNS result"`;
+exports[`Default reporter > renderApiRequestDescription > invalid dns result 1`] = `"Invalid DNS result"`;
 
-exports[`Default reporter renderApiRequestDescription invalid http result 1`] = `"Invalid HTTP result"`;
+exports[`Default reporter > renderApiRequestDescription > invalid http result 1`] = `"Invalid HTTP result"`;
 
-exports[`Default reporter renderApiRequestDescription invalid http result 2`] = `"Invalid HTTP result"`;
+exports[`Default reporter > renderApiRequestDescription > invalid http result 2`] = `"Invalid HTTP result"`;
 
-exports[`Default reporter renderApiRequestDescription invalid http result 3`] = `"Invalid HTTP result"`;
+exports[`Default reporter > renderApiRequestDescription > invalid http result 3`] = `"Invalid HTTP result"`;
 
-exports[`Default reporter renderApiRequestDescription invalid multistep result 1`] = `"Invalid multistep result"`;
+exports[`Default reporter > renderApiRequestDescription > invalid multistep result 1`] = `"Invalid multistep result"`;
 
-exports[`Default reporter renderApiRequestDescription invalid ssl result 1`] = `"Invalid SSL result"`;
+exports[`Default reporter > renderApiRequestDescription > invalid ssl result 1`] = `"Invalid SSL result"`;
 
-exports[`Default reporter renderApiRequestDescription invalid ssl result 2`] = `"Invalid SSL result"`;
+exports[`Default reporter > renderApiRequestDescription > invalid ssl result 2`] = `"Invalid SSL result"`;
 
-exports[`Default reporter renderApiRequestDescription invalid ssl result 3`] = `"Invalid SSL result"`;
+exports[`Default reporter > renderApiRequestDescription > invalid ssl result 3`] = `"Invalid SSL result"`;
 
-exports[`Default reporter renderApiRequestDescription method + url, any subtype 1`] = `"[1mGET[22m - https://example.org"`;
+exports[`Default reporter > renderApiRequestDescription > method + url, any subtype 1`] = `"[1mGET[22m - https://example.org"`;
 
-exports[`Default reporter renderApiRequestDescription multistep result 1`] = `"Multistep test containing 3 HTTP test"`;
+exports[`Default reporter > renderApiRequestDescription > multistep result 1`] = `"Multistep test containing 3 HTTP test"`;
 
-exports[`Default reporter renderApiRequestDescription multistep result 2`] = `"Multistep test containing 1 HTTP test, 1 SSL test, 1 DNS test"`;
+exports[`Default reporter > renderApiRequestDescription > multistep result 2`] = `"Multistep test containing 1 HTTP test, 1 SSL test, 1 DNS test"`;
 
-exports[`Default reporter resultEnd 1 API test, 1 location, 1 result: success 1`] = `
+exports[`Default reporter > resultEnd > '1 API test, 1 location, 1 result: suc…' 1`] = `
 "[1m[32m✓[39m[22m [[1m[2maaa-aaa-aaa[22m[22m] [1mTest name[22m - [1m[32mlocation: [1mFrankfurt (AWS)[22m[1m[39m[22m
   • Total duration: 1000 ms - View test run details:
     ⎋ [2m[36mhttps://app.datadoghq.com/synthetics/details/aaa-aaa-aaa?resultId=1&batch_id=123&from_ci=true[39m[22m
@@ -141,7 +141,7 @@ exports[`Default reporter resultEnd 1 API test, 1 location, 1 result: success 1`
 "
 `;
 
-exports[`Default reporter resultEnd 1 API test, 1 location, 3 results: success, failed non-blocking, failed blocking 1`] = `
+exports[`Default reporter > resultEnd > '1 API test, 1 location, 3 results: su…' 1`] = `
 "[1m[32m✓[39m[22m [[1m[2maaa-aaa-aaa[22m[22m] [1mTest name[22m - [1m[32mlocation: [1mFrankfurt (AWS)[22m[1m[39m[22m
   • Total duration: 1000 ms - View test run details:
     ⎋ [2m[36mhttps://app.datadoghq.com/synthetics/details/aaa-aaa-aaa?resultId=1&batch_id=123&from_ci=true[39m[22m
@@ -164,7 +164,7 @@ exports[`Default reporter resultEnd 1 API test, 1 location, 3 results: success, 
 "
 `;
 
-exports[`Default reporter resultEnd 3 API tests, 2 passed (1 from previous CI run) 1`] = `
+exports[`Default reporter > resultEnd > '3 API tests, 2 passed (1 from previou…' 1`] = `
 "[1m[32m✓[39m[22m [[1m[2maaa-aaa-aaa[22m[22m] [1mTest name[22m - [1m[32mlocation: [1mFrankfurt (AWS)[22m[1m[39m[22m
   • Total duration: 1000 ms - View test run details:
     ⎋ [2m[36mhttps://app.datadoghq.com/synthetics/details/aaa-aaa-aaa?resultId=1001&batch_id=123&from_ci=true[39m[22m
@@ -182,7 +182,7 @@ exports[`Default reporter resultEnd 3 API tests, 2 passed (1 from previous CI ru
 "
 `;
 
-exports[`Default reporter resultEnd 3 Browser tests: failed blocking, timed out, global failure 1`] = `
+exports[`Default reporter > resultEnd > '3 Browser tests: failed blocking, tim…' 1`] = `
 "[1m[31m✖[39m[22m [[1m[31mblocking[39m[22m] [[1m[2mabc-def-ghi[22m[22m] [1mTest name[22m - [1m[31mlocation: [1mLocation name[22m[1m[39m[22m - [1m[31mdevice: [1mchrome.laptop_large[22m[1m[39m[22m
   • Total duration: 22000 ms - View test run details:
     ⎋ [2m[36mhttps://app.datadoghq.com/synthetics/details/abc-def-ghi/result/1?batch_id=123&from_ci=true[39m[22m
@@ -210,7 +210,7 @@ exports[`Default reporter resultEnd 3 Browser tests: failed blocking, timed out,
 "
 `;
 
-exports[`Default reporter resultEnd Incomplete API and Browser tests - passed and failed 1`] = `
+exports[`Default reporter > resultEnd > 'Incomplete API and Browser tests - pa…' 1`] = `
 "[1m[31m✖[39m[22m [[1m[31mblocking[39m[22m] [[1m[2maaa-aaa-aaa[22m[22m] [1mTest name[22m - [1m[31mlocation: [1mFrankfurt (AWS)[22m[1m[39m[22m
   • Total duration: 1000 ms - View test run details:
     ⎋ [2m[36mhttps://app.datadoghq.com/synthetics/details/aaa-aaa-aaa?resultId=1&batch_id=123&from_ci=true[39m[22m
@@ -232,7 +232,7 @@ exports[`Default reporter resultEnd Incomplete API and Browser tests - passed an
 "
 `;
 
-exports[`Default reporter resultEnd Retryable test - Edge case: fails, then retry times out 1`] = `
+exports[`Default reporter > resultEnd > 'Retryable test - Edge case: fails, th…' 1`] = `
 "[1m[31m✖[39m[22m [[1m[31mblocking[39m[22m] [[1m[2maaa-aaa-aaa[22m[22m] [1mTest name[22m - [1m[31mlocation: [1mFrankfurt (AWS)[22m[1m[39m[22m ([2mattempt 1 of 2, retrying…[22m)
   • Total duration: 1000 ms - View test run details:
     ⎋ [2m[36mhttps://app.datadoghq.com/synthetics/details/aaa-aaa-aaa?resultId=0&batch_id=123&from_ci=true[39m[22m
@@ -249,23 +249,7 @@ exports[`Default reporter resultEnd Retryable test - Edge case: fails, then retr
 "
 `;
 
-exports[`Default reporter resultEnd Retryable test - Usual case: passes after 1 retry only 1`] = `
-"[1m[31m✖[39m[22m [[1m[31mblocking[39m[22m] [[1m[2maaa-aaa-aaa[22m[22m] [1mTest name[22m - [1m[31mlocation: [1mFrankfurt (AWS)[22m[1m[39m[22m ([2mattempt 1 of 3, retrying…[22m)
-  • Total duration: 1000 ms - View test run details:
-    ⎋ [2m[36mhttps://app.datadoghq.com/synthetics/details/aaa-aaa-aaa?resultId=0&batch_id=123&from_ci=true[39m[22m
-  [1m[31m✖[39m[22m [1m[31m[1mGET[22m[1m - http://fake.url[39m[22m
-[1m[31m  - Assertion failed:[39m[22m
-[1m[31m    ▶ responseTime should be less than [4m1000[24m. Actual: [4m1234[24m[39m[22m
-
-[1m[32m✓[39m[22m [[1m[2maaa-aaa-aaa[22m[22m] [1mTest name[22m - [1m[32mlocation: [1mFrankfurt (AWS)[22m[1m[39m[22m ([2mattempt 2, done[22m)
-  • Total duration: 1000 ms - View test run details:
-    ⎋ [2m[36mhttps://app.datadoghq.com/synthetics/details/aaa-aaa-aaa?resultId=1&batch_id=123&from_ci=true[39m[22m
-  [1m[32m✓[39m[22m [1m[32m[1mGET[22m[1m - http://fake.url[39m[22m
-
-"
-`;
-
-exports[`Default reporter resultEnd Retryable test - Usual case: passes after max retries 1`] = `
+exports[`Default reporter > resultEnd > 'Retryable test - Usual case: passes a…' 1`] = `
 "[1m[31m✖[39m[22m [[1m[31mblocking[39m[22m] [[1m[2maaa-aaa-aaa[22m[22m] [1mTest name[22m - [1m[31mlocation: [1mFrankfurt (AWS)[22m[1m[39m[22m ([2mattempt 1 of 3, retrying…[22m)
   • Total duration: 1000 ms - View test run details:
     ⎋ [2m[36mhttps://app.datadoghq.com/synthetics/details/aaa-aaa-aaa?resultId=0&batch_id=123&from_ci=true[39m[22m
@@ -288,7 +272,23 @@ exports[`Default reporter resultEnd Retryable test - Usual case: passes after ma
 "
 `;
 
-exports[`Default reporter runEnd Case where some outcomes are empty or missing 1`] = `
+exports[`Default reporter > resultEnd > 'Retryable test - Usual case: passes a…' 2`] = `
+"[1m[31m✖[39m[22m [[1m[31mblocking[39m[22m] [[1m[2maaa-aaa-aaa[22m[22m] [1mTest name[22m - [1m[31mlocation: [1mFrankfurt (AWS)[22m[1m[39m[22m ([2mattempt 1 of 3, retrying…[22m)
+  • Total duration: 1000 ms - View test run details:
+    ⎋ [2m[36mhttps://app.datadoghq.com/synthetics/details/aaa-aaa-aaa?resultId=0&batch_id=123&from_ci=true[39m[22m
+  [1m[31m✖[39m[22m [1m[31m[1mGET[22m[1m - http://fake.url[39m[22m
+[1m[31m  - Assertion failed:[39m[22m
+[1m[31m    ▶ responseTime should be less than [4m1000[24m. Actual: [4m1234[24m[39m[22m
+
+[1m[32m✓[39m[22m [[1m[2maaa-aaa-aaa[22m[22m] [1mTest name[22m - [1m[32mlocation: [1mFrankfurt (AWS)[22m[1m[39m[22m ([2mattempt 2, done[22m)
+  • Total duration: 1000 ms - View test run details:
+    ⎋ [2m[36mhttps://app.datadoghq.com/synthetics/details/aaa-aaa-aaa?resultId=1&batch_id=123&from_ci=true[39m[22m
+  [1m[32m✓[39m[22m [1m[32m[1mGET[22m[1m - http://fake.url[39m[22m
+
+"
+`;
+
+exports[`Default reporter > runEnd > 'Case where some outcomes are empty or…' 1`] = `
 "[33m[1m1[22m test not found[39m [90m(bbb-bbb-bbb)[39m
 
 View full summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa[39m[22m
@@ -299,7 +299,7 @@ View full summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/expl
 "
 `;
 
-exports[`Default reporter runEnd Case with 2 passed results, of which 1 comes from previous CI run 1`] = `
+exports[`Default reporter > runEnd > 'Case with 2 passed results, of which …' 1`] = `
 "View full summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa[39m[22m
 
 [1mContinuous Testing Summary:[22m
@@ -309,7 +309,7 @@ exports[`Default reporter runEnd Case with 2 passed results, of which 1 comes fr
 "
 `;
 
-exports[`Default reporter runEnd Complex case with all the tests and results outcomes possible 1`] = `
+exports[`Default reporter > runEnd > 'Complex case with all the tests and r…' 1`] = `
 "[33m[1m2[22m tests not found[39m [90m(ccc-ccc-ccc, ddd-ddd-ddd)[39m
 
 [31m[1m2[22m tests not authorized[39m [90m(aaa-aaa-aaa, bbb-bbb-bbb)[39m
@@ -325,7 +325,7 @@ View test runs in Test Optimization: [2m[36mhttps://app.datadoghq.com/ci/test-
 "
 `;
 
-exports[`Default reporter runEnd Simple case with 1 test with 1 result (passed) 1`] = `
+exports[`Default reporter > runEnd > 'Simple case with 1 test with 1 result…' 1`] = `
 "View full summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa[39m[22m
 
 [1mContinuous Testing Summary:[22m
@@ -334,7 +334,7 @@ exports[`Default reporter runEnd Simple case with 1 test with 1 result (passed) 
 "
 `;
 
-exports[`Default reporter runEnd communicates 2 tests parallelization 1`] = `
+exports[`Default reporter > runEnd > 'communicates 2 tests parallelization' 1`] = `
 "View full summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa[39m[22m
 
 [1mContinuous Testing Summary:[22m
@@ -348,7 +348,7 @@ Increase your parallelization to reduce the CI batch duration: [2m[36mhttps://
 "
 `;
 
-exports[`Default reporter runEnd communicates no parallelization (1 test at a time) 1`] = `
+exports[`Default reporter > runEnd > 'communicates no parallelization (1 te…' 1`] = `
 "View full summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa[39m[22m
 
 [1mContinuous Testing Summary:[22m
@@ -362,7 +362,7 @@ Increase your parallelization to reduce the CI batch duration: [2m[36mhttps://
 "
 `;
 
-exports[`Default reporter runEnd does not communicate for uncapped orgs 1`] = `
+exports[`Default reporter > runEnd > 'does not communicate for uncapped orgs' 1`] = `
 "View full summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa[39m[22m
 
 [1mContinuous Testing Summary:[22m
@@ -373,77 +373,77 @@ View test runs in Test Optimization: [2m[36mhttps://app.datadoghq.com/ci/test-
 "
 `;
 
-exports[`Default reporter testTrigger Blocking test, with 1 test override 1`] = `
+exports[`Default reporter > testTrigger > Blocking test, with 1 test override 1`] = `
 "[[1m[2maaa-bbb-ccc[22m[22m] Found test "[32m[1mRequest on example.org[22m[39m" [90m(1 test override)[39m
 "
 `;
 
-exports[`Default reporter testTrigger Blocking test, with 2 test overrides 1`] = `
+exports[`Default reporter > testTrigger > Blocking test, with 2 test overrides 1`] = `
 "[[1m[2maaa-bbb-ccc[22m[22m] Found test "[32m[1mRequest on example.org[22m[39m" [90m(2 test overrides)[39m
 "
 `;
 
-exports[`Default reporter testTrigger Blocking test, without test override 1`] = `
+exports[`Default reporter > testTrigger > Blocking test, without test override 1`] = `
 "[[1m[2maaa-bbb-ccc[22m[22m] Found test "[32m[1mRequest on example.org[22m[39m"
 "
 `;
 
-exports[`Default reporter testTrigger Non-blocking test from Datadog, with 1 test override 1`] = `
+exports[`Default reporter > testTrigger > Non-blocking test from Datadog, with 1 test override 1`] = `
 "[[1m[2maaa-bbb-ccc[22m[22m] Found test "[32m[1mRequest on example.org[22m[39m" (non-blocking) [90m(1 test override)[39m
 "
 `;
 
-exports[`Default reporter testTrigger Non-blocking test from Datadog, with 2 test overrides 1`] = `
+exports[`Default reporter > testTrigger > Non-blocking test from Datadog, with 2 test overrides 1`] = `
 "[[1m[2maaa-bbb-ccc[22m[22m] Found test "[32m[1mRequest on example.org[22m[39m" (non-blocking) [90m(2 test overrides)[39m
 "
 `;
 
-exports[`Default reporter testTrigger Non-blocking test from Datadog, without test override 1`] = `
+exports[`Default reporter > testTrigger > Non-blocking test from Datadog, without test override 1`] = `
 "[[1m[2maaa-bbb-ccc[22m[22m] Found test "[32m[1mRequest on example.org[22m[39m" (non-blocking)
 "
 `;
 
-exports[`Default reporter testTrigger Non-blocking test, with 1 test override 1`] = `
+exports[`Default reporter > testTrigger > Non-blocking test, with 1 test override 1`] = `
 "[[1m[2maaa-bbb-ccc[22m[22m] Found test "[32m[1mRequest on example.org[22m[39m" (non-blocking) [90m(1 test override)[39m
 "
 `;
 
-exports[`Default reporter testTrigger Non-blocking test, with 2 test overrides 1`] = `
+exports[`Default reporter > testTrigger > Non-blocking test, with 2 test overrides 1`] = `
 "[[1m[2maaa-bbb-ccc[22m[22m] Found test "[32m[1mRequest on example.org[22m[39m" (non-blocking) [90m(2 test overrides)[39m
 "
 `;
 
-exports[`Default reporter testTrigger Skipped test from Datadog, with 1 test override 1`] = `
+exports[`Default reporter > testTrigger > Skipped test from Datadog, with 1 test override 1`] = `
 "[[1m[2maaa-bbb-ccc[22m[22m] Skipped test "[33m[2mRequest on example.org[22m[39m" because of execution rule configuration in Datadog
 "
 `;
 
-exports[`Default reporter testTrigger Skipped test from Datadog, with 2 test overrides 1`] = `
+exports[`Default reporter > testTrigger > Skipped test from Datadog, with 2 test overrides 1`] = `
 "[[1m[2maaa-bbb-ccc[22m[22m] Skipped test "[33m[2mRequest on example.org[22m[39m" because of execution rule configuration in Datadog
 "
 `;
 
-exports[`Default reporter testTrigger Skipped test from Datadog, without test override 1`] = `
+exports[`Default reporter > testTrigger > Skipped test from Datadog, without test override 1`] = `
 "[[1m[2maaa-bbb-ccc[22m[22m] Skipped test "[33m[2mRequest on example.org[22m[39m" because of execution rule configuration in Datadog
 "
 `;
 
-exports[`Default reporter testTrigger Skipped test, with 1 test override 1`] = `
+exports[`Default reporter > testTrigger > Skipped test, with 1 test override 1`] = `
 "[[1m[2maaa-bbb-ccc[22m[22m] Skipped test "[33m[2mRequest on example.org[22m[39m"
 "
 `;
 
-exports[`Default reporter testTrigger Skipped test, with 2 test overrides 1`] = `
+exports[`Default reporter > testTrigger > Skipped test, with 2 test overrides 1`] = `
 "[[1m[2maaa-bbb-ccc[22m[22m] Skipped test "[33m[2mRequest on example.org[22m[39m"
 "
 `;
 
-exports[`Default reporter testTrigger Suite, containing multiple tests 1`] = `
+exports[`Default reporter > testTrigger > Suite, containing multiple tests 1`] = `
 "[[1m[2maaa-bbb-ccc[22m[22m] Found suite "[32m[1mUser profile management[22m[39m" containing 2 tests
 "
 `;
 
-exports[`Default reporter testsWait outputs triggered tests 1`] = `
+exports[`Default reporter > testsWait > outputs triggered tests 1`] = `
 "View pending summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=123[39m[22m
 
 
@@ -452,7 +452,7 @@ exports[`Default reporter testsWait outputs triggered tests 1`] = `
 "
 `;
 
-exports[`Default reporter testsWait outputs triggered tests with skipped count 1`] = `
+exports[`Default reporter > testsWait > outputs triggered tests with skipped count 1`] = `
 "View pending summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=123[39m[22m
 
 
@@ -461,7 +461,7 @@ exports[`Default reporter testsWait outputs triggered tests with skipped count 1
 "
 `;
 
-exports[`Default reporter testsWait the spinner text is updated and cleared at the end (in CI: false) 1`] = `
+exports[`Default reporter > testsWait > the spinner text is updated and cleared at the end (in CI: false) 1`] = `
 "View pending summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=123[39m[22m
 
 
@@ -469,7 +469,7 @@ exports[`Default reporter testsWait the spinner text is updated and cleared at t
 "
 `;
 
-exports[`Default reporter testsWait the spinner text is updated and cleared at the end (in CI: false) 2`] = `
+exports[`Default reporter > testsWait > the spinner text is updated and cleared at the end (in CI: false) 2`] = `
 "View pending summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=123[39m[22m
 [1m[32m✓[39m[22m [[1m[2maaa-aaa-aaa[22m[22m] [1mTest name[22m - [1m[32mlocation: [1mFrankfurt (AWS)[22m[1m[39m[22m
   • Total duration: 1000 ms - View test run details:
@@ -479,7 +479,7 @@ exports[`Default reporter testsWait the spinner text is updated and cleared at t
 "
 `;
 
-exports[`Default reporter testsWait the spinner text is updated and cleared at the end (in CI: false) 3`] = `
+exports[`Default reporter > testsWait > the spinner text is updated and cleared at the end (in CI: false) 3`] = `
 "View pending summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=123[39m[22m
 [1m[32m✓[39m[22m [[1m[2maaa-aaa-aaa[22m[22m] [1mTest name[22m - [1m[32mlocation: [1mFrankfurt (AWS)[22m[1m[39m[22m
   • Total duration: 1000 ms - View test run details:
@@ -490,7 +490,7 @@ exports[`Default reporter testsWait the spinner text is updated and cleared at t
 "
 `;
 
-exports[`Default reporter testsWait the spinner text is updated and cleared at the end (in CI: false) 4`] = `
+exports[`Default reporter > testsWait > the spinner text is updated and cleared at the end (in CI: false) 4`] = `
 "View pending summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=123[39m[22m
 [1m[32m✓[39m[22m [[1m[2maaa-aaa-aaa[22m[22m] [1mTest name[22m - [1m[32mlocation: [1mFrankfurt (AWS)[22m[1m[39m[22m
   • Total duration: 1000 ms - View test run details:
@@ -500,7 +500,7 @@ exports[`Default reporter testsWait the spinner text is updated and cleared at t
 "
 `;
 
-exports[`Default reporter testsWait the spinner text is updated and cleared at the end (in CI: true) 1`] = `
+exports[`Default reporter > testsWait > the spinner text is updated and cleared at the end (in CI: true) 1`] = `
 "View pending summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=123[39m[22m
 
 - Waiting for [1m[36m2[39m[22m tests [90m(aaa-aaa-aaa, bbb-bbb-bbb)[39m…
@@ -508,7 +508,7 @@ exports[`Default reporter testsWait the spinner text is updated and cleared at t
 "
 `;
 
-exports[`Default reporter testsWait the spinner text is updated and cleared at the end (in CI: true) 2`] = `
+exports[`Default reporter > testsWait > the spinner text is updated and cleared at the end (in CI: true) 2`] = `
 "View pending summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=123[39m[22m
 
 - Waiting for [1m[36m2[39m[22m tests [90m(aaa-aaa-aaa, bbb-bbb-bbb)[39m…
@@ -521,7 +521,7 @@ exports[`Default reporter testsWait the spinner text is updated and cleared at t
 "
 `;
 
-exports[`Default reporter testsWait the spinner text is updated and cleared at the end (in CI: true) 3`] = `
+exports[`Default reporter > testsWait > the spinner text is updated and cleared at the end (in CI: true) 3`] = `
 "View pending summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=123[39m[22m
 
 - Waiting for [1m[36m2[39m[22m tests [90m(aaa-aaa-aaa, bbb-bbb-bbb)[39m…
@@ -538,7 +538,7 @@ exports[`Default reporter testsWait the spinner text is updated and cleared at t
 "
 `;
 
-exports[`Default reporter testsWait the spinner text is updated and cleared at the end (in CI: true) 4`] = `
+exports[`Default reporter > testsWait > the spinner text is updated and cleared at the end (in CI: true) 4`] = `
 "View pending summary in Datadog: [2m[36mhttps://app.datadoghq.com/synthetics/explorer/ci?batchResultId=123[39m[22m
 
 - Waiting for [1m[36m2[39m[22m tests [90m(aaa-aaa-aaa, bbb-bbb-bbb)[39m…

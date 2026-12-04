@@ -7,27 +7,26 @@
         "driver": {
           "name": "ESLint",
           "informationUri": "https://eslint.org",
-          "rules": [
-          ],
+          "rules": [],
           "version": "7.32.0"
         },
-          "extensions": [
-            {
-                "name": "my-extension",
-                "rules": [
-                    {
-                      "id": "@typescript-eslint/no-unused-vars",
-                      "helpUri": "https://github.com/typescript-eslint/typescript-eslint/blob/v4.33.0/packages/eslint-plugin/docs/rules/no-unused-vars.md",
-                      "properties": {
-                        "category": "Variables"
-                      },
-                      "shortDescription": {
-                        "text": "Disallow unused variables"
-                      }
-                    }
-                ]
-            }
-          ]
+        "extensions": [
+          {
+            "name": "my-extension",
+            "rules": [
+              {
+                "id": "@typescript-eslint/no-unused-vars",
+                "helpUri": "https://github.com/typescript-eslint/typescript-eslint/blob/v4.33.0/packages/eslint-plugin/docs/rules/no-unused-vars.md",
+                "properties": {
+                  "category": "Variables"
+                },
+                "shortDescription": {
+                  "text": "Disallow unused variables"
+                }
+              }
+            ]
+          }
+        ]
       },
       "artifacts": [
         {

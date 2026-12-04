@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`ecs-fargate uninstrument registers nothing on a dry run, and shows what it would change 1`] = `
+exports[`ecs-fargate uninstrument > registers nothing on a dry run, and shows what it would change 1`] = `
 "[Dry Run] Uninstrumenting my-app:
 @@ -1,35 +1,12 @@
   {

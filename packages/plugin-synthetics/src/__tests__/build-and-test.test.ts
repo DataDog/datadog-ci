@@ -43,7 +43,11 @@ describe('build-and-test - buildAssets', () => {
 
   test('advertise the right URL and returns the reported builds', async () => {
     // Given a build command which reports a build with a publicPath and an outputDirectory to the url advertised by DATADOG_SYNTHETICS_REPORT_BUILD_URL
-    const CLIENT_IMPLEMENTATION = httpClient.toString().replace(/\n\s+/g, '')
+    const CLIENT_IMPLEMENTATION = httpClient
+      .toString()
+      .replace(/\n\s+/g, '')
+      // The transformed source uses double quotes, which would end the shell-quoted command.
+      .replace(/"/g, "'")
     const MOCKED_BUILD_COMMAND = `${NODE_COMMAND} -e "(${CLIENT_IMPLEMENTATION})()"`
 
     // When calling spawnBuildPluginDevServer
@@ -62,7 +66,11 @@ describe('build-and-test - buildAssets', () => {
 
   test('rejects malformed builds', async () => {
     // Given the devServer to which to report builds
-    const CLIENT_IMPLEMENTATION = httpClient.toString().replace(/\n\s+/g, '')
+    const CLIENT_IMPLEMENTATION = httpClient
+      .toString()
+      .replace(/\n\s+/g, '')
+      // The transformed source uses double quotes, which would end the shell-quoted command.
+      .replace(/"/g, "'")
     const MOCKED_BUILD_COMMAND = `${NODE_COMMAND} -e "(${CLIENT_IMPLEMENTATION})()"`
 
     const {devServerUrl, stop} = await buildAssets(MOCKED_BUILD_COMMAND, mockReporter)

@@ -1,3 +1,5 @@
+import type {Mock} from 'vitest'
+
 import {simpleGit} from 'simple-git'
 
 import {
@@ -14,11 +16,11 @@ import {
 } from '../../tags'
 import {getGitMetadata} from '../format-git-span-data'
 
-jest.mock('simple-git')
+vi.mock('simple-git')
 
 describe('getGitMetadata', () => {
   it('reads git metadata successfully', async () => {
-    ;(simpleGit as jest.Mock).mockImplementation(() => ({
+    ;(simpleGit as Mock).mockImplementation(() => ({
       branch: () => ({current: 'main'}),
       listRemote: async (git: any): Promise<string> => 'repository_url',
       revparse: () => 'commitSHA',
@@ -46,7 +48,7 @@ describe('getGitMetadata', () => {
   })
 
   it('does not crash when git is not available', async () => {
-    ;(simpleGit as jest.Mock).mockImplementation(() => ({
+    ;(simpleGit as Mock).mockImplementation(() => ({
       branch: () => {
         throw new Error()
       },
@@ -65,7 +67,7 @@ describe('getGitMetadata', () => {
   })
 
   it('scrubs credentials from https repository url', async () => {
-    ;(simpleGit as jest.Mock).mockImplementation(() => ({
+    ;(simpleGit as Mock).mockImplementation(() => ({
       branch: () => ({current: 'main'}),
       listRemote: async (git: any): Promise<string> =>
         'https://x-oauth-basic:ghp_safe_characters@github.com/datadog/safe-repository.git',
@@ -94,7 +96,7 @@ describe('getGitMetadata', () => {
   })
 
   it('scrubs credentials from ssh repository url', async () => {
-    ;(simpleGit as jest.Mock).mockImplementation(() => ({
+    ;(simpleGit as Mock).mockImplementation(() => ({
       branch: () => ({current: 'main'}),
       listRemote: async (git: any): Promise<string> => 'ssh://username@host.xz:port/path/to/repo.git/',
       revparse: () => 'commitSHA',

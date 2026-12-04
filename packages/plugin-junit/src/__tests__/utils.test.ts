@@ -1,4 +1,5 @@
 import type {SpanTags} from '@datadog/datadog-ci-base/helpers/interfaces'
+import type {MockInstance} from 'vitest'
 
 import * as appHelpers from '@datadog/datadog-ci-base/helpers/app'
 import {
@@ -11,11 +12,11 @@ import {
 
 import {getTestRunsUrl, getTestCommitRedirectURL} from '../utils'
 
-let mockGetBaseUrl: jest.SpyInstance<string>
+let mockGetBaseUrl: MockInstance<() => string>
 
 describe('junit utils', () => {
   beforeEach(() => {
-    mockGetBaseUrl = jest.spyOn(appHelpers, 'getBaseUrl')
+    mockGetBaseUrl = vi.spyOn(appHelpers, 'getBaseUrl')
   })
 
   describe('getTestRunsUrl', () => {

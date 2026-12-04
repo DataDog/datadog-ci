@@ -1,15 +1,16 @@
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
-
-const fromIni = jest.fn()
-jest.mock('@aws-sdk/credential-providers', () => ({
-  fromIni,
-  fromNodeProviderChain: jest.fn(
-    () => () => Promise.resolve({accessKeyId: 'access-key', secretAccessKey: 'secret-key'})
-  ),
+const {fromIni, promptInput} = vi.hoisted(() => ({
+  fromIni: vi.fn(),
+  promptInput: vi.fn().mockResolvedValue('123456'),
 }))
 
-const promptInput = jest.fn().mockResolvedValue('123456')
-jest.mock('@inquirer/prompts', () => ({input: promptInput}))
+vi.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
+
+vi.mock('@aws-sdk/credential-providers', () => ({
+  fromIni,
+  fromNodeProviderChain: vi.fn(() => () => Promise.resolve({accessKeyId: 'access-key', secretAccessKey: 'secret-key'})),
+}))
+
+vi.mock('@inquirer/prompts', () => ({input: promptInput}))
 
 import type {ContainerDefinition} from '@aws-sdk/client-ecs'
 import type {FromIniInit} from '@aws-sdk/credential-provider-ini'

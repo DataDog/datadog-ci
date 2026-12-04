@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`commons maskConfig should mask a Lambda config correctly 1`] = `
+exports[`commons > maskConfig > should mask a Lambda config correctly 1`] = `
 {
   "Architectures": [
     "x86_64",
@@ -32,7 +32,7 @@ exports[`commons maskConfig should mask a Lambda config correctly 1`] = `
 }
 `;
 
-exports[`commons maskConfig should not modify config if env vars are missing 1`] = `
+exports[`commons > maskConfig > should not modify config if env vars are missing 1`] = `
 {
   "Architectures": [
     "x86_64",

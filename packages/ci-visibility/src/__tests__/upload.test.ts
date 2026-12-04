@@ -1,5 +1,7 @@
 import {createServer, request as localRequest} from 'node:http'
-import https from 'node:https'
+import {request as httpsRequest} from 'node:https'
+
+import type * as nodeHttps from 'node:https'
 
 import {createRecorder} from '..'
 import * as transport from '../request'
@@ -7,6 +9,12 @@ import {datadogRoute} from '../request/datadog-route'
 import {upload} from '../upload'
 
 import {fixture} from './helpers'
+
+vi.mock('node:https', async (importOriginal) => {
+  const actual = await importOriginal<typeof nodeHttps>()
+
+  return {...actual, request: vi.fn(actual.request)}
+})
 
 const requests = (count: number) =>
   Array.from({length: count}, (_, i) => ({
@@ -17,14 +25,14 @@ const requests = (count: number) =>
 
 describe('bounded uploads', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
-    jest.useRealTimers()
+    vi.restoreAllMocks()
+    vi.useRealTimers()
   })
 
   test('retries HTTP failures and keeps concurrency at four', async () => {
     let active = 0
     let maximum = 0
-    const send = jest.spyOn(transport, 'httpRequest').mockImplementation(async () => {
+    const send = vi.spyOn(transport, 'httpRequest').mockImplementation(async () => {
       maximum = Math.max(maximum, ++active)
       await Promise.resolve()
       active--
@@ -38,8 +46,8 @@ describe('bounded uploads', () => {
   })
 
   test('does not retry HTTP 4xx and caps retries for server errors', async () => {
-    const send = jest.spyOn(transport, 'httpRequest').mockResolvedValue(503)
-    const warning = jest.fn()
+    const send = vi.spyOn(transport, 'httpRequest').mockResolvedValue(503)
+    const warning = vi.fn()
     const pending = upload(requests(1), {apiKey: 'test', onWarning: warning})
     expect(await pending).toMatchObject({sent: 0, failed: 1})
     expect(send).toHaveBeenCalledTimes(3)
@@ -49,29 +57,29 @@ describe('bounded uploads', () => {
   })
 
   test('stops scheduling after a transport failure', async () => {
-    const send = jest.spyOn(transport, 'httpRequest').mockRejectedValue(new transport.TransportError('unreachable'))
-    const result = await upload(requests(20), {apiKey: 'test', onWarning: jest.fn()})
+    const send = vi.spyOn(transport, 'httpRequest').mockRejectedValue(new transport.TransportError('unreachable'))
+    const result = await upload(requests(20), {apiKey: 'test', onWarning: vi.fn()})
     expect(result.sent).toBe(0)
     expect(result.failed + result.skipped).toBe(20)
     expect(send.mock.calls.length).toBeLessThanOrEqual(4)
   })
 
   test('aborts in-flight requests at the overall deadline', async () => {
-    jest.useFakeTimers()
-    jest.spyOn(transport, 'httpRequest').mockImplementation(
+    vi.useFakeTimers()
+    vi.spyOn(transport, 'httpRequest').mockImplementation(
       async ({signal}) =>
         new Promise((_, reject) => {
           signal.addEventListener('abort', () => reject(new transport.TransportError('aborted')), {once: true})
         })
     )
-    const pending = upload(requests(20), {apiKey: 'test', timeoutMs: 10, onWarning: jest.fn()})
-    await jest.advanceTimersByTimeAsync(10)
+    const pending = upload(requests(20), {apiKey: 'test', timeoutMs: 10, onWarning: vi.fn()})
+    await vi.advanceTimersByTimeAsync(10)
     expect(await pending).toMatchObject({sent: 0, failed: 4, skipped: 16})
   })
 
   test('validates credentials and destination before HTTP', async () => {
-    const send = jest.spyOn(transport, 'httpRequest').mockResolvedValue(202)
-    const warning = jest.fn()
+    const send = vi.spyOn(transport, 'httpRequest').mockResolvedValue(202)
+    const warning = vi.fn()
     expect(await upload(requests(1), {apiKey: 'test', site: 'example.com', onWarning: warning})).toMatchObject({
       skipped: 1,
     })
@@ -80,7 +88,7 @@ describe('bounded uploads', () => {
   })
 
   test('reads upload settings from the supplied environment', async () => {
-    const send = jest.spyOn(transport, 'httpRequest').mockResolvedValue(202)
+    const send = vi.spyOn(transport, 'httpRequest').mockResolvedValue(202)
     expect(await upload(requests(1), {}, {DATADOG_API_KEY: 'test-key', DATADOG_SITE: 'datadoghq.eu'})).toEqual({
       sent: 1,
       failed: 0,
@@ -115,7 +123,7 @@ describe('bounded uploads', () => {
       throw new Error('Missing server port')
     }
     // Redirect only in the test: production requests retain the audited HTTPS destination.
-    jest.spyOn(https, 'request').mockImplementation((...args: any[]) => {
+    vi.mocked(httpsRequest as any).mockImplementation((...args: any[]) => {
       const [url, options, listener] = args
       expect(new URL(url).origin).toBe('https://api.datadoghq.com')
 
@@ -146,7 +154,7 @@ describe('bounded uploads', () => {
         apiKey: 'test-only',
         requestTimeoutMs: 15,
         timeoutMs: 1000,
-        onWarning: jest.fn(),
+        onWarning: vi.fn(),
       })
       expect(stalled.sent).toBe(0)
       expect(stalled.failed).toBeLessThanOrEqual(4)

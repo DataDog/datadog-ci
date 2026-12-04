@@ -8,13 +8,19 @@ import {getGithubJobIDFromLogs, getGithubJobNameFromLogs, getGithubStepInfoFromL
 
 import {createMockContext} from './testing-tools'
 
-// Load the SDK source through Jest without adding a base-to-SDK build or runtime dependency.
-const {createGithubContext} = jest.requireActual<{
-  createGithubContext: (env: NodeJS.ProcessEnv) => () => {
-    ciEnv: Record<string, string>
-    tags: Record<string, string>
-  }
-}>('../../../../ci-visibility/src/github')
+type GithubContextFactory = (env: NodeJS.ProcessEnv) => () => {
+  ciEnv: Record<string, string>
+  tags: Record<string, string>
+}
+
+let createGithubContext: GithubContextFactory
+
+beforeAll(async () => {
+  // Load the SDK source through Vitest without adding a base-to-SDK build or runtime dependency.
+  ;({createGithubContext} = await vi.importActual<{createGithubContext: GithubContextFactory}>(
+    '../../../../ci-visibility/src/github'
+  ))
+})
 
 describe('CLI and SDK GitHub metadata parity', () => {
   const originalEnv = process.env
@@ -25,7 +31,7 @@ describe('CLI and SDK GitHub metadata parity', () => {
   afterEach(() => {
     process.env = originalEnv
     rmSync(root, {recursive: true, force: true})
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   const standard = {jobName: 'Build (linux)', jobId: '200', stepIndex: 1}

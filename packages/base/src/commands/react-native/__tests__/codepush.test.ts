@@ -5,8 +5,8 @@ import {Cli} from 'clipanion'
 
 import {ReactNativeCodepushCommand} from '../codepush'
 
-jest.mock('child_process', () => ({
-  exec: jest.fn().mockImplementation((command: string, callback) => {
+vi.mock('child_process', () => ({
+  exec: vi.fn().mockImplementation((command: string, callback) => {
     const commandArgs = command.split(' ')
     const appNameIndex = commandArgs.findIndex((arg) => arg === '--app') + 1
     const appName = commandArgs[appNameIndex]

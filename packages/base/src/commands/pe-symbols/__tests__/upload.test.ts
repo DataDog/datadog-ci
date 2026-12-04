@@ -36,16 +36,16 @@ const makeMalformedPE = () => {
   return pe
 }
 
-jest.unmock('chalk')
+vi.unmock('chalk')
 
-jest.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'),
-  getRepositoryData: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data')),
+  getRepositoryData: vi.fn(),
 }))
 
-jest.mock('../helpers', () => ({
-  ...jest.requireActual('../helpers'),
-  uploadMultipartHelper: jest.fn(() => Promise.resolve(UploadStatus.Success)),
+vi.mock('../helpers', async () => ({
+  ...(await vi.importActual('../helpers')),
+  uploadMultipartHelper: vi.fn(() => Promise.resolve(UploadStatus.Success)),
 }))
 
 const fixtureDir = path.join(__dirname, 'fixtures')
@@ -55,7 +55,7 @@ describe('pe-symbols upload with unwind information', () => {
 
   beforeEach(() => {
     directory = fs.mkdtempSync(path.join(os.tmpdir(), 'pe-upload-'))
-    jest.mocked(uploadMultipartHelper).mockResolvedValue(UploadStatus.Success)
+    vi.mocked(uploadMultipartHelper).mockResolvedValue(UploadStatus.Success)
   })
 
   afterEach(() => {
@@ -76,7 +76,7 @@ describe('pe-symbols upload with unwind information', () => {
     return {binary, pdb, command}
   }
 
-  const lastPayload = () => jest.mocked(uploadMultipartHelper).mock.calls[0][1]
+  const lastPayload = () => vi.mocked(uploadMultipartHelper).mock.calls[0][1]
   const generatesCfi = () =>
     JSON.parse((lastPayload().content.get('event') as MultipartStringValue).value).generate_cfi_cache
 
@@ -87,7 +87,7 @@ describe('pe-symbols upload with unwind information', () => {
       extension
     )
     let companion = ''
-    jest.mocked(uploadMultipartHelper).mockImplementation(async (_request, payload) => {
+    vi.mocked(uploadMultipartHelper).mockImplementation(async (_request, payload) => {
       companion = (payload.content.get('pe_binary_file') as MultipartFileValue).path
       expect(fs.existsSync(companion)).toBe(true)
 
@@ -104,7 +104,7 @@ describe('pe-symbols upload with unwind information', () => {
     const input = makePE()
     setCodeViewFilename(input, 'x')
     const {command} = prepare(input)
-    jest.mocked(uploadMultipartHelper).mockImplementation(async (_request, payload) => {
+    vi.mocked(uploadMultipartHelper).mockImplementation(async (_request, payload) => {
       const companion = (payload.content.get('pe_binary_file') as MultipartFileValue).path
       const metadata = await getPEFileMetadata(companion)
       expect(metadata.error).toBeUndefined()
@@ -121,7 +121,7 @@ describe('pe-symbols upload with unwind information', () => {
   test.each([false, true])('reduced x64 PE drops code and data, and is cleaned up after failure=%s', async (fail) => {
     const {command} = prepare(makePE())
     let companion = ''
-    jest.mocked(uploadMultipartHelper).mockImplementation(async (_request, payload) => {
+    vi.mocked(uploadMultipartHelper).mockImplementation(async (_request, payload) => {
       companion = (payload.content.get('pe_binary_file') as MultipartFileValue).path
       const contents = fs.readFileSync(companion)
       expect(contents.includes(Buffer.from('PRIVATE_DATA'))).toBe(false)
@@ -145,7 +145,7 @@ describe('pe-symbols upload with unwind information', () => {
   test('real ARM64 .dll uploads a reduced companion', async () => {
     const {binary, command} = prepare(fs.readFileSync(path.join(fixtureDir, 'exports_with_pdb_arm64.dll')), true, 'dll')
     let companion = ''
-    jest.mocked(uploadMultipartHelper).mockImplementation(async (_request, payload) => {
+    vi.mocked(uploadMultipartHelper).mockImplementation(async (_request, payload) => {
       companion = (payload.content.get('pe_binary_file') as MultipartFileValue).path
 
       return UploadStatus.Success
@@ -183,7 +183,7 @@ describe('pe-symbols upload with unwind information', () => {
 
   test('upload errors such as an invalid API key still abort the command', async () => {
     const {command} = prepare(makePE())
-    jest.mocked(uploadMultipartHelper).mockRejectedValue(new Error('invalid API key'))
+    vi.mocked(uploadMultipartHelper).mockRejectedValue(new Error('invalid API key'))
     await expect(command['performPESymbolsUpload']()).rejects.toThrow('invalid API key')
   })
 
@@ -208,12 +208,12 @@ describe('pe-symbols upload with unwind information', () => {
     const {command} = prepare(makePE(), false)
     command['symbolsLocations'] = [...command['symbolsLocations'], path.join(fixtureDir, 'breakpad_example.sym')]
     const repositoryData = makeFakeRepositoryData()
-    jest.mocked(getRepositoryData).mockResolvedValueOnce(repositoryData)
-    const spy = jest.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
+    vi.mocked(getRepositoryData).mockResolvedValueOnce(repositoryData)
+    const spy = vi.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
 
     expect(await command.execute()).toBe(0)
     expectRepositoryPartBuiltOnce(
-      jest.mocked(uploadMultipartHelper).mock.calls.map((call) => call[1]),
+      vi.mocked(uploadMultipartHelper).mock.calls.map((call) => call[1]),
       spy
     )
   })

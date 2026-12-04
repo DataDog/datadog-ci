@@ -6,19 +6,19 @@ import {PluginCommand as UninstrumentStepFunctionsCommand} from '../commands/uni
 
 import {describeStateMachineFixture, subscriptionFilterFixture} from './fixtures/aws-resources'
 
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: '2.0.0'}))
+vi.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: '2.0.0'}))
 
 describe('stepfunctions uninstrument', () => {
   const runCLI = makeRunCLI(UninstrumentStepFunctionsCommand, ['stepfunctions', 'uninstrument'])
 
   beforeEach(() => {
     const describeStateMachineCommandOutput = describeStateMachineFixture()
-    jest.spyOn(aws, 'describeStateMachine').mockResolvedValue(describeStateMachineCommandOutput)
+    vi.spyOn(aws, 'describeStateMachine').mockResolvedValue(describeStateMachineCommandOutput)
 
     const subscriptionFilter = subscriptionFilterFixture()
-    jest.spyOn(aws, 'describeSubscriptionFilters').mockResolvedValue({subscriptionFilters: [subscriptionFilter]} as any)
-    jest.spyOn(aws, 'deleteSubscriptionFilter').mockResolvedValue({} as any)
-    jest.spyOn(aws, 'untagResource').mockResolvedValue({} as any)
+    vi.spyOn(aws, 'describeSubscriptionFilters').mockResolvedValue({subscriptionFilters: [subscriptionFilter]} as any)
+    vi.spyOn(aws, 'deleteSubscriptionFilter').mockResolvedValue({} as any)
+    vi.spyOn(aws, 'untagResource').mockResolvedValue({} as any)
   })
 
   describe('parameter validation', () => {
@@ -62,7 +62,7 @@ describe('stepfunctions uninstrument', () => {
         includeExecutionData: false,
       }
       const stepFunction = describeStateMachineFixture({loggingConfiguration})
-      jest.spyOn(aws, 'describeStateMachine').mockResolvedValue(stepFunction)
+      vi.spyOn(aws, 'describeStateMachine').mockResolvedValue(stepFunction)
 
       const {code, context} = await runCLI([
         '--step-function',
@@ -78,7 +78,7 @@ describe('stepfunctions uninstrument', () => {
 
   describe('aws error handling', () => {
     test('errors if unable to fetch step function', async () => {
-      jest.spyOn(aws, 'describeStateMachine').mockImplementation(() => {
+      vi.spyOn(aws, 'describeStateMachine').mockImplementation(() => {
         throw new Error('mock describeStateMachine error')
       })
 
@@ -94,7 +94,7 @@ describe('stepfunctions uninstrument', () => {
     })
 
     test('errors if unable to fetch step function subscription filters', async () => {
-      jest.spyOn(aws, 'describeSubscriptionFilters').mockImplementation(() => {
+      vi.spyOn(aws, 'describeSubscriptionFilters').mockImplementation(() => {
         throw new Error('mock describeSubscriptionFilters error')
       })
 
@@ -141,9 +141,7 @@ describe('stepfunctions uninstrument', () => {
       const subscriptionFilter = subscriptionFilterFixture({
         filterName: 'test-filter-name-that-does-not-have-DD_CI_IDENTIFYING_STRING-string',
       })
-      jest
-        .spyOn(aws, 'describeSubscriptionFilters')
-        .mockResolvedValue({subscriptionFilters: [subscriptionFilter]} as any)
+      vi.spyOn(aws, 'describeSubscriptionFilters').mockResolvedValue({subscriptionFilters: [subscriptionFilter]} as any)
 
       const {code} = await runCLI([
         '--step-function',

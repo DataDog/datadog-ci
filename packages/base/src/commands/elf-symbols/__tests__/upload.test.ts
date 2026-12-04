@@ -3,7 +3,9 @@ import fs from 'fs'
 import os from 'os'
 import zlib from 'zlib'
 
+import type * as helpers from '../helpers'
 import type {MultipartFileValue, MultipartPayload, MultipartStringValue} from '@datadog/datadog-ci-base/helpers/upload'
+import type {Mock} from 'vitest'
 
 import {createCommand, makeRunCLI} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {
@@ -53,23 +55,23 @@ const readUploadedElfPath = async (filePath: string) => {
   }
 }
 
-jest.mock('@datadog/datadog-ci-base/helpers/utils', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/utils'),
-  performSubCommand: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/utils', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/utils')),
+  performSubCommand: vi.fn(),
 }))
 
-jest.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'),
-  getRepositoryData: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data')),
+  getRepositoryData: vi.fn(),
 }))
 
-jest.mock('../helpers', () => {
-  const actual = jest.requireActual('../helpers')
+vi.mock('../helpers', async () => {
+  const actual = await vi.importActual<typeof helpers>('../helpers')
 
   return {
     ...actual,
-    supportsZstdCompression: jest.fn(() => actual.supportsZstdCompression()),
-    uploadMultipartHelper: jest.fn(() => Promise.resolve(UploadStatus.Success)),
+    supportsZstdCompression: vi.fn(() => actual.supportsZstdCompression()),
+    uploadMultipartHelper: vi.fn(() => Promise.resolve(UploadStatus.Success)),
   }
 })
 
@@ -255,7 +257,7 @@ describe('elf-symbols upload', () => {
 
     test.each([false, true])('includes unwind information only when opted in: %s', async (includeUnwindInfo) => {
       requireObjcopy()
-      const uploadMock = jest.mocked(uploadMultipartHelper)
+      const uploadMock = vi.mocked(uploadMultipartHelper)
       uploadMock.mockImplementationOnce(async (_requestBuilder, payload) => {
         const metadata = JSON.parse((payload.content.get('event') as MultipartStringValue).value)
         const file = payload.content.get('elf_symbol_file') as MultipartFileValue
@@ -287,7 +289,7 @@ describe('elf-symbols upload', () => {
     test('compresses elf symbol file with zstd and disables HTTP gzip when supported', async () => {
       requireObjcopy()
       const hasZstd = supportsZstdCompression()
-      const uploadMock = jest.mocked(uploadMultipartHelper)
+      const uploadMock = vi.mocked(uploadMultipartHelper)
       uploadMock.mockImplementationOnce(async (_requestBuilder, payload, opts) => {
         const file = payload.content.get('elf_symbol_file') as MultipartFileValue
         expect(file.options.filename).toBe('elf_symbol_file')
@@ -320,8 +322,8 @@ describe('elf-symbols upload', () => {
 
     test('falls back to uncompressed file with HTTP gzip when zstd is not supported', async () => {
       requireObjcopy()
-      jest.mocked(supportsZstdCompression).mockReturnValueOnce(false)
-      const uploadMock = jest.mocked(uploadMultipartHelper)
+      vi.mocked(supportsZstdCompression).mockReturnValueOnce(false)
+      const uploadMock = vi.mocked(uploadMultipartHelper)
       uploadMock.mockImplementationOnce(async (_requestBuilder, payload, opts) => {
         const file = payload.content.get('elf_symbol_file') as MultipartFileValue
         expect(file.options.filename).toBe('elf_symbol_file')
@@ -392,7 +394,7 @@ describe('elf-symbols upload', () => {
       ]
 
       expect(uploadMultipartHelper).toHaveBeenCalledTimes(expectedMetadata.length)
-      const metadata = (uploadMultipartHelper as jest.Mock).mock.calls.map((call) => {
+      const metadata = (uploadMultipartHelper as Mock).mock.calls.map((call) => {
         const payload = call[1] as MultipartPayload
         const mappingFileItem = payload.content.get('elf_symbol_file') as MultipartFileValue
         expect(mappingFileItem).toBeTruthy()
@@ -410,8 +412,8 @@ describe('elf-symbols upload', () => {
     test('builds the repository part once and attaches it to every upload', async () => {
       requireObjcopy()
       const repositoryData = makeFakeRepositoryData()
-      jest.mocked(getRepositoryData).mockResolvedValueOnce(repositoryData)
-      const spy = jest.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
+      vi.mocked(getRepositoryData).mockResolvedValueOnce(repositoryData)
+      const spy = vi.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
 
       const {exitCode} = await runCommand((cmd) => {
         cmd['symbolsLocations'] = [`${fixtureDir}/dyn_aarch64`, `${fixtureDir}/exec_aarch64`]
@@ -419,7 +421,7 @@ describe('elf-symbols upload', () => {
 
       expect(exitCode).toBe(0)
       expectRepositoryPartBuiltOnce(
-        jest.mocked(uploadMultipartHelper).mock.calls.map((call) => call[1]),
+        vi.mocked(uploadMultipartHelper).mock.calls.map((call) => call[1]),
         spy
       )
     })
@@ -488,7 +490,7 @@ describe('elf-symbols upload', () => {
       ]
 
       expect(uploadMultipartHelper).toHaveBeenCalledTimes(expectedMetadata.length)
-      const metadata = (uploadMultipartHelper as jest.Mock).mock.calls.map((call) => {
+      const metadata = (uploadMultipartHelper as Mock).mock.calls.map((call) => {
         const payload = call[1] as MultipartPayload
         const mappingFileItem = payload.content.get('elf_symbol_file') as MultipartFileValue
         expect(mappingFileItem).toBeTruthy()

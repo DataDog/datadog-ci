@@ -1,7 +1,10 @@
+import type {Mock} from 'vitest'
+
+import {PluginCommand as SyntheticsRunTestsPluginCommand} from '@datadog/datadog-ci-plugin-synthetics/commands/run-tests'
+
 import {SyntheticsRunTestsCommand} from '../../commands/synthetics/run-tests'
 import {isStandaloneBinary} from '../is-standalone-binary'
 import {messageBox} from '../message-box'
-import * as pluginModule from '../plugin'
 import {
   checkPlugin,
   getTempPath,
@@ -15,16 +18,16 @@ import {getUserAgent} from '../user-agent'
 
 import {createCommand} from './testing-tools'
 
-jest.mock('node:child_process')
-jest.mock('../is-standalone-binary')
-jest.mock('../message-box')
-jest.mock('../../version', () => ({
+vi.mock('node:child_process')
+vi.mock('../is-standalone-binary')
+vi.mock('../message-box')
+vi.mock('../../version', () => ({
   cliVersion: '1.0.0',
 }))
 
-const mockBundledPluginExecute = jest.fn()
+const mockBundledPluginExecute = vi.fn()
 
-jest.mock('@datadog/datadog-ci-plugin-synthetics', () => ({
+vi.mock('@datadog/datadog-ci-plugin-synthetics', () => ({
   commands: {
     'run-tests': {
       PluginCommand: class {
@@ -36,7 +39,7 @@ jest.mock('@datadog/datadog-ci-plugin-synthetics', () => ({
   },
 }))
 
-jest.mock('@datadog/datadog-ci-base/package.json', () => ({
+vi.mock('@datadog/datadog-ci-base/package.json', () => ({
   peerDependencies: {
     '@datadog/datadog-ci-plugin-test': '1.0.0',
     '@datadog/datadog-ci-plugin-another': '1.0.0',
@@ -44,9 +47,11 @@ jest.mock('@datadog/datadog-ci-base/package.json', () => ({
   },
 }))
 
-const mockIsStandaloneBinary = isStandaloneBinary as jest.MockedFunction<typeof isStandaloneBinary>
-const mockMessageBox = messageBox as jest.MockedFunction<typeof messageBox>
-const mockImportInstallPkg = jest.spyOn(pluginModule, 'importInstallPkg')
+const mockIsStandaloneBinary = isStandaloneBinary as Mock<typeof isStandaloneBinary>
+const mockMessageBox = messageBox as Mock<typeof messageBox>
+const mockInstallPackage = vi.hoisted(() => vi.fn())
+
+vi.mock('@antfu/install-pkg', () => ({installPackage: mockInstallPackage}))
 
 describe('listAllPlugins', () => {
   test('returns array of peer dependency keys', () => {
@@ -61,7 +66,7 @@ describe('listAllPlugins', () => {
 
 describe('checkPlugin', () => {
   test('returns false for invalid scope', async () => {
-    const consoleLogSpy = jest.spyOn(console, 'log').mockImplementation()
+    const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
 
     const result = await checkPlugin('invalid-scope')
     expect(result).toBe(false)
@@ -72,7 +77,7 @@ describe('checkPlugin', () => {
 
   test('returns true for standalone binary', async () => {
     mockIsStandaloneBinary.mockResolvedValueOnce(true)
-    const consoleLogSpy = jest.spyOn(console, 'log').mockImplementation()
+    const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
 
     const result = await checkPlugin('test')
     expect(result).toBe(true)
@@ -85,7 +90,7 @@ describe('checkPlugin', () => {
   })
 
   test('prints plugin version when plugin is found without command', async () => {
-    const consoleLogSpy = jest.spyOn(console, 'log').mockImplementation()
+    const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
 
     const result = await checkPlugin('synthetics')
     expect(result).toBe(true)
@@ -101,12 +106,11 @@ describe('checkPlugin', () => {
 })
 
 describe('executePluginCommand', () => {
-  const module = require('@datadog/datadog-ci-plugin-synthetics/commands/run-tests')
-  const SyntheticsRunTestsPluginCommand = module.PluginCommand.prototype
+  const pluginCommandPrototype = SyntheticsRunTestsPluginCommand.prototype
 
   test('executes plugin command successfully', async () => {
     // Mock the plugin command's `execute` method, but not the `@datadog/datadog-ci-base/commands/synthetics/run-tests` one.
-    jest.spyOn(SyntheticsRunTestsPluginCommand, 'execute').mockResolvedValue(0)
+    vi.spyOn(pluginCommandPrototype, 'execute').mockResolvedValue(0)
     const command = createCommand(SyntheticsRunTestsCommand)
     const result = await executePluginCommand(command)
     expect(result).toBe(0)
@@ -114,7 +118,7 @@ describe('executePluginCommand', () => {
 
   test('prefers command submodule over self-contained plugin bundle', async () => {
     mockBundledPluginExecute.mockResolvedValue(42)
-    jest.spyOn(SyntheticsRunTestsPluginCommand, 'execute').mockResolvedValue(0)
+    vi.spyOn(pluginCommandPrototype, 'execute').mockResolvedValue(0)
 
     const command = createCommand(SyntheticsRunTestsCommand)
     const result = await executePluginCommand(command)
@@ -125,7 +129,7 @@ describe('executePluginCommand', () => {
 
   test('injects plugin identity into the user agent context during execution', async () => {
     let userAgent = ''
-    jest.spyOn(SyntheticsRunTestsPluginCommand, 'execute').mockImplementation(async () => {
+    vi.spyOn(pluginCommandPrototype, 'execute').mockImplementation(async () => {
       userAgent = getUserAgent()
 
       return 0
@@ -139,8 +143,8 @@ describe('executePluginCommand', () => {
   })
 
   test('prints plugin version once during command execution', async () => {
-    const consoleLogSpy = jest.spyOn(console, 'log').mockImplementation()
-    jest.spyOn(SyntheticsRunTestsPluginCommand, 'execute').mockResolvedValue(0)
+    const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.spyOn(pluginCommandPrototype, 'execute').mockResolvedValue(0)
 
     const command = createCommand(SyntheticsRunTestsCommand)
     const result = await executePluginCommand(command)
@@ -174,13 +178,11 @@ describe('normalizePluginSubmodule', () => {
 
 describe('installPlugin', () => {
   test('installs plugin successfully', async () => {
-    const mockInstallPackage = jest.fn().mockResolvedValue({
+    mockInstallPackage.mockResolvedValue({
       exitCode: 0,
       stdout: 'success',
       stderr: '',
     })
-
-    mockImportInstallPkg.mockResolvedValue({installPackage: mockInstallPackage})
 
     const result = await installPlugin('test')
     expect(result).toBe(true)
@@ -192,15 +194,13 @@ describe('installPlugin', () => {
   })
 
   test('handles installation failure', async () => {
-    const consoleLogSpy = jest.spyOn(console, 'log').mockImplementation()
+    const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
 
-    const mockInstallPackage = jest.fn().mockResolvedValue({
+    mockInstallPackage.mockResolvedValue({
       exitCode: 1,
       stdout: 'installation failed',
       stderr: 'error message',
     })
-
-    mockImportInstallPkg.mockResolvedValue({installPackage: mockInstallPackage})
 
     const result = await installPlugin('test')
     expect(result).toBe(false)
@@ -212,13 +212,11 @@ describe('installPlugin', () => {
   test('uses version overrides when provided', async () => {
     process.env['PLUGIN_INSTALL_VERSION_OVERRIDE'] = '1.0.2'
 
-    const mockInstallPackage = jest.fn().mockResolvedValue({
+    mockInstallPackage.mockResolvedValue({
       exitCode: 0,
       stdout: 'success',
       stderr: '',
     })
-
-    mockImportInstallPkg.mockResolvedValue({installPackage: mockInstallPackage})
 
     await installPlugin('test')
     expect(mockInstallPackage).toHaveBeenCalledWith(['@datadog/datadog-ci-plugin-test@1.0.2'], {
@@ -230,13 +228,11 @@ describe('installPlugin', () => {
   })
 
   test('handles full package name', async () => {
-    const mockInstallPackage = jest.fn().mockResolvedValue({
+    mockInstallPackage.mockResolvedValue({
       exitCode: 0,
       stdout: 'success',
       stderr: '',
     })
-
-    mockImportInstallPkg.mockResolvedValue({installPackage: mockInstallPackage})
 
     await installPlugin('@datadog/datadog-ci-plugin-test')
     expect(mockInstallPackage).toHaveBeenCalledWith(['@datadog/datadog-ci-plugin-test@1.0.0'], {
@@ -246,7 +242,11 @@ describe('installPlugin', () => {
   })
 
   test('handles import failure', async () => {
-    mockImportInstallPkg.mockRejectedValue(new Error('Import failed'))
+    vi.doMock('@antfu/install-pkg', () => ({
+      get installPackage() {
+        throw new Error('Import failed')
+      },
+    }))
 
     await expect(installPlugin('test')).rejects.toThrow('Import failed')
   })

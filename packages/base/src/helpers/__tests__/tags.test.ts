@@ -1,6 +1,7 @@
 import type {DatadogCiConfig} from '../config'
 import type {SpanTags} from '../interfaces'
 import type {BaseContext} from 'clipanion'
+import type {Mock} from 'vitest'
 
 import {simpleGit} from 'simple-git'
 
@@ -20,7 +21,7 @@ import {
   GIT_COMMIT_COMMITTER_NAME,
 } from '../tags'
 
-jest.mock('simple-git')
+vi.mock('simple-git')
 
 const fixturesPath = './src/helpers/__tests__/tags-fixtures'
 const createMockContext = (): BaseContext => {
@@ -227,7 +228,7 @@ describe('getSpanTags', () => {
     process.env.GITHUB_RUN_ID = '17'
 
     // Mock simpleGit (used to read git context)
-    ;(simpleGit as jest.Mock).mockImplementation(() => ({
+    ;(simpleGit as Mock).mockImplementation(() => ({
       branch: () => ({current: 'main'}),
       listRemote: async (git: any): Promise<string> => 'https://www.github.com/datadog/safe-repository',
       revparse: () => 'mockSHA',
@@ -296,7 +297,7 @@ describe('sarif and sbom upload required git tags', () => {
   })
 
   test('should be valid as we have all required git fields', async () => {
-    ;(simpleGit as jest.Mock).mockImplementation(() => ({
+    ;(simpleGit as Mock).mockImplementation(() => ({
       branch: () => ({current: 'main'}),
       listRemote: async (git: any): Promise<string> => 'https://www.github.com/datadog/safe-repository',
       revparse: () => 'commitSHA',
@@ -322,7 +323,7 @@ describe('sarif and sbom upload required git tags', () => {
   })
 
   test('should be valid when all fields are specified using env vars', async () => {
-    ;(simpleGit as jest.Mock).mockImplementation(() => ({
+    ;(simpleGit as Mock).mockImplementation(() => ({
       branch: throwError,
       listRemote: throwError,
       revparse: throwError,
@@ -351,7 +352,7 @@ describe('sarif and sbom upload required git tags', () => {
   })
 
   test('should not be valid when missing an env var', async () => {
-    ;(simpleGit as jest.Mock).mockImplementation(() => ({
+    ;(simpleGit as Mock).mockImplementation(() => ({
       branch: throwError,
       listRemote: throwError,
       revparse: throwError,
@@ -381,7 +382,7 @@ describe('sarif and sbom upload required git tags', () => {
   })
 
   test('should be invalid when no git metadata is there (no .git)', async () => {
-    ;(simpleGit as jest.Mock).mockImplementation(() => ({
+    ;(simpleGit as Mock).mockImplementation(() => ({
       branch: throwError,
       listRemote: throwError,
       revparse: throwError,
@@ -407,7 +408,7 @@ describe('sarif and sbom upload required git tags', () => {
   })
 
   test('should be invalid when an env var overrides a value retrieved from git', async () => {
-    ;(simpleGit as jest.Mock).mockImplementation(() => ({
+    ;(simpleGit as Mock).mockImplementation(() => ({
       branch: () => ({current: 'main'}),
       listRemote: async (git: any): Promise<string> => 'https://www.github.com/datadog/safe-repository',
       revparse: () => 'commitSHA',

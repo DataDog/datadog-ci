@@ -3,7 +3,7 @@ import type {RequestResponse} from '../request'
 import {retryRequest} from '../retry'
 
 describe('retry', () => {
-  const retryCallback = jest.fn()
+  const retryCallback = vi.fn()
   const createResultWithErrors = (errors: any[]): (() => Promise<RequestResponse>) => {
     let i = -1
 
@@ -24,7 +24,7 @@ describe('retry', () => {
   }
 
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   const buildHttpError = (statusCode: number) => ({

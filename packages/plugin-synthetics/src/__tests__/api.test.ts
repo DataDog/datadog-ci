@@ -1,6 +1,6 @@
-jest.mock('@datadog/datadog-ci-base/helpers/request', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/request'),
-  httpRequest: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/request', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/request')),
+  httpRequest: vi.fn(),
 }))
 
 import {createServer} from 'http'
@@ -31,7 +31,7 @@ import {
 } from './fixtures'
 
 describe('dd-api', () => {
-  afterEach(() => jest.clearAllMocks())
+  afterEach(() => vi.clearAllMocks())
 
   const apiConfiguration = getMockApiConfiguration()
   const LOCATION = {
@@ -115,27 +115,39 @@ describe('dd-api', () => {
   }
 
   test('should get results from api', async () => {
-    jest
-      .mocked(requestModule.httpRequest)
-      .mockResolvedValue({data: RAW_POLL_RESULTS, status: 200, statusText: 'OK', headers: {}, config: {}})
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
+      data: RAW_POLL_RESULTS,
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: {},
+    })
     const api = apiConstructor(apiConfiguration)
     const results = await api.pollResults([RESULT_ID])
     expect(results[0].resultID).toBe(RESULT_ID)
   })
 
   test('should get mobile results from api', async () => {
-    jest
-      .mocked(requestModule.httpRequest)
-      .mockResolvedValue({data: MOBILE_RAW_POLL_RESULTS, status: 200, statusText: 'OK', headers: {}, config: {}})
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
+      data: MOBILE_RAW_POLL_RESULTS,
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: {},
+    })
     const api = apiConstructor(apiConfiguration)
     const results = await api.pollResults([RESULT_ID])
     expect(results[0].resultID).toBe(RESULT_ID)
   })
 
   test('should trigger tests using api', async () => {
-    jest
-      .mocked(requestModule.httpRequest)
-      .mockResolvedValue({data: TRIGGER_RESULTS, status: 200, statusText: 'OK', headers: {}, config: {}})
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
+      data: TRIGGER_RESULTS,
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: {},
+    })
     const api = apiConstructor(apiConfiguration)
     const {triggerTests} = api
     const tests: TestPayload[] = [{public_id: TRIGGERED_TEST_ID, executionRule: ExecutionRule.BLOCKING}]
@@ -145,13 +157,13 @@ describe('dd-api', () => {
 
   describe('Retry policy', () => {
     beforeEach(() => {
-      jest.useFakeTimers({doNotFake: ['nextTick']})
-      jest.restoreAllMocks()
-      jest.clearAllMocks()
+      vi.useFakeTimers()
+      vi.restoreAllMocks()
+      vi.clearAllMocks()
     })
 
     afterEach(() => {
-      jest.useRealTimers()
+      vi.useRealTimers()
     })
 
     const MIN_ATTEMPTS = 1
@@ -160,7 +172,7 @@ describe('dd-api', () => {
     const fastForwardRetries = async () => {
       for (let i = 1; i <= MAX_ATTEMPTS - 1; i++) {
         // Skip the `setTimeout` in `await wait(waiter)`.
-        jest.runOnlyPendingTimers()
+        vi.runOnlyPendingTimers()
         // Wait for the retry to happen, and for the next `setTimeout`.
         // This is used to flush promises, and requires `nextTick` not to be faked.
         await new Promise(process.nextTick)
@@ -235,7 +247,7 @@ describe('dd-api', () => {
       async ({makeApiRequest, shouldBeRetriedOn404, shouldBeRetriedOn429, shouldBeRetriedOn5xx}) => {
         const serverError = new RequestError('Server Error', {})
 
-        const requestMock = jest.mocked(requestModule.httpRequest)
+        const requestMock = vi.mocked(requestModule.httpRequest)
         requestMock.mockImplementation(() => {
           throw serverError
         })
@@ -278,13 +290,13 @@ describe('dd-api', () => {
 
     test('should retry when socket hangs up', async () => {
       // undici's fetch needs real I/O, fake timers cause it to hang
-      jest.useRealTimers()
-      jest
-        .mocked(requestModule.httpRequest)
-        .mockImplementation(jest.requireActual('@datadog/datadog-ci-base/helpers/request').httpRequest)
-      jest.spyOn(internalUtils, 'wait').mockImplementation()
+      vi.useRealTimers()
+      vi.mocked(requestModule.httpRequest).mockImplementation(
+        (await vi.importActual<typeof requestModule>('@datadog/datadog-ci-base/helpers/request')).httpRequest
+      )
+      vi.spyOn(internalUtils, 'wait').mockResolvedValue(undefined)
 
-      const requestSpy = jest.fn()
+      const requestSpy = vi.fn()
 
       const server = createServer((_, res) => {
         // ECONNRESET: socket hang up
@@ -311,7 +323,7 @@ describe('dd-api', () => {
   })
 
   test('should get a mobile application presigned URL from api', async () => {
-    jest.mocked(requestModule.httpRequest).mockResolvedValue({
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
       data: MOBILE_PRESIGNED_URLS_PAYLOAD,
       status: 200,
       statusText: 'OK',
@@ -325,9 +337,13 @@ describe('dd-api', () => {
   })
 
   test('should get a tunnel presigned URL from api', async () => {
-    jest
-      .mocked(requestModule.httpRequest)
-      .mockResolvedValue({data: PRESIGNED_URL_PAYLOAD, status: 200, statusText: 'OK', headers: {}, config: {}})
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
+      data: PRESIGNED_URL_PAYLOAD,
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: {},
+    })
     const api = apiConstructor(apiConfiguration)
     const {getTunnelPresignedURL} = api
     const {url} = await getTunnelPresignedURL([TRIGGERED_TEST_ID])
@@ -335,7 +351,7 @@ describe('dd-api', () => {
   })
 
   test('should upload a mobile application with a presigned URL', async () => {
-    const httpRequestMock = jest.mocked(requestModule.httpRequest)
+    const httpRequestMock = vi.mocked(requestModule.httpRequest)
     httpRequestMock.mockResolvedValue({
       data: {},
       status: 200,
@@ -364,7 +380,7 @@ describe('dd-api', () => {
     ['an access token only', {apiKey: '', appKey: '', accessToken: 'access-token'}],
     ['an API key and an application key', {apiKey: 'api-key', appKey: 'app-key'}],
   ])('should not send Datadog credentials to presigned upload URLs with %s', async (_, credentials) => {
-    const httpRequestMock = jest.mocked(requestModule.httpRequest)
+    const httpRequestMock = vi.mocked(requestModule.httpRequest)
     httpRequestMock.mockResolvedValue({
       data: {},
       status: 200,
@@ -401,7 +417,7 @@ describe('dd-api', () => {
   })
 
   test('should return empty ETag when doing azure part upload', async () => {
-    const httpRequestMock = jest.mocked(requestModule.httpRequest)
+    const httpRequestMock = vi.mocked(requestModule.httpRequest)
     httpRequestMock.mockResolvedValue({data: {}, status: 200, headers: {}, statusText: 'OK', config: {}})
     const api = apiConstructor(apiConfiguration)
     const {uploadMobileApplicationPart} = api
@@ -429,9 +445,13 @@ describe('dd-api', () => {
 
   test('should complete presigned mobile application upload', async () => {
     const jobId = 'fake_job_id'
-    jest
-      .mocked(requestModule.httpRequest)
-      .mockResolvedValue({data: {job_id: jobId}, status: 200, statusText: 'OK', headers: {}, config: {}})
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
+      data: {job_id: jobId},
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: {},
+    })
     const api = apiConstructor(apiConfiguration)
     const {completeMultipartMobileApplicationUpload} = api
 
@@ -454,9 +474,13 @@ describe('dd-api', () => {
   })
 
   test('should poll for app upload validation', async () => {
-    jest
-      .mocked(requestModule.httpRequest)
-      .mockResolvedValue({data: APP_UPLOAD_POLL_RESULTS, status: 200, statusText: 'OK', headers: {}, config: {}})
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
+      data: APP_UPLOAD_POLL_RESULTS,
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: {},
+    })
     const api = apiConstructor(apiConfiguration)
     const {pollMobileApplicationUploadResponse} = api
 
@@ -468,7 +492,7 @@ describe('dd-api', () => {
   })
 
   test('should perform search with expected parameters', async () => {
-    const httpRequestMock = jest.mocked(requestModule.httpRequest)
+    const httpRequestMock = vi.mocked(requestModule.httpRequest)
     httpRequestMock.mockResolvedValue({
       data: {tests: []},
       status: 200,
@@ -492,9 +516,13 @@ describe('dd-api', () => {
 
   test('should receive settings', async () => {
     const settings = {onDemandConcurrencyCap: 10}
-    jest
-      .mocked(requestModule.httpRequest)
-      .mockResolvedValue({data: settings, status: 200, statusText: 'OK', headers: {}, config: {}})
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
+      data: settings,
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: {},
+    })
 
     const {getSyntheticsOrgSettings: getSettings} = apiConstructor(apiConfiguration)
 
@@ -517,10 +545,10 @@ describe('dd-api', () => {
       }
     })
 
-    beforeEach(() => {
+    beforeEach(async () => {
       delete process.env.HTTP_PROXY
-      const actual = jest.requireActual('@datadog/datadog-ci-base/helpers/request')
-      jest.mocked(requestModule.httpRequest).mockImplementation(actual.httpRequest)
+      const actual = await vi.importActual<typeof requestModule>('@datadog/datadog-ci-base/helpers/request')
+      vi.mocked(requestModule.httpRequest).mockImplementation(actual.httpRequest)
     })
 
     test('use proxy defined in configuration', async () => {
@@ -596,7 +624,7 @@ describe('dd-api', () => {
 
 describe('getApiHelper', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('should throw an error if API or Application key are undefined', async () => {
@@ -614,7 +642,7 @@ describe('getApiHelper', () => {
 
   test('should only send a bearer token when an access token is set', async () => {
     process.env = {}
-    jest.mocked(requestModule.httpRequest).mockResolvedValue({
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
       config: {},
       data: getApiTest('123-456-789'),
       headers: {},
@@ -625,7 +653,7 @@ describe('getApiHelper', () => {
     const apiHelper = getApiHelper({...ciConfig, accessToken: 'access-token', apiKey: '', appKey: 'ignored-app-key'})
     await apiHelper.getTest('123-456-789')
 
-    expect(jest.mocked(requestModule.httpRequest).mock.calls[0][0].headers).toStrictEqual({
+    expect(vi.mocked(requestModule.httpRequest).mock.calls[0][0].headers).toStrictEqual({
       Authorization: 'Bearer access-token',
     })
   })

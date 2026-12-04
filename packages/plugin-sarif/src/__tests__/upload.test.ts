@@ -60,7 +60,7 @@ describe('upload', () => {
   describe('getApiHelper', () => {
     test('should throw an error if API key is undefined', async () => {
       process.env = {}
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(SarifUploadCommand, {stdout: {write}})
 
       await expect(command['getApiHelper']()).rejects.toThrow('API key is missing')

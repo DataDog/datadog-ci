@@ -17,14 +17,14 @@ import {checkExistingDebugIds} from '../checkExists'
 import {Sourcemap} from '../interfaces'
 import {SourcemapsUploadCommand} from '../upload'
 
-jest.mock('../checkExists', () => ({
-  ...jest.requireActual('../checkExists'),
-  checkExistingDebugIds: jest.fn(),
+vi.mock('../checkExists', async () => ({
+  ...(await vi.importActual('../checkExists')),
+  checkExistingDebugIds: vi.fn(),
 }))
 
-jest.mock('@datadog/datadog-ci-base/helpers/request', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/request'),
-  httpRequest: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/request', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/request')),
+  httpRequest: vi.fn(),
 }))
 
 // Always posix, even on Windows.
@@ -214,7 +214,7 @@ describe('upload', () => {
 
   describe('addRepositoryDataToPayloads', () => {
     test('repository url and commit still defined without payload', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(SourcemapsUploadCommand, {stdout: {write}})
       const sourcemaps = new Array<Sourcemap>(
         new Sourcemap(
@@ -235,7 +235,7 @@ describe('upload', () => {
     })
 
     test('should include payload', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(SourcemapsUploadCommand, {stdout: {write}})
       const sourcemaps = new Array<Sourcemap>(
         new Sourcemap(
@@ -258,7 +258,7 @@ describe('upload', () => {
     })
 
     test('skips git when both --repository-url and --commit-sha are provided', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(SourcemapsUploadCommand, {stdout: {write}})
       command['repositoryURL'] = 'https://github.com/my-org/my-repo'
       command['commitSha'] = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
@@ -290,7 +290,7 @@ describe('upload', () => {
     }
 
     test('uses git data provided by a parent command instead of invoking git', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(SourcemapsUploadCommand, {stdout: {write}})
       command.context = {...command.context, repositoryData: parentRepositoryData}
       const sourcemaps = new Array<Sourcemap>(
@@ -311,7 +311,7 @@ describe('upload', () => {
     })
 
     test('git data provided by a parent command takes precedence over --repository-url and --commit-sha', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(SourcemapsUploadCommand, {stdout: {write}})
       command.context = {...command.context, repositoryData: parentRepositoryData}
       command['repositoryURL'] = 'https://github.com/my-org/my-repo'
@@ -331,7 +331,7 @@ describe('upload', () => {
     })
 
     test('reads repository-url and commit-sha from env vars', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const savedEnv = process.env
       process.env = {
         ...savedEnv,
@@ -710,10 +710,10 @@ const checkConsoleOutput = (output: string[], expected: ExpectedOutput) => {
 }
 
 describe('maybeFilterExistingDebugIds', () => {
-  const mockedCheckExistingDebugIds = jest.mocked(checkExistingDebugIds)
+  const mockedCheckExistingDebugIds = vi.mocked(checkExistingDebugIds)
 
   const stubMetricsLogger = (): MetricsLogger =>
-    ({logger: {increment: jest.fn()}, flush: jest.fn()}) as unknown as MetricsLogger
+    ({logger: {increment: vi.fn()}, flush: vi.fn()}) as unknown as MetricsLogger
 
   const makePayload = (debugId?: string): Sourcemap => {
     const payload = new Sourcemap('a.min.js', 'http://example/a.min.js', 'a.min.js.map', 'a.min.js.map')
@@ -813,8 +813,8 @@ describe('maybeFilterExistingDebugIds', () => {
 })
 
 describe('execute with check_exists', () => {
-  const mockedCheckExistingDebugIds = jest.mocked(checkExistingDebugIds)
-  const mockedHttpRequest = jest.mocked(requestModule.httpRequest)
+  const mockedCheckExistingDebugIds = vi.mocked(checkExistingDebugIds)
+  const mockedHttpRequest = vi.mocked(requestModule.httpRequest)
 
   const runCLIWithDebugIdNoDryRun = makeRunCLI(SourcemapsUploadCommand, [
     'sourcemaps',

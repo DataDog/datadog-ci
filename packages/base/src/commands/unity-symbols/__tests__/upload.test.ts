@@ -6,6 +6,7 @@ import type {
   MultipartStringValue,
   MultipartValue,
 } from '@datadog/datadog-ci-base/helpers/upload'
+import type {Mock} from 'vitest'
 
 import {DsymsUploadCommand} from '@datadog/datadog-ci-base/commands/dsyms/upload'
 import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
@@ -39,19 +40,19 @@ const requireObjcopy = () => {
   }
 }
 
-jest.mock('@datadog/datadog-ci-base/helpers/utils', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/utils'),
-  performSubCommand: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/utils', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/utils')),
+  performSubCommand: vi.fn(),
 }))
 
-jest.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'),
-  getRepositoryData: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data')),
+  getRepositoryData: vi.fn(),
 }))
 
-jest.mock('../helpers', () => ({
-  ...jest.requireActual('../helpers'),
-  uploadMultipartHelper: jest.fn(),
+vi.mock('../helpers', async () => ({
+  ...(await vi.importActual('../helpers')),
+  uploadMultipartHelper: vi.fn(),
 }))
 
 describe('unity-symbols upload', () => {
@@ -210,7 +211,7 @@ describe('unity-symbols upload', () => {
         remote: 'fake-git-remote',
         trackedFilesMatcher: new TrackedFilesMatcher(['Assets/Scripts/Main.cs']),
       }
-      ;(getRepositoryData as jest.Mock).mockResolvedValueOnce(repositoryData)
+      ;(getRepositoryData as Mock).mockResolvedValueOnce(repositoryData)
 
       const {exitCode} = await runCommand((cmd) => {
         cmd['ios'] = true
@@ -280,7 +281,7 @@ describe('unity-symbols upload', () => {
 
     test('uploads correct multipart payloads without repository', async () => {
       requireObjcopy()
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
 
       await runCommand((cmd) => {
         cmd['android'] = true
@@ -294,7 +295,7 @@ describe('unity-symbols upload', () => {
         JSON.stringify(getExpectedMetadata('aarch64')),
         JSON.stringify(getExpectedMetadata('arm')),
       ]
-      const calls = (uploadMultipartHelper as jest.Mock).mock.calls
+      const calls = (uploadMultipartHelper as Mock).mock.calls
       calls.forEach((call) => {
         const content = call[1].content as Map<string, MultipartValue>
         expect(content).toBeTruthy()
@@ -309,10 +310,10 @@ describe('unity-symbols upload', () => {
 
     test('builds the repository part once and attaches it to every upload', async () => {
       requireObjcopy()
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
       const repositoryData = makeFakeRepositoryData()
-      ;(getRepositoryData as jest.Mock).mockResolvedValueOnce(repositoryData)
-      const spy = jest.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
+      ;(getRepositoryData as Mock).mockResolvedValueOnce(repositoryData)
+      const spy = vi.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
 
       await runCommand((cmd) => {
         cmd['android'] = true
@@ -320,14 +321,14 @@ describe('unity-symbols upload', () => {
       })
 
       expectRepositoryPartBuiltOnce(
-        (uploadMultipartHelper as jest.Mock).mock.calls.map((call) => call[1]),
+        (uploadMultipartHelper as Mock).mock.calls.map((call) => call[1]),
         spy
       )
     })
 
     test('uploads correct multipart payloads with repository', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
-      ;(getRepositoryData as jest.Mock).mockResolvedValueOnce({
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
+      ;(getRepositoryData as Mock).mockResolvedValueOnce({
         hash: 'fake-git-hash',
         remote: 'fake-git-remote',
         trackedFilesMatcher: new TrackedFilesMatcher(['./Assets/Scripts/Behavior.cs']),
@@ -354,7 +355,7 @@ describe('unity-symbols upload', () => {
         version: 1,
       }
 
-      const calls = (uploadMultipartHelper as jest.Mock).mock.calls
+      const calls = (uploadMultipartHelper as Mock).mock.calls
       calls.forEach((call) => {
         const content = call[1].content as Map<string, MultipartValue>
         expect(content).toBeTruthy()
@@ -409,8 +410,8 @@ describe('unity-symbols upload', () => {
       })
 
       test(`uploads correct multipart payload with repository for ${platform}`, async () => {
-        ;(uploadMultipartHelper as jest.Mock).mockResolvedValueOnce('')
-        ;(getRepositoryData as jest.Mock).mockResolvedValueOnce({
+        ;(uploadMultipartHelper as Mock).mockResolvedValueOnce('')
+        ;(getRepositoryData as Mock).mockResolvedValueOnce({
           hash: 'fake-git-hash',
           remote: 'fake-git-remote',
           trackedFilesMatcher: new TrackedFilesMatcher([
@@ -444,7 +445,7 @@ describe('unity-symbols upload', () => {
         }
 
         expect(uploadMultipartHelper).toHaveBeenCalled()
-        const payload = (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+        const payload = (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
         expect(JSON.parse((payload.content.get('event') as MultipartStringValue).value)).toStrictEqual(expectedMetadata)
         const repoValue = payload.content.get('repository') as MultipartStringValue
         expect(JSON.parse(repoValue.value)).toStrictEqual(expectedRepository)
@@ -454,7 +455,7 @@ describe('unity-symbols upload', () => {
       })
 
       test(`uploads correct multipart payload without repository for ${platform}`, async () => {
-        ;(uploadMultipartHelper as jest.Mock).mockResolvedValueOnce('')
+        ;(uploadMultipartHelper as Mock).mockResolvedValueOnce('')
 
         const {exitCode} = await runCommand((cmd) => {
           ;(cmd as any)[platform] = true
@@ -468,7 +469,7 @@ describe('unity-symbols upload', () => {
         }
 
         expect(uploadMultipartHelper).toHaveBeenCalled()
-        const payload = (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+        const payload = (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
         expect(JSON.parse((payload.content.get('event') as MultipartStringValue).value)).toStrictEqual(expectedMetadata)
         const mappingFileItem = payload.content.get('il2cpp_mapping_file') as MultipartFileValue
         expect(mappingFileItem).toBeTruthy()
@@ -479,7 +480,7 @@ describe('unity-symbols upload', () => {
     })
 
     test('skips upload on dry run', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValueOnce('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValueOnce('')
 
       const {exitCode} = await runCommand((cmd) => {
         cmd['ios'] = true

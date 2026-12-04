@@ -1,4 +1,5 @@
 import type {MultipartFileValue, MultipartPayload, MultipartStringValue} from '@datadog/datadog-ci-base/helpers/upload'
+import type {Mock} from 'vitest'
 
 import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {
@@ -21,14 +22,14 @@ const fixtureDir = 'src/commands/ppdb-symbols/__tests__/fixtures'
 const manifestPath = `${fixtureDir}/manifest.json`
 const pdbsDir = `${fixtureDir}/pdbs`
 
-jest.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'),
-  getRepositoryData: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data')),
+  getRepositoryData: vi.fn(),
 }))
 
-jest.mock('../helpers', () => ({
-  ...jest.requireActual('../helpers'),
-  uploadMultipartHelper: jest.fn(),
+vi.mock('../helpers', async () => ({
+  ...(await vi.importActual('../helpers')),
+  uploadMultipartHelper: vi.fn(),
 }))
 
 describe('ppdb-symbols upload', () => {
@@ -42,7 +43,7 @@ describe('ppdb-symbols upload', () => {
   }
 
   beforeEach(() => {
-    ;(getRepositoryData as jest.Mock).mockReset()
+    ;(getRepositoryData as Mock).mockReset()
   })
 
   describe('parameter validation', () => {
@@ -92,7 +93,7 @@ describe('ppdb-symbols upload', () => {
 
   describe('upload', () => {
     test('uploads a multipart payload for each .pdb with a matching manifest entry', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
 
       const {exitCode, context} = await runCommand((cmd) => {
         cmd['symbolsLocations'] = [pdbsDir]
@@ -102,7 +103,7 @@ describe('ppdb-symbols upload', () => {
       expect(exitCode).toBe(0)
       expect(uploadMultipartHelper).toHaveBeenCalledTimes(2)
 
-      const calls = (uploadMultipartHelper as jest.Mock).mock.calls
+      const calls = (uploadMultipartHelper as Mock).mock.calls
       const uploadedAssemblies = calls.map((call) => {
         const content = call[1].content as Map<string, any>
         const event = JSON.parse((content.get('event') as MultipartStringValue).value)
@@ -117,10 +118,10 @@ describe('ppdb-symbols upload', () => {
     })
 
     test('builds the repository part once and attaches it to every upload', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
       const repositoryData = makeFakeRepositoryData()
-      ;(getRepositoryData as jest.Mock).mockResolvedValueOnce(repositoryData)
-      const spy = jest.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
+      ;(getRepositoryData as Mock).mockResolvedValueOnce(repositoryData)
+      const spy = vi.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
 
       const {exitCode} = await runCommand((cmd) => {
         cmd['symbolsLocations'] = [pdbsDir]
@@ -129,14 +130,14 @@ describe('ppdb-symbols upload', () => {
 
       expect(exitCode).toBe(0)
       expectRepositoryPartBuiltOnce(
-        (uploadMultipartHelper as jest.Mock).mock.calls.map((call) => call[1]),
+        (uploadMultipartHelper as Mock).mock.calls.map((call) => call[1]),
         spy
       )
     })
 
     test('creates correct metadata payload', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
-      ;(getRepositoryData as jest.Mock).mockResolvedValueOnce({
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
+      ;(getRepositoryData as Mock).mockResolvedValueOnce({
         hash: 'fake-git-hash',
         remote: 'fake-git-remote',
         trackedFilesMatcher: new TrackedFilesMatcher(['./MyApp.cs']),
@@ -148,7 +149,7 @@ describe('ppdb-symbols upload', () => {
       })
 
       expect(uploadMultipartHelper).toHaveBeenCalledTimes(1)
-      const payload = (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+      const payload = (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
       const event = JSON.parse((payload.content.get('event') as MultipartStringValue).value)
 
       expect(event).toEqual({
@@ -169,7 +170,7 @@ describe('ppdb-symbols upload', () => {
     })
 
     test('skips upload on dry run', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
 
       const {exitCode} = await runCommand((cmd) => {
         cmd['symbolsLocations'] = [pdbsDir]
@@ -182,7 +183,7 @@ describe('ppdb-symbols upload', () => {
     })
 
     test('sets overwrite when --replace-existing is passed', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
 
       await runCommand((cmd) => {
         cmd['symbolsLocations'] = [`${pdbsDir}/MyApp.pdb`]
@@ -190,7 +191,7 @@ describe('ppdb-symbols upload', () => {
         cmd['replaceExisting'] = true
       })
 
-      const payload = (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+      const payload = (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
       const event = JSON.parse((payload.content.get('event') as MultipartStringValue).value)
       expect(event.overwrite).toBe(true)
     })
@@ -207,7 +208,7 @@ describe('ppdb-symbols upload', () => {
     })
 
     test('matches a manifest entry whose casing differs from the .pdb basename', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
 
       const {exitCode} = await runCommand((cmd) => {
         cmd['symbolsLocations'] = [`${pdbsDir}/MyApp.pdb`]
@@ -216,13 +217,13 @@ describe('ppdb-symbols upload', () => {
 
       expect(exitCode).toBe(0)
       expect(uploadMultipartHelper).toHaveBeenCalledTimes(1)
-      const payload = (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+      const payload = (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
       const event = JSON.parse((payload.content.get('event') as MultipartStringValue).value)
       expect(event.debug_id).toBe('aabbccdd11223344aabbccdd1122334455667788')
     })
 
     test('uploads when the manifest debug ID is an empty string, instead of treating it as missing', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
 
       const {exitCode, context} = await runCommand((cmd) => {
         cmd['symbolsLocations'] = [`${pdbsDir}/MyApp.pdb`]
@@ -231,7 +232,7 @@ describe('ppdb-symbols upload', () => {
 
       expect(exitCode).toBe(0)
       expect(uploadMultipartHelper).toHaveBeenCalledTimes(1)
-      const payload = (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+      const payload = (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
       const event = JSON.parse((payload.content.get('event') as MultipartStringValue).value)
       expect(event.debug_id).toBe('')
 
@@ -240,7 +241,7 @@ describe('ppdb-symbols upload', () => {
     })
 
     test('skips and warns when the manifest has case-colliding entries with different debug IDs', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
 
       const {exitCode, context} = await runCommand((cmd) => {
         cmd['symbolsLocations'] = [`${pdbsDir}/MyApp.pdb`]
@@ -255,7 +256,7 @@ describe('ppdb-symbols upload', () => {
     })
 
     test('skips and warns when the manifest has an exact-case match that also collides with another entry', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
 
       const {exitCode, context} = await runCommand((cmd) => {
         cmd['symbolsLocations'] = [`${pdbsDir}/MyApp.pdb`]
@@ -270,7 +271,7 @@ describe('ppdb-symbols upload', () => {
     })
 
     test('matches a manifest entry when the .pdb file has an uppercase extension', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
 
       const {exitCode} = await runCommand((cmd) => {
         cmd['symbolsLocations'] = [`${fixtureDir}/UppercaseExt.PDB`]
@@ -279,14 +280,14 @@ describe('ppdb-symbols upload', () => {
 
       expect(exitCode).toBe(0)
       expect(uploadMultipartHelper).toHaveBeenCalledTimes(1)
-      const payload = (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+      const payload = (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
       const event = JSON.parse((payload.content.get('event') as MultipartStringValue).value)
       expect(event.assembly_name).toBe('UppercaseExt')
       expect(event.debug_id).toBe('aabbccdd11223344aabbccdd1122334455667788')
     })
 
     test('does not attach git metadata when --disable-git is passed', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
 
       await runCommand((cmd) => {
         cmd['symbolsLocations'] = [`${pdbsDir}/MyApp.pdb`]
@@ -295,7 +296,7 @@ describe('ppdb-symbols upload', () => {
       })
 
       expect(getRepositoryData).not.toHaveBeenCalled()
-      const payload = (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+      const payload = (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
       expect(payload.content.has('repository')).toBe(false)
       const event = JSON.parse((payload.content.get('event') as MultipartStringValue).value)
       expect(event.git_commit_sha).toBeUndefined()
