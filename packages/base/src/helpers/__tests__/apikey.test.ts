@@ -6,7 +6,7 @@ import * as request from '../request'
 describe('newApiKeyValidator', () => {
   describe('validateApiKey', () => {
     test('uses the environment proxy dispatcher', async () => {
-      const httpRequestSpy = jest.spyOn(request, 'httpRequest').mockResolvedValue({
+      const httpRequestSpy = vi.spyOn(request, 'httpRequest').mockResolvedValue({
         config: {},
         data: {valid: true},
         headers: {},
@@ -32,7 +32,7 @@ describe('newApiKeyValidator', () => {
     })
 
     test('returns false for a 403 response', async () => {
-      jest.spyOn(request, 'httpRequest').mockRejectedValue(
+      vi.spyOn(request, 'httpRequest').mockRejectedValue(
         Object.assign(
           new request.RequestError('Forbidden', {}, {data: undefined, status: 403, statusText: 'Forbidden'}),
           {
@@ -44,17 +44,17 @@ describe('newApiKeyValidator', () => {
       const validator = newApiKeyValidator({apiKey: 'api-key', datadogSite: 'datadoghq.com'})
       await expect(validator.validateApiKey()).resolves.toBe(false)
 
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     test('rethrows non-403 errors (e.g. network/proxy failure)', async () => {
       const networkError = new request.RequestError('read ECONNRESET', {})
-      jest.spyOn(request, 'httpRequest').mockRejectedValue(networkError)
+      vi.spyOn(request, 'httpRequest').mockRejectedValue(networkError)
 
       const validator = newApiKeyValidator({apiKey: 'api-key', datadogSite: 'datadoghq.com'})
       await expect(validator.validateApiKey()).rejects.toThrow('read ECONNRESET')
 
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     test('returns false for an empty API key', async () => {

@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`getTestsToTrigger too many tests to trigger trim and warn if from search 1`] = `
+exports[`getTestsToTrigger > too many tests to trigger > trim and warn if from search 1`] = `
 [MockFunction] {
   "calls": [
     [

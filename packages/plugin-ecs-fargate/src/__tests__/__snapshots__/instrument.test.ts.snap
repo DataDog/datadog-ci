@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`ecs-fargate instrument prints the diff and registers nothing on a dry run 1`] = `
+exports[`ecs-fargate instrument > prints the diff and registers nothing on a dry run 1`] = `
 "[Dry Run] Instrumenting my-app:
 @@ -1,12 +1,35 @@
   {

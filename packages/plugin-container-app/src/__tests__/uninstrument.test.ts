@@ -1,25 +1,31 @@
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
-
-const getToken = jest.fn()
-
-jest.mock('@azure/identity', () => ({
-  DefaultAzureCredential: jest.fn().mockImplementation(() => ({
-    getToken,
-  })),
+const {getToken, updateTags, containerAppsOperations} = vi.hoisted(() => ({
+  getToken: vi.fn(),
+  updateTags: vi.fn().mockResolvedValue({}),
+  containerAppsOperations: {
+    get: vi.fn(),
+    beginUpdateAndWait: vi.fn(),
+    listSecrets: vi.fn(),
+  },
 }))
 
-const containerAppsOperations = {
-  get: jest.fn(),
-  beginUpdateAndWait: jest.fn(),
-  listSecrets: jest.fn(),
-}
+vi.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
 
-const updateTags = jest.fn().mockResolvedValue({})
+vi.mock('@azure/identity', () => ({
+  // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+  DefaultAzureCredential: vi.fn().mockImplementation(function () {
+    return {
+      getToken,
+    }
+  }),
+}))
 
-jest.mock('@azure/arm-resources', () => ({
-  ResourceManagementClient: jest.fn().mockImplementation(() => ({
-    tagsOperations: {beginCreateOrUpdateAtScopeAndWait: updateTags},
-  })),
+vi.mock('@azure/arm-resources', () => ({
+  // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+  ResourceManagementClient: vi.fn().mockImplementation(function () {
+    return {
+      tagsOperations: {beginCreateOrUpdateAtScopeAndWait: updateTags},
+    }
+  }),
 }))
 
 import type {ContainerApp, Container} from '@azure/arm-appcontainers'
@@ -38,11 +44,14 @@ import {PluginCommand as UninstrumentCommand} from '../commands/uninstrument'
 
 import {CONTAINER_APP_ID, DEFAULT_ARGS, DEFAULT_CONFIG, DEFAULT_CONTAINER_APP, NULL_SUBSCRIPTION_ID} from './common'
 
-jest.mock('@azure/arm-appcontainers', () => ({
-  ContainerAppsAPIClient: jest.fn().mockImplementation(() => ({
-    subscriptionId: NULL_SUBSCRIPTION_ID,
-    containerApps: containerAppsOperations,
-  })),
+vi.mock('@azure/arm-appcontainers', () => ({
+  // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+  ContainerAppsAPIClient: vi.fn().mockImplementation(function () {
+    return {
+      subscriptionId: NULL_SUBSCRIPTION_ID,
+      containerApps: containerAppsOperations,
+    }
+  }),
 }))
 
 const INSTRUMENTED_CONTAINER_APP: ContainerApp = {
@@ -89,7 +98,7 @@ describe('container-app uninstrument', () => {
 
   describe('execute', () => {
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       getToken.mockClear().mockResolvedValue({token: 'token'})
       containerAppsOperations.get.mockReset().mockResolvedValue(INSTRUMENTED_CONTAINER_APP)
       containerAppsOperations.listSecrets.mockReset().mockResolvedValue({
@@ -352,7 +361,7 @@ Please ensure that you have the Azure CLI installed (https://aka.ms/azure-cli) a
 
   describe('snapshot tests', () => {
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       getToken.mockClear().mockResolvedValue({token: 'token'})
       containerAppsOperations.get.mockReset().mockResolvedValue(INSTRUMENTED_CONTAINER_APP)
       containerAppsOperations.listSecrets.mockReset().mockResolvedValue({
@@ -383,10 +392,10 @@ Please ensure that you have the Azure CLI installed (https://aka.ms/azure-cli) a
     beforeEach(() => {
       command = new UninstrumentCommand()
       // no-dd-sa:typescript-best-practices/no-unsafe-assignment
-      command.context = {stdout: {write: jest.fn()}} as any
+      command.context = {stdout: {write: vi.fn()}} as any
       command.dryRun = false
 
-      jest.resetModules()
+      vi.resetModules()
       getToken.mockClear().mockResolvedValue({token: 'token'})
       containerAppsOperations.get.mockReset().mockResolvedValue(DEFAULT_CONTAINER_APP)
       containerAppsOperations.beginUpdateAndWait.mockReset().mockResolvedValue({})
@@ -583,7 +592,7 @@ Please ensure that you have the Azure CLI installed (https://aka.ms/azure-cli) a
     beforeEach(() => {
       command = new UninstrumentCommand()
       // no-dd-sa:typescript-best-practices/no-unsafe-assignment
-      command.context = {stdout: {write: jest.fn()}} as any
+      command.context = {stdout: {write: vi.fn()}} as any
       command.dryRun = false
       // Initialize tagClient
       // no-dd-sa:typescript-best-practices/no-unsafe-assignment

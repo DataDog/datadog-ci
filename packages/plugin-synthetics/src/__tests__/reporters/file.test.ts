@@ -22,11 +22,11 @@ class TestFileReporter extends FileReporter {
 }
 
 describe('FileReporter', () => {
-  const writeMock: Writable['write'] = jest.fn()
+  const writeMock: Writable['write'] = vi.fn()
 
   beforeEach(() => {
-    jest.restoreAllMocks()
-    jest.clearAllMocks()
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
   })
 
   test("should append the file extension when it isn't there", () => {
@@ -48,7 +48,7 @@ describe('FileReporter', () => {
 
   test('should gracefully handle write failures', () => {
     const reporter = new TestFileReporter(writeMock, 'report')
-    jest.spyOn(fs, 'writeFileSync').mockImplementation(() => {
+    vi.spyOn(fs, 'writeFileSync').mockImplementation(() => {
       throw new Error('Fail')
     })
 

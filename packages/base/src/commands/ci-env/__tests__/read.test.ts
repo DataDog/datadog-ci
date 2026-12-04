@@ -26,7 +26,7 @@ describe('ci-env read', () => {
   }
 
   afterEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('GitHub Actions', () => {

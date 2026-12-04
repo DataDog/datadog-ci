@@ -122,7 +122,7 @@ describe('execute', () => {
   })
 
   test('sends a bearer token and no application key when an access token is set', async () => {
-    const httpRequestSpy = jest
+    const httpRequestSpy = vi
       .spyOn(requestModule, 'httpRequest')
       .mockResolvedValue({config: {}, data: {}, headers: {}, status: 202, statusText: 'Accepted'})
 

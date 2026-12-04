@@ -32,7 +32,7 @@ const runCli = (args: string[], extraEnv: Record<string, string> = {}) => {
 
 describe('version banner (cli entry point)', () => {
   // tsx cold-starts on each spawn, so give these more room than the 5s default.
-  jest.setTimeout(120_000)
+  vi.setConfig({testTimeout: 120_000})
 
   test('writes the auto banner to stderr, never stdout', () => {
     // `trace --dry-run` parses into a real command (BaseCommand path) and bails offline

@@ -2,6 +2,7 @@ import fs from 'fs'
 import os from 'os'
 
 import type {MultipartFileValue, MultipartPayload, MultipartStringValue} from '@datadog/datadog-ci-base/helpers/upload'
+import type {Mock} from 'vitest'
 
 import {createCommand, makeRunCLI} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {
@@ -30,18 +31,18 @@ const libsDir = `${fixtureDir}/libs`
 const buildIdFixtureDir = `${fixtureDir}/build-id`
 const buildId = '01234567-89ab-cdef-0123-456789abcdef'
 
-jest.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'),
-  getRepositoryData: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data')),
+  getRepositoryData: vi.fn(),
 }))
 
-jest.mock('../helpers', () => ({
-  ...jest.requireActual('../helpers'),
-  uploadMultipartHelper: jest.fn(),
+vi.mock('../helpers', async () => ({
+  ...(await vi.importActual('../helpers')),
+  uploadMultipartHelper: vi.fn(),
 }))
 
 const uploadedPayloads = (): MultipartPayload[] =>
-  (uploadMultipartHelper as jest.Mock).mock.calls.map((call) => call[1] as MultipartPayload)
+  (uploadMultipartHelper as Mock).mock.calls.map((call) => call[1] as MultipartPayload)
 
 const uploadedEvent = (payload: MultipartPayload) =>
   JSON.parse((payload.content.get('event') as MultipartStringValue).value)
@@ -63,9 +64,9 @@ describe('ndk-symbols upload', () => {
   }
 
   beforeEach(() => {
-    ;(getRepositoryData as jest.Mock).mockReset()
-    ;(uploadMultipartHelper as jest.Mock).mockReset()
-    ;(uploadMultipartHelper as jest.Mock).mockResolvedValue(UploadStatus.Success)
+    ;(getRepositoryData as Mock).mockReset()
+    ;(uploadMultipartHelper as Mock).mockReset()
+    ;(uploadMultipartHelper as Mock).mockResolvedValue(UploadStatus.Success)
   })
 
   describe('parameter validation', () => {
@@ -281,13 +282,13 @@ describe('ndk-symbols upload', () => {
       })
 
       expect(uploadMultipartHelper).toHaveBeenCalledTimes(1)
-      const [, payload, options] = (uploadMultipartHelper as jest.Mock).mock.calls[0]
+      const [, payload, options] = (uploadMultipartHelper as Mock).mock.calls[0]
       expect(uploadedFile(payload).path).toBe(`${libsDir}/x86/libnative.so`)
       expect(options).toMatchObject({retries: 5, useGzip: true})
     })
 
     test('creates the event metadata', async () => {
-      ;(getRepositoryData as jest.Mock).mockResolvedValueOnce({
+      ;(getRepositoryData as Mock).mockResolvedValueOnce({
         hash: 'fake-git-hash',
         remote: 'fake-git-remote',
         trackedFilesMatcher: new TrackedFilesMatcher(['./native.c']),
@@ -324,8 +325,8 @@ describe('ndk-symbols upload', () => {
 
     test('builds the repository part once and attaches it to every upload', async () => {
       const repositoryData = makeFakeRepositoryData()
-      ;(getRepositoryData as jest.Mock).mockResolvedValueOnce(repositoryData)
-      const spy = jest.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
+      ;(getRepositoryData as Mock).mockResolvedValueOnce(repositoryData)
+      const spy = vi.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
 
       const {exitCode} = await runCommand((cmd) => {
         cmd['symbolsLocations'] = [libsDir]
@@ -427,7 +428,7 @@ describe('ndk-symbols upload', () => {
     })
 
     test('reports failed uploads', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue(UploadStatus.Failure)
+      ;(uploadMultipartHelper as Mock).mockResolvedValue(UploadStatus.Failure)
 
       const {exitCode, output} = await runCommand((cmd) => {
         cmd['symbolsLocations'] = [libsDir]

@@ -5,6 +5,7 @@ import type {Device, Result, ServerTest} from '../../interfaces'
 import type {Args, XMLTestCase} from '../../reporters/junit'
 import type {CommandContext} from '@datadog/datadog-ci-base'
 import type {Writable} from 'stream'
+import type {Mock} from 'vitest'
 
 import {MOCK_BASE_URL} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 
@@ -35,7 +36,7 @@ const globalBrowserResultMock = getBrowserResult('1', globalBrowserTestMock)
 const globalSummaryMock = getSummary()
 
 describe('Junit reporter', () => {
-  const writeMock: Writable['write'] = jest.fn()
+  const writeMock: Writable['write'] = vi.fn()
   const commandMock: Args = {
     context: {stdout: {write: writeMock}} as unknown as CommandContext,
     jUnitReport: 'junit',
@@ -61,8 +62,8 @@ describe('Junit reporter', () => {
   describe('runEnd', () => {
     beforeEach(() => {
       reporter = new JUnitReporter(commandMock)
-      jest.spyOn(fs, 'writeFileSync')
-      jest.spyOn(reporter['builder'], 'buildObject')
+      vi.spyOn(fs, 'writeFileSync')
+      vi.spyOn(reporter['builder'], 'buildObject')
     })
 
     it('should build the xml', async () => {
@@ -102,7 +103,7 @@ describe('Junit reporter', () => {
       expect(writeMock).not.toHaveBeenCalledWith(expect.stringContaining("Couldn't write the JUnit report"))
       expect(fs.writeFileSync).toHaveBeenCalledWith('junit.xml', expect.any(String), 'utf8')
 
-      const xml = (fs.writeFileSync as jest.Mock).mock.calls[0][1] as string
+      const xml = (fs.writeFileSync as Mock).mock.calls[0][1] as string
       expect(xml).toContain('https://example.com/?q= binary')
       expect(xml).not.toMatch(/[\u0000-\u0008]/)
 
@@ -111,7 +112,7 @@ describe('Junit reporter', () => {
     })
 
     it('should gracefully fail', async () => {
-      jest.spyOn(reporter['builder'], 'buildObject').mockImplementation(() => {
+      vi.spyOn(reporter['builder'], 'buildObject').mockImplementation(() => {
         throw new Error('Fail')
       })
 
@@ -143,7 +144,7 @@ describe('Junit reporter', () => {
     })
 
     it('testsuites contains summary properties', async () => {
-      jest.spyOn(fs, 'writeFileSync').mockImplementation(() => {})
+      vi.spyOn(fs, 'writeFileSync').mockImplementation(() => {})
 
       reporter.runEnd(
         {
@@ -442,7 +443,7 @@ describe('Junit reporter', () => {
 })
 
 describe('GitLab test report compatibility', () => {
-  const writeMock: Writable['write'] = jest.fn()
+  const writeMock: Writable['write'] = vi.fn()
   const commandMock: Args = {
     context: {stdout: {write: writeMock}} as unknown as CommandContext,
     jUnitReport: 'junit',

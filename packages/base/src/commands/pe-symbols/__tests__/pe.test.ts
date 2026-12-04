@@ -6,8 +6,10 @@ const fixtureDir = './src/commands/pe-symbols/__tests__/fixtures'
 
 describe('pe', () => {
   describe('readInvalidFiles', () => {
-    test('throw an error if file does not exist', async () => {
-      await expect(getPEFileMetadata(`${fixtureDir}/non_existing_file`)).rejects.toThrow()
+    test('report an error if file does not exist', async () => {
+      const result = await getPEFileMetadata(`${fixtureDir}/non_existing_file`)
+      expect(result.isPE).toBe(false)
+      expect(result.error).toBeInstanceOf(Error)
     })
 
     test('return false if a small file is not a PE file', async () => {

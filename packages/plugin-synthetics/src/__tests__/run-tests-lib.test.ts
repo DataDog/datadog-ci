@@ -1,7 +1,8 @@
+/* oxlint-disable prefer-arrow/prefer-arrow-functions -- mocked constructors must be callable with `new` */
 import fs from 'fs'
 import os from 'os'
 
-import type {Suite, Summary} from '../interfaces'
+import type {Suite} from '../interfaces'
 
 import {getRequestError} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import * as ciUtils from '@datadog/datadog-ci-base/helpers/utils'
@@ -33,20 +34,20 @@ import {
 
 describe('run-test', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
-    jest.spyOn(ciUtils, 'getConfig').mockImplementation(async () => ({}))
+    vi.restoreAllMocks()
+    vi.spyOn(ciUtils, 'getConfig').mockImplementation(async () => ({}))
     process.env = {}
   })
 
   describe('executeTests', () => {
     test('should apply config override for tests triggered by public id', async () => {
-      const getTestsToTriggersMock = jest.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
+      const getTestsToTriggersMock = vi.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
         Promise.resolve({
           testPlan: [],
           initialSummary: utils.createInitialSummary(),
         })
       )
-      jest.spyOn(batchUtils, 'runTests').mockImplementation()
+      vi.spyOn(batchUtils, 'runTests').mockResolvedValue(undefined as any)
 
       const startUrl = '{{PROTOCOL}}//myhost{{PATHNAME}}{{PARAMS}}'
       const locations = ['location1', 'location2']
@@ -54,7 +55,7 @@ describe('run-test', () => {
 
       const apiHelper = {}
 
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => ({}) as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => ({}) as any)
 
       await expect(
         runTests.executeTests(mockReporter, {
@@ -77,7 +78,7 @@ describe('run-test', () => {
     })
 
     test('Use appropriate list of locations for tests triggered by public id', async () => {
-      const getTestsToTriggersMock = jest.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
+      const getTestsToTriggersMock = vi.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
         Promise.resolve({
           testPlan: [],
           initialSummary: utils.createInitialSummary(),
@@ -86,7 +87,7 @@ describe('run-test', () => {
 
       const apiHelper = {}
 
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => ({}) as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => ({}) as any)
       await expect(
         runTests.executeTests(mockReporter, {
           ...ciConfig,
@@ -108,7 +109,7 @@ describe('run-test', () => {
     })
 
     test('should not wait for `skipped` only tests batch results', async () => {
-      const getTestsToTriggersMock = jest.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
+      const getTestsToTriggersMock = vi.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
         Promise.resolve({
           testPlan: [],
           initialSummary: utils.createInitialSummary(),
@@ -118,7 +119,7 @@ describe('run-test', () => {
       const apiHelper = {}
       const configOverride = {executionRule: ExecutionRule.SKIPPED}
 
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => ({}) as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => ({}) as any)
       await expect(
         runTests.executeTests(mockReporter, {
           ...ciConfig,
@@ -140,7 +141,7 @@ describe('run-test', () => {
     })
 
     test('should not open tunnel if no test to run', async () => {
-      const getTestsToTriggersMock = jest.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
+      const getTestsToTriggersMock = vi.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
         Promise.resolve({
           testPlan: [],
           initialSummary: utils.createInitialSummary(),
@@ -148,10 +149,10 @@ describe('run-test', () => {
       )
 
       const apiHelper = {
-        getTunnelPresignedURL: jest.fn(),
+        getTunnelPresignedURL: vi.fn(),
       }
       const configOverride = {executionRule: ExecutionRule.SKIPPED}
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
 
       await expect(
         runTests.executeTests(mockReporter, {
@@ -176,13 +177,13 @@ describe('run-test', () => {
     })
 
     test('open and close tunnel for successful runs', async () => {
-      jest.spyOn(internalUtils, 'wait').mockImplementation(() => new Promise((res) => setTimeout(res, 10)))
-      const startTunnelSpy = jest
+      vi.spyOn(internalUtils, 'wait').mockImplementation(() => new Promise((res) => setTimeout(res, 10)))
+      const startTunnelSpy = vi
         .spyOn(Tunnel.prototype, 'start')
         .mockImplementation(async () => ({host: 'host', id: 'id', privateKey: 'key'}))
-      const stopTunnelSpy = jest.spyOn(Tunnel.prototype, 'stop')
+      const stopTunnelSpy = vi.spyOn(Tunnel.prototype, 'stop')
 
-      jest.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
+      vi.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
         Promise.resolve({
           testPlan: [
             {
@@ -195,7 +196,7 @@ describe('run-test', () => {
         })
       )
 
-      jest.spyOn(batchUtils, 'runTests').mockResolvedValue(mockTriggerInfo)
+      vi.spyOn(batchUtils, 'runTests').mockResolvedValue(mockTriggerInfo)
 
       const apiHelper = {
         getBatch: () => ({results: []}),
@@ -204,7 +205,7 @@ describe('run-test', () => {
         triggerTests: () => mockServerTriggerResponse,
       }
 
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
       await runTests.executeTests(mockReporter, {
         ...ciConfig,
         failOnCriticalErrors: true,
@@ -218,11 +219,11 @@ describe('run-test', () => {
 
     test(`403 in getTestsList throws AUTHORIZATION_ERROR`, async () => {
       const apiHelper = {
-        searchTests: jest.fn(() => {
+        searchTests: vi.fn(() => {
           throw getRequestError(403, {message: 'Some message'})
         }),
       }
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
       await expect(
         runTests.executeTests(mockReporter, {
           ...ciConfig,
@@ -233,11 +234,11 @@ describe('run-test', () => {
 
     test(`502 in getTestsList throws UNAVAILABLE_TEST_CONFIG`, async () => {
       const apiHelper = {
-        searchTests: jest.fn(() => {
+        searchTests: vi.fn(() => {
           throw getRequestError(502, {message: 'Some message'})
         }),
       }
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
       await expect(
         runTests.executeTests(mockReporter, {
           ...ciConfig,
@@ -248,11 +249,11 @@ describe('run-test', () => {
 
     test(`403 in getTestsToTrigger is not a critical error`, async () => {
       const apiHelper = {
-        getTest: jest.fn(() => {
+        getTest: vi.fn(() => {
           throw getRequestError(403, {errors: ['Some message']})
         }),
       }
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
       await expect(
         runTests.executeTests(mockReporter, {
           ...ciConfig,
@@ -263,11 +264,11 @@ describe('run-test', () => {
 
     test(`502 in getTestsToTrigger throws UNAVAILABLE_TEST_CONFIG`, async () => {
       const apiHelper = {
-        getTest: jest.fn(() => {
+        getTest: vi.fn(() => {
           throw getRequestError(502, {errors: ['Some message']})
         }),
       }
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
       await expect(
         runTests.executeTests(mockReporter, {
           ...ciConfig,
@@ -275,14 +276,14 @@ describe('run-test', () => {
         })
       ).rejects.toThrow(
         new CriticalError(
-          'TRIGGER_TESTS_FAILED',
+          'UNAVAILABLE_TEST_CONFIG',
           'Failed to get test: query on https://app.datadoghq.com/example returned: "Some message"\n'
         )
       )
     })
 
     test('getTunnelPresignedURL throws', async () => {
-      jest.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
+      vi.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
         Promise.resolve({
           testPlan: [
             {
@@ -296,12 +297,12 @@ describe('run-test', () => {
       )
 
       const apiHelper = {
-        getTunnelPresignedURL: jest.fn(() => {
+        getTunnelPresignedURL: vi.fn(() => {
           throw getRequestError(502, {message: 'Server Error'})
         }),
       }
 
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
       await expect(
         runTests.executeTests(mockReporter, {
           ...ciConfig,
@@ -313,30 +314,25 @@ describe('run-test', () => {
 
     test('getMobileApplicationPresignedURLs throws', async () => {
       const mobileTest = getMobileTest()
-      jest.spyOn(testUtils, 'getTestAndOverrideConfig').mockImplementation(async () =>
-        Promise.resolve({
-          overriddenConfig: {executionRule: ExecutionRule.NON_BLOCKING, public_id: mobileTest.public_id},
-          test: mobileTest,
-          executionRule: ExecutionRule.NON_BLOCKING,
-        })
-      )
-
       // use /dev/null to create a valid empty fs.ReadStream
       const testStream = fs.createReadStream(os.devNull)
-      jest.spyOn(fs, 'createReadStream').mockReturnValue(testStream)
+      vi.spyOn(fs, 'createReadStream').mockReturnValue(testStream)
 
-      const {AppUploadReporter} = jest.requireActual<typeof appUploadReporterModule>('../reporters/mobile/app-upload')
-      jest
-        .spyOn(appUploadReporterModule, 'AppUploadReporter')
-        .mockImplementation(() => new AppUploadReporter({stdout: {write: jest.fn()}} as any))
+      const {AppUploadReporter} = await vi.importActual<typeof appUploadReporterModule>(
+        '../reporters/mobile/app-upload'
+      )
+      vi.spyOn(appUploadReporterModule, 'AppUploadReporter').mockImplementation(function () {
+        return new AppUploadReporter({stdout: {write: vi.fn()}} as any)
+      })
 
       const apiHelper = {
-        getMobileApplicationPresignedURLs: jest.fn(() => {
+        getTest: vi.fn(async () => mobileTest),
+        getMobileApplicationPresignedURLs: vi.fn(() => {
           throw getRequestError(502, {message: 'Server Error'})
         }),
       }
 
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
       await expect(
         runTests.executeTests(mockReporter, {
           ...ciConfig,
@@ -348,33 +344,28 @@ describe('run-test', () => {
 
     test('uploadMobileApplicationPart throws', async () => {
       const mobileTest = getMobileTest()
-      jest.spyOn(testUtils, 'getTestAndOverrideConfig').mockImplementation(async () =>
-        Promise.resolve({
-          overriddenConfig: {executionRule: ExecutionRule.NON_BLOCKING, public_id: mobileTest.public_id},
-          test: mobileTest,
-          executionRule: ExecutionRule.NON_BLOCKING,
-        })
-      )
-
       // use /dev/null to create a valid empty fs.ReadStream
       const testStream = fs.createReadStream(os.devNull)
-      jest.spyOn(fs, 'createReadStream').mockReturnValue(testStream)
+      vi.spyOn(fs, 'createReadStream').mockReturnValue(testStream)
 
-      const {AppUploadReporter} = jest.requireActual<typeof appUploadReporterModule>('../reporters/mobile/app-upload')
-      jest
-        .spyOn(appUploadReporterModule, 'AppUploadReporter')
-        .mockImplementation(() => new AppUploadReporter({stdout: {write: jest.fn()}} as any))
+      const {AppUploadReporter} = await vi.importActual<typeof appUploadReporterModule>(
+        '../reporters/mobile/app-upload'
+      )
+      vi.spyOn(appUploadReporterModule, 'AppUploadReporter').mockImplementation(function () {
+        return new AppUploadReporter({stdout: {write: vi.fn()}} as any)
+      })
 
-      jest.spyOn(fs.promises, 'readFile').mockImplementation(async () => Buffer.from('aa'))
+      vi.spyOn(fs.promises, 'readFile').mockImplementation(async () => Buffer.from('aa'))
 
       const apiHelper = {
-        getMobileApplicationPresignedURLs: jest.fn(() => MOBILE_PRESIGNED_URLS_PAYLOAD),
-        uploadMobileApplicationPart: jest.fn(() => {
+        getTest: vi.fn(async () => mobileTest),
+        getMobileApplicationPresignedURLs: vi.fn(() => MOBILE_PRESIGNED_URLS_PAYLOAD),
+        uploadMobileApplicationPart: vi.fn(() => {
           throw getRequestError(502, {message: 'Server Error'})
         }),
       }
 
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
       await expect(
         runTests.executeTests(mockReporter, {
           ...ciConfig,
@@ -385,12 +376,10 @@ describe('run-test', () => {
     })
 
     test('runTests throws', async () => {
-      jest
-        .spyOn(Tunnel.prototype, 'start')
-        .mockImplementation(async () => ({host: 'host', id: 'id', privateKey: 'key'}))
-      const stopTunnelSpy = jest.spyOn(Tunnel.prototype, 'stop')
+      vi.spyOn(Tunnel.prototype, 'start').mockImplementation(async () => ({host: 'host', id: 'id', privateKey: 'key'}))
+      const stopTunnelSpy = vi.spyOn(Tunnel.prototype, 'stop')
 
-      jest.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
+      vi.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
         Promise.resolve({
           testPlan: [
             {
@@ -405,12 +394,12 @@ describe('run-test', () => {
 
       const apiHelper = {
         getTunnelPresignedURL: () => ({url: 'url'}),
-        triggerTests: jest.fn(() => {
+        triggerTests: vi.fn(() => {
           throw getRequestError(502, {errors: ['Bad Gateway']})
         }),
       }
 
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
       await expect(
         runTests.executeTests(mockReporter, {
           ...ciConfig,
@@ -434,11 +423,9 @@ describe('run-test', () => {
         name: 'us1',
         region: 'us1',
       }
-      jest
-        .spyOn(Tunnel.prototype, 'start')
-        .mockImplementation(async () => ({host: 'host', id: 'id', privateKey: 'key'}))
-      const stopTunnelSpy = jest.spyOn(Tunnel.prototype, 'stop')
-      jest.spyOn(testUtils, 'getTestsToTrigger').mockResolvedValue({
+      vi.spyOn(Tunnel.prototype, 'start').mockImplementation(async () => ({host: 'host', id: 'id', privateKey: 'key'}))
+      const stopTunnelSpy = vi.spyOn(Tunnel.prototype, 'stop')
+      vi.spyOn(testUtils, 'getTestsToTrigger').mockResolvedValue({
         testPlan: [
           {
             test: {options: {ci: {executionRule: ExecutionRule.BLOCKING}}, public_id: 'publicId'} as any,
@@ -448,17 +435,17 @@ describe('run-test', () => {
         ],
         initialSummary: utils.createInitialSummary(),
       })
-      jest.spyOn(batchUtils, 'runTests').mockResolvedValue({...mockTriggerInfo, locations: [location]})
+      vi.spyOn(batchUtils, 'runTests').mockResolvedValue({...mockTriggerInfo, locations: [location]})
 
       const apiHelper = {
         getBatch: () => ({results: []}),
         getTunnelPresignedURL: () => ({url: 'url'}),
-        pollResults: jest.fn(() => {
+        pollResults: vi.fn(() => {
           throw getRequestError(502, {errors: ['Bad Gateway']})
         }),
       }
 
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
       await expect(
         runTests.executeTests(mockReporter, {
           ...ciConfig,
@@ -476,7 +463,7 @@ describe('run-test', () => {
     })
 
     test('log when selective rerun is rate-limited', async () => {
-      jest.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
+      vi.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
         Promise.resolve({
           testPlan: [
             {
@@ -488,7 +475,7 @@ describe('run-test', () => {
           initialSummary: utils.createInitialSummary(),
         })
       )
-      jest.spyOn(batchUtils, 'runTests').mockImplementation(async () => ({
+      vi.spyOn(batchUtils, 'runTests').mockImplementation(async () => ({
         batchId: 'bid',
         locations: [],
         selectiveRerunRateLimited: true,
@@ -501,7 +488,7 @@ describe('run-test', () => {
         pollResults: () => [getApiResult('1', getApiTest())],
         triggerTests: () => mockServerTriggerResponse,
       }
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
 
       await runTests.executeTests(mockReporter, {
         ...ciConfig,
@@ -515,7 +502,7 @@ describe('run-test', () => {
     })
 
     test('selective rerun defaults to undefined', async () => {
-      jest.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
+      vi.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
         Promise.resolve({
           testPlan: [
             {
@@ -528,14 +515,14 @@ describe('run-test', () => {
         })
       )
 
-      const triggerTestsSpy = jest.fn(() => mockServerTriggerResponse)
+      const triggerTestsSpy = vi.fn(() => mockServerTriggerResponse)
       const apiHelper = {
         getBatch: () => ({results: []}),
         getTunnelPresignedURL: () => ({url: 'url'}),
         pollResults: () => [getApiResult('1', getApiTest())],
         triggerTests: triggerTestsSpy,
       }
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
 
       await runTests.executeTests(mockReporter, {
         ...ciConfig,
@@ -554,9 +541,17 @@ describe('run-test', () => {
   })
 
   describe('executeWithDetails', () => {
+    const testPlan = [
+      {
+        test: getApiTest('aaa-aaa-aaa'),
+        testOverrides: {public_id: 'aaa-aaa-aaa'},
+        executionRule: ExecutionRule.BLOCKING,
+      },
+    ]
+
     beforeEach(() => {
-      jest.restoreAllMocks()
-      jest.spyOn(api, 'getApiHelper').mockImplementation(
+      vi.restoreAllMocks()
+      vi.spyOn(api, 'getApiHelper').mockImplementation(
         () =>
           ({
             getSyntheticsOrgSettings: () => ({
@@ -564,42 +559,38 @@ describe('run-test', () => {
             }),
           }) as any
       )
-      jest.spyOn(runTests, 'executeTests').mockReturnValue(Promise.resolve({results: [], summary: {} as Summary}))
-      jest.spyOn(utils, 'renderResults').mockImplementation(jest.fn())
+      vi.spyOn(batchUtils, 'runTests').mockResolvedValue(mockTriggerInfo)
+      vi.spyOn(batchUtils, 'waitForResults').mockResolvedValue([])
+      vi.spyOn(utils, 'renderResults').mockImplementation(vi.fn())
     })
 
     test('should call executeTests and renderResults', async () => {
-      await runTests.executeWithDetails({}, {})
-      expect(runTests.executeTests).toHaveBeenCalled()
+      await runTests.executeWithDetails({}, {testPlan})
+      expect(batchUtils.runTests).toHaveBeenCalled()
       expect(utils.renderResults).toHaveBeenCalled()
     })
 
     test('should extend config', async () => {
       const runConfig = {apiKey: 'apiKey', appKey: 'appKey'}
-      await runTests.executeWithDetails(runConfig, {})
-      expect(runTests.executeTests).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining(runConfig),
-        undefined,
-        undefined,
-        undefined
-      )
+      await runTests.executeWithDetails(runConfig, {testPlan})
+      expect(api.getApiHelper).toHaveBeenCalledWith(expect.objectContaining(runConfig))
     })
 
     test('should bypass files if suite is passed', async () => {
-      const suites = [{content: {tests: []}}]
+      const suites = [{content: {tests: [{id: 'aaa-aaa-aaa'}]}}]
+      const getSuitesSpy = vi.spyOn(utils, 'getSuites')
+      const getTestsToTriggerSpy = vi
+        .spyOn(testUtils, 'getTestsToTrigger')
+        .mockResolvedValue({testPlan, initialSummary: utils.createInitialSummary()})
+
       await runTests.executeWithDetails({}, {suites})
-      expect(runTests.executeTests).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({files: []}),
-        suites,
-        undefined,
-        undefined
-      )
+
+      expect(getSuitesSpy).not.toHaveBeenCalled()
+      expect(getTestsToTriggerSpy.mock.calls[0][1]).toEqual([expect.objectContaining({id: 'aaa-aaa-aaa'})])
     })
 
     test('should return values returned by executeTests, and an exitCode', async () => {
-      const returnValue = await runTests.executeWithDetails({}, {})
+      const returnValue = await runTests.executeWithDetails({}, {testPlan})
       expect(returnValue.results).toBeDefined()
       expect(returnValue.summary).toBeDefined()
       expect(returnValue.exitCode).toBeDefined()
@@ -607,17 +598,17 @@ describe('run-test', () => {
 
     describe('reporters', () => {
       beforeEach(() => {
-        jest.spyOn(utils, 'getReporter').mockImplementation(jest.fn())
+        vi.spyOn(utils, 'getReporter').mockImplementation(vi.fn())
       })
 
       test('should use default reporter with empty config', async () => {
-        await runTests.executeWithDetails({}, {})
+        await runTests.executeWithDetails({}, {testPlan})
         expect(utils.getReporter).toHaveBeenCalledWith(expect.arrayContaining([expect.any(DefaultReporter)]))
       })
 
       test('should use custom reporters', async () => {
         const CustomReporter = {}
-        await runTests.executeWithDetails({}, {reporters: ['junit', 'json', CustomReporter]})
+        await runTests.executeWithDetails({}, {testPlan, reporters: ['junit', 'json', CustomReporter]})
         expect(utils.getReporter).toHaveBeenCalledWith(
           expect.arrayContaining([expect.any(JUnitReporter), expect.any(JSONReporter), CustomReporter])
         )
@@ -626,27 +617,39 @@ describe('run-test', () => {
   })
 
   describe('execute', () => {
+    const testPlan = [
+      {
+        test: getApiTest('aaa-aaa-aaa'),
+        testOverrides: {public_id: 'aaa-aaa-aaa'},
+        executionRule: ExecutionRule.BLOCKING,
+      },
+    ]
+
     beforeEach(() => {
-      jest.restoreAllMocks()
-      jest
-        .spyOn(runTests, 'executeWithDetails')
-        .mockReturnValue(Promise.resolve({results: [], summary: {} as Summary, exitCode: 0}))
+      vi.restoreAllMocks()
+      vi.spyOn(api, 'getApiHelper').mockImplementation(
+        () => ({getSyntheticsOrgSettings: () => ({onDemandConcurrencyCap: 1})}) as any
+      )
+      vi.spyOn(batchUtils, 'runTests').mockResolvedValue(mockTriggerInfo)
+      vi.spyOn(batchUtils, 'waitForResults').mockResolvedValue([])
+      vi.spyOn(utils, 'renderResults').mockImplementation(vi.fn())
     })
 
     test('should call executeWithDetails', async () => {
-      await runTests.execute({}, {})
-      expect(runTests.executeWithDetails).toHaveBeenCalled()
+      await runTests.execute({}, {testPlan})
+      expect(batchUtils.runTests).toHaveBeenCalled()
+      expect(utils.renderResults).toHaveBeenCalled()
     })
 
     test('should return the exitCode returned by executeWithDetails', async () => {
-      const returnValue = await runTests.execute({}, {})
+      const returnValue = await runTests.execute({}, {testPlan})
       expect(returnValue).toBe(0)
     })
   })
 
   describe('getTriggerConfigs', () => {
     beforeEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     const startUrl = 'fakeUrl'
@@ -678,7 +681,7 @@ describe('run-test', () => {
     } as any
 
     test('should extend global config and execute all tests from test config files when no clue what to run', async () => {
-      const getSuitesMock = jest.spyOn(utils, 'getSuites').mockResolvedValue(fakeSuites)
+      const getSuitesMock = vi.spyOn(utils, 'getSuites').mockResolvedValue(fakeSuites)
       const defaultTestOverrides = {locations, startUrl}
 
       await expect(
@@ -701,7 +704,7 @@ describe('run-test', () => {
     })
 
     test('should override and execute only publicIds that were defined in the global config', async () => {
-      const getSuitesMock = jest.spyOn(utils, 'getSuites')
+      const getSuitesMock = vi.spyOn(utils, 'getSuites')
       const defaultTestOverrides = {locations, startUrl}
 
       await expect(
@@ -729,7 +732,7 @@ describe('run-test', () => {
     })
 
     test('should override and execute only publicIds that were defined in the global config and use given globs', async () => {
-      const getSuitesMock = jest.spyOn(utils, 'getSuites').mockResolvedValue(fakeSuites)
+      const getSuitesMock = vi.spyOn(utils, 'getSuites').mockResolvedValue(fakeSuites)
       const defaultTestOverrides = {locations, startUrl}
       const files = ['glob']
 
@@ -757,7 +760,7 @@ describe('run-test', () => {
     })
 
     test('should search tests and extend global config', async () => {
-      const getSuitesMock = jest.spyOn(utils, 'getSuites')
+      const getSuitesMock = vi.spyOn(utils, 'getSuites')
       const defaultTestOverrides = {locations, startUrl}
       const searchQuery = 'fake search'
 
@@ -801,7 +804,7 @@ describe('run-test', () => {
     })
 
     test('should search tests with testSearchQuery and use given globs', async () => {
-      const getSuitesMock = jest.spyOn(utils, 'getSuites').mockResolvedValue(fakeSuites)
+      const getSuitesMock = vi.spyOn(utils, 'getSuites').mockResolvedValue(fakeSuites)
 
       const defaultTestOverrides = {startUrl}
       const searchQuery = 'fake search'
@@ -831,7 +834,7 @@ describe('run-test', () => {
     })
 
     test('should use given globs to get tests list', async () => {
-      const getSuitesMock = jest.spyOn(utils, 'getSuites').mockResolvedValue(fakeSuites)
+      const getSuitesMock = vi.spyOn(utils, 'getSuites').mockResolvedValue(fakeSuites)
       const defaultTestOverrides = {startUrl}
       const files = ['new glob', 'another one']
 
@@ -843,7 +846,7 @@ describe('run-test', () => {
     })
 
     test('should return tests from provided suites with overrides', async () => {
-      const getSuitesMock = jest.spyOn(utils, 'getSuites')
+      const getSuitesMock = vi.spyOn(utils, 'getSuites')
       const defaultTestOverrides = {startUrl}
       const files: string[] = []
 
@@ -870,7 +873,7 @@ describe('run-test', () => {
       const userSuites = [fakeSuites[0]]
       const globSuites = [fakeSuites[1]]
 
-      const getSuitesMock = jest.spyOn(utils, 'getSuites').mockResolvedValue(globSuites)
+      const getSuitesMock = vi.spyOn(utils, 'getSuites').mockResolvedValue(globSuites)
       const defaultTestOverrides = {startUrl}
       const files = ['glob']
 
@@ -930,7 +933,7 @@ describe('run-test', () => {
           ],
         },
       }
-      jest.spyOn(utils, 'getSuites').mockResolvedValue([suite])
+      vi.spyOn(utils, 'getSuites').mockResolvedValue([suite])
 
       const defaultTestOverrides = {locations: ['aws:us-east-1'], startUrl: 'fakeUrl'}
 
@@ -994,7 +997,7 @@ describe('run-test', () => {
           ],
         },
       }
-      jest.spyOn(utils, 'getSuites').mockResolvedValue([suite])
+      vi.spyOn(utils, 'getSuites').mockResolvedValue([suite])
 
       await expect(runTests.getTriggerConfigs(fakeApi, ciConfig, mockReporter)).resolves.toEqual([
         {
@@ -1031,7 +1034,7 @@ describe('run-test', () => {
           ],
         },
       }
-      jest.spyOn(utils, 'getSuites').mockResolvedValue([suite])
+      vi.spyOn(utils, 'getSuites').mockResolvedValue([suite])
 
       await expect(
         runTests.getTriggerConfigs(fakeApi, {...ciConfig, files: ['glob'], publicIds: ['bbb-bbb-bbb']}, mockReporter)

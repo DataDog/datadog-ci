@@ -33,7 +33,7 @@ describe('trace', () => {
   }
 
   afterEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('signalToNumber', () => {

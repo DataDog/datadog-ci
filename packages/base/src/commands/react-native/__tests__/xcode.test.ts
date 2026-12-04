@@ -27,7 +27,7 @@ beforeEach(() => {
   reactNativeVersionSpy.mockClear()
 })
 
-const reactNativeVersionSpy = jest.spyOn(utils, 'getReactNativeVersion').mockReturnValue(undefined)
+const reactNativeVersionSpy = vi.spyOn(utils, 'getReactNativeVersion').mockReturnValue(undefined)
 
 const basicEnvironment = {
   CONFIGURATION: 'Release',
@@ -768,7 +768,7 @@ describe('xcode', () => {
         ...process.env,
         ...basicEnvironment,
       }
-      const getRepositoryDataSpy = jest.spyOn(formatGitSourcemapsData, 'getRepositoryData')
+      const getRepositoryDataSpy = vi.spyOn(formatGitSourcemapsData, 'getRepositoryData')
       const {context, code} = await runCLI(
         './src/commands/react-native/__tests__/fixtures/bundle-script/successful_script.sh',
         {
@@ -794,7 +794,7 @@ describe('xcode', () => {
         ...process.env,
         ...basicEnvironment,
       }
-      const getRepositoryDataSpy = jest.spyOn(formatGitSourcemapsData, 'getRepositoryData')
+      const getRepositoryDataSpy = vi.spyOn(formatGitSourcemapsData, 'getRepositoryData')
       const {context, code} = await runCLI(
         './src/commands/react-native/__tests__/fixtures/bundle-script/successful_script.sh',
         {

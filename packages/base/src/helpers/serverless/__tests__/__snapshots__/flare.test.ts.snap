@@ -1,11 +1,11 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`flare validateStartEndFlags throws error when end is invalid 1`] = `"End time must be a time in milliseconds since Unix Epoch. '234abc' is not a number."`;
+exports[`flare > validateStartEndFlags > throws error when end is invalid 1`] = `[Error: End time must be a time in milliseconds since Unix Epoch. '234abc' is not a number.]`;
 
-exports[`flare validateStartEndFlags throws error when end is specified but start is not specified 1`] = `"Start time is required when end time is specified. [--start]"`;
+exports[`flare > validateStartEndFlags > throws error when end is specified but start is not specified 1`] = `[Error: Start time is required when end time is specified. [--start]]`;
 
-exports[`flare validateStartEndFlags throws error when start is invalid 1`] = `"Start time must be a time in milliseconds since Unix Epoch. '123abc' is not a number."`;
+exports[`flare > validateStartEndFlags > throws error when start is invalid 1`] = `[Error: Start time must be a time in milliseconds since Unix Epoch. '123abc' is not a number.]`;
 
-exports[`flare validateStartEndFlags throws error when start is not before the end time 1`] = `"Start time must be before end time."`;
+exports[`flare > validateStartEndFlags > throws error when start is not before the end time 1`] = `[Error: Start time must be before end time.]`;
 
-exports[`flare validateStartEndFlags throws error when start is specified but end is not specified 1`] = `"End time is required when start time is specified. [--end]"`;
+exports[`flare > validateStartEndFlags > throws error when start is specified but end is not specified 1`] = `[Error: End time is required when start time is specified. [--end]]`;

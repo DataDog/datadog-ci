@@ -4,24 +4,22 @@ import {getRequestError} from '@datadog/datadog-ci-base/helpers/__tests__/testin
 
 import {removeStagedTracers, resolveAasTracerStaging} from '../ssi-stage'
 
-jest.mock('@datadog/datadog-ci-base/helpers/request', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/request'),
-  getProxyDispatcher: jest.fn(),
-  httpRequest: jest.fn().mockResolvedValue({data: Buffer.from('{}')}),
+vi.mock('@datadog/datadog-ci-base/helpers/request', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/request')),
+  getProxyDispatcher: vi.fn(),
+  httpRequest: vi.fn().mockResolvedValue({data: Buffer.from('{}')}),
 }))
 
-jest.mock('../ssi', () => ({
-  ...jest.requireActual('../ssi'),
-  selectFleetManifest: jest.fn().mockReturnValue({digest: 'sha256:manifest'}),
-  verifySha256: jest.fn(),
-  resolveFleetPackage: jest.fn().mockReturnValue({
+vi.mock('../ssi', async () => ({
+  ...(await vi.importActual('../ssi')),
+  selectFleetManifest: vi.fn().mockReturnValue({digest: 'sha256:manifest'}),
+  verifySha256: vi.fn(),
+  resolveFleetPackage: vi.fn().mockReturnValue({
     packageVersion: '1.2.3',
     manifestDigest: `sha256:${'a'.repeat(64)}`,
     layer: {digest: 'sha256:layer', mediaType: 'application/octet-stream'},
   }),
-  buildFleetPackageZips: jest
-    .fn()
-    .mockResolvedValue([Buffer.from('zip-1'), Buffer.from('zip-2'), Buffer.from('zip-3')]),
+  buildFleetPackageZips: vi.fn().mockResolvedValue([Buffer.from('zip-1'), Buffer.from('zip-2'), Buffer.from('zip-3')]),
 }))
 
 const ROOT = `/home/data/datadog-tracer/nodejs/1.2.3-${'a'.repeat(64)}`
@@ -114,12 +112,12 @@ const createFakeKudu = (
 const publish = async (kudu: KuduClient) => {
   const staging = await resolveAasTracerStaging({language: 'nodejs', runtimeVersion: '22', libc: 'glibc'})
 
-  return staging.publish(kudu, jest.fn())
+  return staging.publish(kudu, vi.fn())
 }
 
 describe('resolveAasTracerStaging publish', () => {
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   test('does not move a temporary tree without the startup files into the root', async () => {
@@ -147,12 +145,12 @@ describe('resolveAasTracerStaging publish', () => {
     ['invalid', 10_000],
     ['999999', 60_000],
   ])('retries into a fresh tree after backoff with Retry-After=%s', async (retryAfter, delay) => {
-    jest.useFakeTimers({now: new Date('2026-01-01T00:00:00Z')})
+    vi.useFakeTimers({now: new Date('2026-01-01T00:00:00Z')})
     const started = Date.now()
     const directories = new Map<string, Tree>()
     const result = publish(createFakeKudu(directories, {failedUploads: 1, retryAfter}))
 
-    await jest.runAllTimersAsync()
+    await vi.runAllTimersAsync()
     await expect(result).resolves.toBe(true)
 
     expect(Date.now() - started).toBe(delay)
@@ -161,7 +159,7 @@ describe('resolveAasTracerStaging publish', () => {
   })
 
   test('waits for in-flight uploads before retrying after a gateway error', async () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const directories = new Map<string, Tree>()
     const kudu = createFakeKudu(directories)
     const fakePublish = kudu.publish
@@ -187,18 +185,17 @@ describe('resolveAasTracerStaging publish', () => {
     }
 
     const result = publish(kudu)
-    await jest.runAllTimersAsync()
+    await vi.runAllTimersAsync()
     await expect(result).resolves.toBe(true)
     expect(activeAtRetry).toBe(0)
   })
 
   test('does not retry when a concurrent upload fails with a nonretryable error', async () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const directories = new Map<string, Tree>()
     const kudu = createFakeKudu(directories)
     const denied = getRequestError(403, {})
-    jest
-      .spyOn(kudu, 'publish')
+    vi.spyOn(kudu, 'publish')
       .mockRejectedValueOnce(getRequestError(502, {}))
       .mockImplementationOnce(async () => {
         await new Promise((resolve) => setTimeout(resolve, 1_000))
@@ -206,19 +203,19 @@ describe('resolveAasTracerStaging publish', () => {
       })
     const result = publish(kudu).catch((error: unknown) => error)
 
-    await jest.runAllTimersAsync()
+    await vi.runAllTimersAsync()
 
     expect(await result).toBe(denied)
     expect(directories.has(ROOT)).toBe(false)
   })
 
   test('fails after backing off between three failed upload attempts', async () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const started = Date.now()
     const directories = new Map<string, Tree>()
     const result = publish(createFakeKudu(directories, {failedUploads: Infinity})).catch((error: unknown) => error)
 
-    await jest.runAllTimersAsync()
+    await vi.runAllTimersAsync()
     expect(await result).toBeInstanceOf(Error)
 
     expect(Date.now() - started).toBe(30_000)
@@ -256,7 +253,7 @@ describe('resolveAasTracerStaging publish', () => {
 describe('removeStagedTracers', () => {
   test('leaves no staged root when deleting the moved tree fails', async () => {
     const directories = new Map<string, Tree>([[ROOT, 'complete']])
-    const warn = jest.fn()
+    const warn = vi.fn()
 
     await removeStagedTracers(createFakeKudu(directories, {failDelete: true}), warn)
 
@@ -265,7 +262,7 @@ describe('removeStagedTracers', () => {
   })
 
   test('warns when the staging root is still present after the move', async () => {
-    const warn = jest.fn()
+    const warn = vi.fn()
 
     await removeStagedTracers(createFakeKudu(new Map(), {stuck: true}), warn)
 

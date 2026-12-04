@@ -1,12 +1,15 @@
-jest.mock('glob')
-jest.mock('fs')
-jest.mock('child_process')
-jest.unmock('chalk')
+vi.hoisted(() => {
+  globalThis.process.env.FORCE_COLOR = '1'
+})
+vi.mock('glob')
+vi.mock('fs')
+vi.mock('child_process')
+vi.unmock('chalk')
 
-jest.mock('path', () => {
-  const actualPath: typeof path = jest.requireActual('path')
-
-  return {
+vi.mock('upath', async () => {
+  const actual: any = await vi.importActual('upath')
+  const actualPath: typeof path = actual.default ?? actual
+  const mockedPath = {
     ...actualPath,
     relative: (from: string, to: string) => {
       if (from === '/path/to/project' && to === '/path/to/another-project') {
@@ -36,6 +39,8 @@ jest.mock('path', () => {
       return '.'
     },
   }
+
+  return {...mockedPath, default: mockedPath}
 })
 
 import child_process from 'child_process'
@@ -75,7 +80,7 @@ describe('utils', () => {
       file2: '{"tests":"file2"}',
     }
 
-    jest.spyOn(glob, 'globSync').mockReturnValue(FILES)
+    vi.spyOn(glob, 'globSync').mockReturnValue(FILES)
     ;(fs.readFile as any).mockImplementation((path: 'file1' | 'file2', opts: any, callback: any) =>
       callback(undefined, FILES_CONTENT[path])
     )
@@ -94,7 +99,7 @@ describe('utils', () => {
   describe('getFilePathRelativeToRepo', () => {
     test('datadog-ci is not run in a git repository', async () => {
       const pathToProject = '/path/to/project'
-      jest.spyOn(process, 'cwd').mockImplementation(() => pathToProject)
+      vi.spyOn(process, 'cwd').mockImplementation(() => pathToProject)
 
       // Directory without `.git` folder.
       ;(child_process.exec as any).mockImplementation(
@@ -119,7 +124,7 @@ describe('utils', () => {
 
     test('datadog-ci is run in the root of a git repository', async () => {
       const pathToGitRepository = '/path/to/git/repository'
-      jest.spyOn(process, 'cwd').mockImplementation(() => pathToGitRepository)
+      vi.spyOn(process, 'cwd').mockImplementation(() => pathToGitRepository)
 
       // Process working directory is the git repository's root.
       ;(child_process.exec as any).mockImplementation(
@@ -151,7 +156,7 @@ describe('utils', () => {
 
     test('datadog-ci is run in a subfolder of a git repository', async () => {
       const pathToGitRepositorySubfolder = '/path/to/git/repository/subfolder'
-      jest.spyOn(process, 'cwd').mockImplementation(() => pathToGitRepositorySubfolder)
+      vi.spyOn(process, 'cwd').mockImplementation(() => pathToGitRepositorySubfolder)
 
       // Process working directory is a subfolder of the git repository...
       ;(child_process.exec as any).mockImplementation(
@@ -491,7 +496,7 @@ describe('utils', () => {
     test.each(cases)(
       'Result passed: %s, execution rule: %s. Expected outcome: %s',
       (passed, resultRule, selectiveRerun, expectedOutcome) => {
-        jest.spyOn(utils, 'getExecutionRule').mockReturnValue(resultRule)
+        vi.spyOn(utils, 'getExecutionRule').mockReturnValue(resultRule)
         const test = getApiTest('abc-def-ghi')
         const result = getApiResult('1', test)
         result.executionRule = resultRule
@@ -516,10 +521,10 @@ describe('utils', () => {
 
   describe('retry', () => {
     beforeEach(() => {
-      jest.useFakeTimers()
+      vi.useFakeTimers()
 
-      jest.spyOn(global, 'setTimeout').mockImplementation((callback, ms) => {
-        jest.advanceTimersByTime(ms ?? 0)
+      vi.spyOn(global, 'setTimeout').mockImplementation((callback, ms) => {
+        vi.advanceTimersByTime(ms ?? 0)
         callback()
 
         return {} as NodeJS.Timeout
@@ -527,7 +532,7 @@ describe('utils', () => {
     })
 
     afterEach(() => {
-      jest.useRealTimers()
+      vi.useRealTimers()
     })
 
     test('retry works fine', async () => {
@@ -753,9 +758,9 @@ describe('utils', () => {
     ]
 
     test.each(cases)('$description', async (testCase) => {
-      jest.spyOn(api, 'getApiHelper').mockReturnValue(
+      vi.spyOn(api, 'getApiHelper').mockReturnValue(
         mockApi({
-          getSyntheticsOrgSettings: jest.fn().mockResolvedValue({onDemandConcurrencyCap: 1}),
+          getSyntheticsOrgSettings: vi.fn().mockResolvedValue({onDemandConcurrencyCap: 1}),
         })
       )
 
@@ -889,13 +894,13 @@ describe('utils', () => {
 
   describe('getSyntheticsOrgSettings', () => {
     beforeEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     test('failing to get org settings is not important enough to throw', async () => {
-      jest.spyOn(api, 'getApiHelper').mockReturnValue(
+      vi.spyOn(api, 'getApiHelper').mockReturnValue(
         mockApi({
-          getSyntheticsOrgSettings: jest.fn().mockImplementation(() => {
+          getSyntheticsOrgSettings: vi.fn().mockImplementation(() => {
             throw getRequestError(502, {message: 'Server Error'})
           }),
         })

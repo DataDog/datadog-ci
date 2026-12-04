@@ -8,7 +8,7 @@ describe('span', () => {
 
   describe('execute', () => {
     afterEach(() => {
-      jest.resetAllMocks()
+      vi.resetAllMocks()
     })
 
     test('ci_provider', async () => {

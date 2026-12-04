@@ -1,4 +1,4 @@
-jest.mock('fs/promises')
+vi.mock('fs/promises')
 import * as fsPromises from 'fs/promises'
 
 import type {ImportTestsCommandConfig, Result, LocalTestDefinition} from '../interfaces'
@@ -21,8 +21,8 @@ describe('multilocator', () => {
   const {message, monitor_id, status, tags, ...baseBrowserLTD} = browserTest
 
   beforeEach(() => {
-    jest.restoreAllMocks()
-    jest.clearAllMocks()
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
 
     mockConfig = {files: ['test.json']} as ImportTestsCommandConfig
     mockResults = [
@@ -46,10 +46,10 @@ describe('multilocator', () => {
       ],
     }
 
-    jest.spyOn(tests, 'getTestConfigs').mockResolvedValue(mockTestConfig.tests)
-    jest.spyOn(prompt, 'requestConfirmation').mockResolvedValue(true)
-    jest.spyOn(ci, 'isInteractive').mockReturnValue(true)
-    jest.spyOn(fsPromises, 'writeFile').mockImplementation(async () => Promise.resolve())
+    vi.spyOn(tests, 'getTestConfigs').mockResolvedValue(mockTestConfig.tests)
+    vi.spyOn(prompt, 'requestConfirmation').mockResolvedValue(true)
+    vi.spyOn(ci, 'isInteractive').mockReturnValue(true)
+    vi.spyOn(fsPromises, 'writeFile').mockImplementation(async () => Promise.resolve())
   })
 
   describe('updateLTDMultiLocators', () => {
@@ -81,7 +81,7 @@ describe('multilocator', () => {
     })
 
     test('should not overwrite file if user declines update prompt', async () => {
-      jest.spyOn(prompt, 'requestConfirmation').mockResolvedValue(false)
+      vi.spyOn(prompt, 'requestConfirmation').mockResolvedValue(false)
 
       await updateLTDMultiLocators(mockReporter, mockConfig, mockResults)
 
@@ -91,7 +91,7 @@ describe('multilocator', () => {
     })
 
     test('should handle errors during file write gracefully', async () => {
-      jest.spyOn(fsPromises, 'writeFile').mockRejectedValue(new Error('Write failed'))
+      vi.spyOn(fsPromises, 'writeFile').mockRejectedValue(new Error('Write failed'))
 
       await expect(updateLTDMultiLocators(mockReporter, mockConfig, mockResults)).resolves.not.toThrow()
 
@@ -116,7 +116,7 @@ describe('multilocator', () => {
     })
 
     test('should throw an error if no LTD with the publicId is found', async () => {
-      jest.spyOn(tests, 'getTestConfigs').mockResolvedValue([])
+      vi.spyOn(tests, 'getTestConfigs').mockResolvedValue([])
 
       await expect(updateLTDMultiLocators(mockReporter, mockConfig, mockResults)).rejects.toThrow(
         `No local test definition found with publicId test-1.`
@@ -126,7 +126,7 @@ describe('multilocator', () => {
     })
 
     test('should exit early if not in interactive mode', async () => {
-      jest.spyOn(ci, 'isInteractive').mockReturnValue(false)
+      vi.spyOn(ci, 'isInteractive').mockReturnValue(false)
 
       await updateLTDMultiLocators(mockReporter, mockConfig, mockResults)
 

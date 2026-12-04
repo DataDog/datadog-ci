@@ -82,7 +82,7 @@ describe('upload', () => {
 
   describe('addRepositoryDataToPayloads', () => {
     test('repository url and commit still defined without payload', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(ReactNativeUploadCommand, {stdout: {write}})
 
       const sourcemaps = new Array<RNSourcemap>(
@@ -101,7 +101,7 @@ describe('upload', () => {
     })
 
     test('should include payload', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(ReactNativeUploadCommand, {stdout: {write}})
 
       const sourcemaps = new Array<RNSourcemap>(
@@ -122,7 +122,7 @@ describe('upload', () => {
 
 describe('execute', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   const runCLI = async (
@@ -207,7 +207,7 @@ describe('execute', () => {
   })
 
   test('reads config from JSON file', async () => {
-    const apiKeyValidatorSpy = jest.spyOn(APIKeyHelpers, 'newApiKeyValidator')
+    const apiKeyValidatorSpy = vi.spyOn(APIKeyHelpers, 'newApiKeyValidator')
     const {context, code} = await runCLI('./src/commands/react-native/__tests__/fixtures/basic-ios/main.jsbundle', {
       configPath: './src/commands/react-native/__tests__/fixtures/config/config-with-api-key.json',
     })
@@ -234,7 +234,7 @@ describe('execute', () => {
   })
 
   test('uses API Key from env over config from JSON file', async () => {
-    const apiKeyValidatorSpy = jest.spyOn(APIKeyHelpers, 'newApiKeyValidator')
+    const apiKeyValidatorSpy = vi.spyOn(APIKeyHelpers, 'newApiKeyValidator')
 
     const {context, code} = await runCLI('./src/commands/react-native/__tests__/fixtures/basic-ios/main.jsbundle', {
       configPath: './src/commands/react-native/__tests__/fixtures/config/config-with-api-key.json',
@@ -268,7 +268,7 @@ describe('execute', () => {
   })
 
   test.each([true, false])('uploads Vega sourcemap metadata (uploadBundle: %s)', async (uploadBundle) => {
-    const payloadSpy = jest.spyOn(RNSourcemap.prototype, 'asMultipartPayload')
+    const payloadSpy = vi.spyOn(RNSourcemap.prototype, 'asMultipartPayload')
     const bundlePath = './src/commands/react-native/__tests__/fixtures/basic-vega/index.bundle'
     const {context, code} = await runCLI(bundlePath, {platform: 'vega', uploadBundle})
 

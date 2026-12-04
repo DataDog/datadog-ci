@@ -52,13 +52,13 @@ describe('gate', () => {
       delete process.env.DATADOG_ACCESS_TOKEN
       delete process.env.DD_ACCESS_TOKEN
 
-      jest.useFakeTimers()
+      vi.useFakeTimers()
     })
 
     afterEach(() => {
       process.env = originalEnv
-      jest.useRealTimers()
-      jest.clearAllMocks()
+      vi.useRealTimers()
+      vi.clearAllMocks()
     })
 
     describe('validation', () => {
@@ -102,10 +102,10 @@ describe('gate', () => {
         delete process.env.DD_APP_KEY
         process.env.DD_ACCESS_TOKEN = 'test-access-token'
         const mockApi = {
-          requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-          getGateEvaluationResult: jest.fn().mockResolvedValue(buildGateEvaluationResultResponse('pass')),
+          requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+          getGateEvaluationResult: vi.fn().mockResolvedValue(buildGateEvaluationResultResponse('pass')),
         }
-        const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+        const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
         const {code} = await runCLI(['--service', 'test-service', '--env', 'prod'])
 
@@ -119,10 +119,10 @@ describe('gate', () => {
       test('should drop the APP key when an access token is set', async () => {
         process.env.DATADOG_ACCESS_TOKEN = 'test-access-token'
         const mockApi = {
-          requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-          getGateEvaluationResult: jest.fn().mockResolvedValue(buildGateEvaluationResultResponse('pass')),
+          requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+          getGateEvaluationResult: vi.fn().mockResolvedValue(buildGateEvaluationResultResponse('pass')),
         }
-        const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+        const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
         const {code} = await runCLI(['--service', 'test-service', '--env', 'prod'])
 
@@ -182,10 +182,10 @@ describe('gate', () => {
     describe('successful evaluation', () => {
       test('should succeed when gate evaluation passes on first poll', async () => {
         const mockApi = {
-          requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-          getGateEvaluationResult: jest.fn().mockResolvedValue(buildGateEvaluationResultResponse('pass')),
+          requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+          getGateEvaluationResult: vi.fn().mockResolvedValue(buildGateEvaluationResultResponse('pass')),
         }
-        const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+        const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
         const {context, code} = await runCLI(['--service', 'test-service', '--env', 'prod'])
 
@@ -204,19 +204,19 @@ describe('gate', () => {
 
       test('should pass when gate evaluation passes after multiple in_progress calls', async () => {
         const mockApi = {
-          requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-          getGateEvaluationResult: jest
+          requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+          getGateEvaluationResult: vi
             .fn()
             .mockResolvedValueOnce(buildGateEvaluationResultResponse('in_progress', ['in_progress', 'in_progress']))
             .mockResolvedValueOnce(buildGateEvaluationResultResponse('in_progress', ['in_progress', 'pass']))
             .mockResolvedValueOnce(buildGateEvaluationResultResponse('pass', ['pass', 'pass'])),
         }
-        const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+        const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
         const runPromise = runCLI(['--service', 'test-service', '--env', 'prod'])
 
         // Run all timers and wait for all pending promises to resolve
-        await jest.runAllTimersAsync()
+        await vi.runAllTimersAsync()
 
         const {context, code} = await runPromise
 
@@ -237,12 +237,12 @@ describe('gate', () => {
 
       test('should fail when gate evaluation fails', async () => {
         const mockApi = {
-          requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-          getGateEvaluationResult: jest
+          requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+          getGateEvaluationResult: vi
             .fn()
             .mockResolvedValue(buildGateEvaluationResultResponse('fail', ['fail', 'in_progress', 'pass'])),
         }
-        const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+        const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
         const {context, code} = await runCLI(['--service', 'test-service', '--env', 'prod'])
 
@@ -261,10 +261,10 @@ describe('gate', () => {
 
       test('should pass configuration to the API when config file is provided', async () => {
         const mockApi = {
-          requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-          getGateEvaluationResult: jest.fn().mockResolvedValue(buildGateEvaluationResultResponse('pass')),
+          requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+          getGateEvaluationResult: vi.fn().mockResolvedValue(buildGateEvaluationResultResponse('pass')),
         }
-        jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+        vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
         const {code} = await runCLI([
           '--service',
@@ -309,20 +309,20 @@ describe('gate', () => {
         })
 
         const mockApi = {
-          requestGateEvaluation: jest
+          requestGateEvaluation: vi
             .fn()
             .mockRejectedValueOnce(mockError)
             .mockResolvedValueOnce(buildEvaluationRequestResponse('test-evaluation-id')),
-          getGateEvaluationResult: jest
+          getGateEvaluationResult: vi
             .fn()
             .mockRejectedValueOnce(mockError)
             .mockResolvedValueOnce(buildGateEvaluationResultResponse('pass')),
         }
-        const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+        const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
         const runPromise = runCLI(['--service', 'test-service', '--env', 'prod', '--timeout', '30'])
 
-        await jest.runAllTimersAsync()
+        await vi.runAllTimersAsync()
 
         const {context, code} = await runPromise
 
@@ -362,10 +362,10 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockRejectedValue(mockError),
-            getGateEvaluationResult: jest.fn(),
+            requestGateEvaluation: vi.fn().mockRejectedValue(mockError),
+            getGateEvaluationResult: vi.fn(),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const {context, code} = await runCLI(['--service', 'test-service', '--env', 'prod'])
 
@@ -389,14 +389,14 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockRejectedValue(mockError),
-            getGateEvaluationResult: jest.fn(),
+            requestGateEvaluation: vi.fn().mockRejectedValue(mockError),
+            getGateEvaluationResult: vi.fn(),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI(['--service', 'test-service', '--env', 'prod'])
 
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
@@ -420,15 +420,15 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockRejectedValue(mockError),
-            getGateEvaluationResult: jest.fn(),
+            requestGateEvaluation: vi.fn().mockRejectedValue(mockError),
+            getGateEvaluationResult: vi.fn(),
           }
 
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI(['--service', 'test-service', '--env', 'prod', '--fail-on-error'])
 
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
@@ -454,14 +454,14 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-            getGateEvaluationResult: jest.fn().mockRejectedValue(mockError),
+            requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+            getGateEvaluationResult: vi.fn().mockRejectedValue(mockError),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI(['--service', 'test-service', '--env', 'prod', '--timeout', '60'])
 
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
@@ -485,14 +485,14 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-            getGateEvaluationResult: jest.fn().mockRejectedValue(mockError),
+            requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+            getGateEvaluationResult: vi.fn().mockRejectedValue(mockError),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI(['--service', 'test-service', '--env', 'prod', '--timeout', '30'])
 
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
@@ -516,10 +516,10 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-            getGateEvaluationResult: jest.fn().mockRejectedValue(mockError),
+            requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+            getGateEvaluationResult: vi.fn().mockRejectedValue(mockError),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI([
             '--service',
@@ -531,7 +531,7 @@ describe('gate', () => {
             '--fail-on-error',
           ])
 
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
@@ -555,10 +555,10 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-            getGateEvaluationResult: jest.fn().mockRejectedValue(mockError),
+            requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+            getGateEvaluationResult: vi.fn().mockRejectedValue(mockError),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI([
             '--service',
@@ -570,7 +570,7 @@ describe('gate', () => {
             '--fail-on-error',
           ])
 
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
@@ -587,18 +587,18 @@ describe('gate', () => {
 
         test('should not fail when gate evaluation result is invalid', async () => {
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-            getGateEvaluationResult: jest
+            requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+            getGateEvaluationResult: vi
               .fn()
               .mockResolvedValueOnce(buildGateEvaluationResultResponse('unexpected'))
               .mockResolvedValueOnce(buildGateEvaluationResultResponse('pass')),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI(['--service', 'test-service', '--env', 'prod'])
 
           // Run all timers and wait for all pending promises to resolve
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
@@ -622,18 +622,18 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-            getGateEvaluationResult: jest
+            requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+            getGateEvaluationResult: vi
               .fn()
               .mockRejectedValueOnce(mock404Error)
               .mockResolvedValueOnce(buildGateEvaluationResultResponse('in_progress', ['in_progress', 'in_progress']))
               .mockResolvedValueOnce(buildGateEvaluationResultResponse('pass', ['pass', 'pass'])),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI(['--service', 'test-service', '--env', 'prod'])
 
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
