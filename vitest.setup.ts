@@ -1,6 +1,37 @@
 import path from 'node:path'
 
 import type * as DatadogMetrics from 'datadog-metrics'
+import type * as Os from 'node:os'
+
+const initialEnv = {...process.env}
+
+// Tests that clear `process.env = {}` wipe TEMP/TMP/SystemRoot on Windows, causing `os.tmpdir()` to return
+// `'undefined\\temp'`. Preserve the initial temp directory as a fallback and restore `process.env` after each file.
+vi.mock('os', async (importOriginal) => {
+  const actual = await importOriginal<typeof Os>()
+  const initialTmpdir = actual.tmpdir()
+  const mocked = {
+    ...actual,
+    tmpdir: () => process.env.TMPDIR || process.env.TEMP || process.env.TMP || initialTmpdir,
+  }
+
+  return {...mocked, default: mocked}
+})
+
+vi.mock('node:os', async (importOriginal) => {
+  const actual = await importOriginal<typeof Os>()
+  const initialTmpdir = actual.tmpdir()
+  const mocked = {
+    ...actual,
+    tmpdir: () => process.env.TMPDIR || process.env.TEMP || process.env.TMP || initialTmpdir,
+  }
+
+  return {...mocked, default: mocked}
+})
+
+afterAll(() => {
+  process.env = {...initialEnv}
+})
 
 vi.mock('chalk', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
