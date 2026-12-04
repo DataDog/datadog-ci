@@ -11,11 +11,11 @@ type RunCLIType = ReturnType<typeof makeRunCLI>
 export const makeCIProviderTests = (runCLI: RunCLIType, runCLIArgs: string[]) => {
   describe('execute', () => {
     beforeEach(() => {
-      jest.spyOn(ci, 'getGithubJobIDFromLogs').mockReturnValue(undefined)
+      vi.spyOn(ci, 'getGithubJobIDFromLogs').mockReturnValue(undefined)
     })
 
     afterEach(() => {
-      jest.resetAllMocks()
+      vi.resetAllMocks()
     })
 
     test('should fail if no CI is detected', async () => {
@@ -129,7 +129,7 @@ export const makeCIProviderTests = (runCLI: RunCLIType, runCLIArgs: string[]) =>
     })
 
     test('should try to infer github job name', async () => {
-      jest.spyOn(fs, 'readdirSync').mockReturnValue([
+      vi.spyOn(fs, 'readdirSync').mockReturnValue([
         {
           name: 'Worker_1.log' as any,
           isFile: () => true,
@@ -143,7 +143,7 @@ export const makeCIProviderTests = (runCLI: RunCLIType, runCLIArgs: string[]) =>
           path: '',
         },
       ])
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(`{"jobDisplayName": "real job name", "job": {"v": 12345}}`)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(`{"jobDisplayName": "real job name", "job": {"v": 12345}}`)
       const {context, code} = await runCLI(runCLIArgs, {
         GITHUB_ACTIONS: 'true',
         GITHUB_SERVER_URL: 'http://github',

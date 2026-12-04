@@ -10,7 +10,7 @@ import upath from 'upath'
 import {PluginCommand as JunitUploadCommand} from '../commands/upload'
 import {renderInvalidFile} from '../renderer'
 
-jest.mock('@datadog/datadog-ci-base/helpers/id', () => jest.fn())
+vi.mock('@datadog/datadog-ci-base/helpers/id', () => ({default: vi.fn()}))
 
 // Always posix, even on Windows.
 const CWD = upath.normalize(process.cwd())
@@ -19,7 +19,7 @@ describe('upload', () => {
   describe('getApiHelper', () => {
     test('should throw an error if API key is undefined', async () => {
       process.env = {}
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(JunitUploadCommand, {stdout: {write}})
 
       await expect(command['getApiHelper']()).rejects.toThrow('API key is missing')

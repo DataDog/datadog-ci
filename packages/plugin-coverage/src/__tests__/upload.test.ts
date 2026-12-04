@@ -6,7 +6,7 @@ import upath from 'upath'
 import {PluginCommand as CoverageUploadCommand} from '../commands/upload'
 import {jacocoFormat} from '../utils'
 
-jest.mock('@datadog/datadog-ci-base/helpers/id', () => jest.fn())
+vi.mock('@datadog/datadog-ci-base/helpers/id', () => ({default: vi.fn()}))
 
 // Always posix, even on Windows.
 const CWD = upath.normalize(process.cwd())
@@ -15,7 +15,7 @@ describe('upload', () => {
   describe('getApiHelper', () => {
     test('should throw an error if API key is undefined', () => {
       process.env = {}
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(CoverageUploadCommand, {stdout: {write}})
 
       expect(command['getApiHelper'].bind(command)).toThrow('API key is missing')
@@ -257,7 +257,7 @@ describe('upload', () => {
     test('returns undefined when no commit ref is available', async () => {
       // Without a commit ref, the (commit, path, file_sha) triple sent to the
       // splitter cannot be made consistent, so we must not ship a blob sha.
-      const revparse = jest.fn()
+      const revparse = vi.fn()
       const command = createCommand(CoverageUploadCommand)
       command['git'] = {revparse} as any
 
@@ -268,7 +268,7 @@ describe('upload', () => {
     })
 
     test('resolves the blob sha against the provided ref', async () => {
-      const revparse = jest.fn().mockResolvedValue('blob-sha')
+      const revparse = vi.fn().mockResolvedValue('blob-sha')
       const command = createCommand(CoverageUploadCommand)
       command['git'] = {revparse} as any
 
@@ -279,7 +279,7 @@ describe('upload', () => {
     })
 
     test('falls through to the next path when the first does not exist at ref', async () => {
-      const revparse = jest.fn().mockRejectedValueOnce(new Error('does not exist')).mockResolvedValueOnce('blob-sha')
+      const revparse = vi.fn().mockRejectedValueOnce(new Error('does not exist')).mockResolvedValueOnce('blob-sha')
       const command = createCommand(CoverageUploadCommand)
       command['git'] = {revparse} as any
 
@@ -351,7 +351,7 @@ describe('upload', () => {
     })
 
     test('should warn above 1000 patterns', () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(CoverageUploadCommand, {stdout: {write}})
       command['ignoredSourcePaths'] = Array.from({length: 1001}, (_, i) => `path${i}/**`).join(',')
 
@@ -360,7 +360,7 @@ describe('upload', () => {
     })
 
     test('should warn above 100KB', () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(CoverageUploadCommand, {stdout: {write}})
       command['ignoredSourcePaths'] = Array.from({length: 200}, (_, i) => `${'x'.repeat(600)}${i}/**`).join(',')
 
@@ -369,7 +369,7 @@ describe('upload', () => {
     })
 
     test('should not warn below the caps', () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(CoverageUploadCommand, {stdout: {write}})
       command['ignoredSourcePaths'] = Array.from({length: 500}, (_, i) => `path${i}/**`).join(',')
 

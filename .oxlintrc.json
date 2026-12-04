@@ -335,7 +335,7 @@
     },
     {
       // These files are not part of a TypeScript project, so type-aware rules are off.
-      "files": ["jest.setup.ts", "bin/*.ts"],
+      "files": ["vitest.config.mts", "vitest.setup.ts", "bin/*.ts"],
       "rules": {
         "typescript/await-thenable": "off",
         "typescript/no-array-delete": "off",

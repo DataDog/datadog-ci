@@ -17,20 +17,18 @@ describe('deploy-tests', () => {
     it('deploys local test definitions as new versions of main test definitions', async () => {
       const config = DeployTestsCommand.getDefaultConfig()
 
-      jest
-        .spyOn(tests, 'getTestConfigs')
-        .mockImplementation(async () => [
-          {localTestDefinition: getApiLocalTestDefinition('123-456-789')},
-          {localTestDefinition: getBrowserLocalTestDefinition('987-654-321')},
-        ])
+      vi.spyOn(tests, 'getTestConfigs').mockImplementation(async () => [
+        {localTestDefinition: getApiLocalTestDefinition('123-456-789')},
+        {localTestDefinition: getBrowserLocalTestDefinition('987-654-321')},
+      ])
 
       const apiHelper = mockApi({
-        getTest: jest.fn(async (publicId: string) => {
+        getTest: vi.fn(async (publicId: string) => {
           return getApiTest(publicId)
         }),
-        editTest: jest.fn(),
+        editTest: vi.fn(),
       })
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
 
       await deployTests(mockReporter, config)
 
@@ -52,20 +50,18 @@ describe('deploy-tests', () => {
       const config = DeployTestsCommand.getDefaultConfig()
       config['publicIds'] = ['123-456-789']
 
-      jest
-        .spyOn(tests, 'getTestConfigs')
-        .mockImplementation(async () => [
-          {localTestDefinition: getApiLocalTestDefinition('123-456-789')},
-          {localTestDefinition: getBrowserLocalTestDefinition('987-654-321')},
-        ])
+      vi.spyOn(tests, 'getTestConfigs').mockImplementation(async () => [
+        {localTestDefinition: getApiLocalTestDefinition('123-456-789')},
+        {localTestDefinition: getBrowserLocalTestDefinition('987-654-321')},
+      ])
 
       const apiHelper = mockApi({
-        getTest: jest.fn(async (publicId: string) => {
+        getTest: vi.fn(async (publicId: string) => {
           return getApiTest(publicId)
         }),
-        editTest: jest.fn(),
+        editTest: vi.fn(),
       })
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
 
       await deployTests(mockReporter, config)
 
@@ -101,7 +97,7 @@ describe('deploy-tests', () => {
         },
       })
 
-      jest.spyOn(tests, 'getTestConfigs').mockImplementation(async () => [{localTestDefinition: localTest}])
+      vi.spyOn(tests, 'getTestConfigs').mockImplementation(async () => [{localTestDefinition: localTest}])
 
       const existingRemoteTest = getApiTest('123-456-789', {
         config: {
@@ -121,10 +117,10 @@ describe('deploy-tests', () => {
       })
 
       const apiHelper = mockApi({
-        getTest: jest.fn(async () => existingRemoteTest),
-        editTest: jest.fn(),
+        getTest: vi.fn(async () => existingRemoteTest),
+        editTest: vi.fn(),
       })
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
 
       await deployTests(mockReporter, config)
 
@@ -164,7 +160,7 @@ describe('deploy-tests', () => {
         },
       })
 
-      jest.spyOn(tests, 'getTestConfigs').mockImplementation(async () => [{localTestDefinition: localTest}])
+      vi.spyOn(tests, 'getTestConfigs').mockImplementation(async () => [{localTestDefinition: localTest}])
 
       const existingRemoteTest = getApiTest('123-456-789', {
         config: {
@@ -180,10 +176,10 @@ describe('deploy-tests', () => {
       })
 
       const apiHelper = mockApi({
-        getTest: jest.fn(async () => existingRemoteTest),
-        editTest: jest.fn(),
+        getTest: vi.fn(async () => existingRemoteTest),
+        editTest: vi.fn(),
       })
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
 
       await deployTests(mockReporter, config)
 

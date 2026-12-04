@@ -100,7 +100,7 @@ describe('utils', () => {
     const originalEnv = process.env
 
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       process.env = {...originalEnv}
       delete process.env.DD_GIT_REPOSITORY_URL
       delete process.env.DD_REPOSITORY_URL

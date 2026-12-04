@@ -10,7 +10,7 @@ describe('mark', () => {
     const runCLI = makeRunCLI(DeploymentMarkCommand, ['deployment', 'mark'])
 
     afterEach(() => {
-      jest.resetAllMocks()
+      vi.resetAllMocks()
     })
 
     test('should fail if not running in a supported provider', async () => {
@@ -34,25 +34,25 @@ describe('mark', () => {
     })
 
     test('retries a rate-limited job tag before tagging the pipeline', async () => {
-      const request = jest
+      const request = vi
         .fn()
         .mockRejectedValueOnce({response: {status: 429}})
         .mockResolvedValue({})
-      const builder = jest.spyOn(utils, 'getRequestBuilder').mockReturnValue(request)
-      jest.useFakeTimers()
+      const builder = vi.spyOn(utils, 'getRequestBuilder').mockReturnValue(request)
+      vi.useFakeTimers()
       try {
         const result = runCLI([], {BUILDKITE: 'true', BUILDKITE_BUILD_ID: 'build', BUILDKITE_JOB_ID: 'job'})
-        await jest.runAllTimersAsync()
+        await vi.runAllTimersAsync()
         expect((await result).code).toBe(0)
         expect(request.mock.calls.map(([{data}]) => data.data.attributes.ci_level)).toEqual([1, 1, 0])
       } finally {
-        jest.useRealTimers()
+        vi.useRealTimers()
         builder.mockRestore()
       }
     })
 
     test('tag command should try to determine github job display name', async () => {
-      jest.spyOn(fs, 'readdirSync').mockReturnValue([
+      vi.spyOn(fs, 'readdirSync').mockReturnValue([
         {
           name: 'Worker_2.log' as any,
           isFile: () => true,
@@ -66,7 +66,7 @@ describe('mark', () => {
           path: '',
         },
       ])
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(`{"jobDisplayName": "real job name"}`)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(`{"jobDisplayName": "real job name"}`)
       const {context, code} = await runCLI(['--dry-run'], {
         GITHUB_ACTIONS: 'true',
         GITHUB_SERVER_URL: 'url',

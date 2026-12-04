@@ -35,9 +35,7 @@
       "bom-ref": "pom.xml",
       "type": "file",
       "name": "pom.xml",
-      "properties": [
-        {"name": "datadog:package", "value": "pkg:maven/com.example/secure-deserialization@1.0-SNAPSHOT"}
-      ]
+      "properties": [{"name": "datadog:package", "value": "pkg:maven/com.example/secure-deserialization@1.0-SNAPSHOT"}]
     }
   ],
   "vulnerabilities": []

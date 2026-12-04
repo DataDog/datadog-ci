@@ -3,22 +3,22 @@ import {createCommand, makeRunCLI} from '@datadog/datadog-ci-base/helpers/__test
 import * as api from '../api'
 import {PluginCommand as TerraformUploadCommand} from '../commands/upload'
 
-jest.mock('@datadog/datadog-ci-base/helpers/id', () => jest.fn())
-jest.mock('@datadog/datadog-ci-base/commands/git-metadata/library', () => ({
-  isGitRepo: jest.fn().mockResolvedValue(false),
+vi.mock('@datadog/datadog-ci-base/helpers/id', () => ({default: vi.fn()}))
+vi.mock('@datadog/datadog-ci-base/commands/git-metadata/library', () => ({
+  isGitRepo: vi.fn().mockResolvedValue(false),
 }))
-jest.mock('@datadog/datadog-ci-base/commands/git-metadata/git', () => ({
-  newSimpleGit: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/commands/git-metadata/git', () => ({
+  newSimpleGit: vi.fn(),
 }))
-jest.mock('@datadog/datadog-ci-base/commands/git-metadata/gitdb', () => ({
-  uploadToGitDB: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/commands/git-metadata/gitdb', () => ({
+  uploadToGitDB: vi.fn(),
 }))
 
 describe('upload', () => {
   const originalEnv = process.env
 
   beforeEach(() => {
-    jest.resetModules()
+    vi.resetModules()
     process.env = {...originalEnv}
   })
 
@@ -29,7 +29,7 @@ describe('upload', () => {
   describe('execute', () => {
     test('should throw error if API key is undefined', async () => {
       process.env = {}
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(TerraformUploadCommand, {stdout: {write}, stderr: {write}})
       command['artifactType'] = 'plan'
       command['filePaths'] = ['src/__tests__/fixtures/valid-plan.json']
@@ -42,7 +42,7 @@ describe('upload', () => {
 
     test('should reject non-existent file', async () => {
       process.env = {DD_API_KEY: 'test-key'}
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(TerraformUploadCommand, {stderr: {write}})
       command['artifactType'] = 'plan'
       command['filePaths'] = ['src/__tests__/fixtures/does-not-exist.json']
@@ -55,7 +55,7 @@ describe('upload', () => {
 
     test('should reject invalid JSON file', async () => {
       process.env = {DD_API_KEY: 'test-key'}
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(TerraformUploadCommand, {stderr: {write}})
       command['artifactType'] = 'plan'
       command['filePaths'] = ['src/__tests__/fixtures/invalid.json']
@@ -68,8 +68,8 @@ describe('upload', () => {
 
     test('should accept valid plan file', async () => {
       process.env = {DD_API_KEY: 'test-key', DD_GIT_REPOSITORY_URL: 'https://github.com/test/repo'}
-      const stdout = jest.fn()
-      const stderr = jest.fn()
+      const stdout = vi.fn()
+      const stderr = vi.fn()
       const command = createCommand(TerraformUploadCommand, {stdout: {write: stdout}, stderr: {write: stderr}})
       command['artifactType'] = 'plan'
       command['filePaths'] = ['src/__tests__/fixtures/valid-plan.json']
@@ -83,8 +83,8 @@ describe('upload', () => {
 
     test('should accept valid state file', async () => {
       process.env = {DD_API_KEY: 'test-key', DD_GIT_REPOSITORY_URL: 'https://github.com/test/repo'}
-      const stdout = jest.fn()
-      const stderr = jest.fn()
+      const stdout = vi.fn()
+      const stderr = vi.fn()
       const command = createCommand(TerraformUploadCommand, {stdout: {write: stdout}, stderr: {write: stderr}})
       command['artifactType'] = 'state'
       command['filePaths'] = ['src/__tests__/fixtures/valid-state.json']
@@ -98,8 +98,8 @@ describe('upload', () => {
 
     test('should upload multiple valid plan files', async () => {
       process.env = {DD_API_KEY: 'test-key', DD_GIT_REPOSITORY_URL: 'https://github.com/test/repo'}
-      const stdout = jest.fn()
-      const stderr = jest.fn()
+      const stdout = vi.fn()
+      const stderr = vi.fn()
       const command = createCommand(TerraformUploadCommand, {stdout: {write: stdout}, stderr: {write: stderr}})
       command['artifactType'] = 'plan'
       command['filePaths'] = ['src/__tests__/fixtures/valid-plan.json', 'src/__tests__/fixtures/valid-plan.json']
@@ -115,8 +115,8 @@ describe('upload', () => {
 
     test('should return error if any file upload fails', async () => {
       process.env = {DD_API_KEY: 'test-key', DD_GIT_REPOSITORY_URL: 'https://github.com/test/repo'}
-      const stdout = jest.fn()
-      const stderr = jest.fn()
+      const stdout = vi.fn()
+      const stderr = vi.fn()
       const command = createCommand(TerraformUploadCommand, {stdout: {write: stdout}, stderr: {write: stderr}})
       command['artifactType'] = 'plan'
       command['filePaths'] = ['src/__tests__/fixtures/valid-plan.json', 'src/__tests__/fixtures/does-not-exist.json']
@@ -132,7 +132,7 @@ describe('upload', () => {
 
     test('should use repo-id flag when provided', async () => {
       process.env = {DD_API_KEY: 'test-key'}
-      const stdout = jest.fn()
+      const stdout = vi.fn()
       const command = createCommand(TerraformUploadCommand, {stdout: {write: stdout}})
       command['artifactType'] = 'plan'
       command['filePaths'] = ['src/__tests__/fixtures/valid-plan.json']
@@ -146,7 +146,7 @@ describe('upload', () => {
 
     test('should skip git metadata upload when flag is set', async () => {
       process.env = {DD_API_KEY: 'test-key', DD_GIT_REPOSITORY_URL: 'https://github.com/test/repo'}
-      const stdout = jest.fn()
+      const stdout = vi.fn()
       const command = createCommand(TerraformUploadCommand, {stdout: {write: stdout}})
       command['artifactType'] = 'plan'
       command['filePaths'] = ['src/__tests__/fixtures/valid-plan.json']
@@ -162,7 +162,7 @@ describe('upload', () => {
 
     test('should enable verbose logging when flag is set', async () => {
       process.env = {DD_API_KEY: 'test-key', DD_GIT_REPOSITORY_URL: 'https://github.com/test/repo'}
-      const stdout = jest.fn()
+      const stdout = vi.fn()
       const command = createCommand(TerraformUploadCommand, {stdout: {write: stdout}})
       command['artifactType'] = 'plan'
       command['filePaths'] = ['src/__tests__/fixtures/valid-plan.json']
@@ -178,7 +178,7 @@ describe('upload', () => {
   describe('uploadTerraformArtifact', () => {
     test('should compute file hash and size', async () => {
       process.env = {DD_API_KEY: 'test-key', DD_GIT_REPOSITORY_URL: 'https://github.com/test/repo'}
-      const stdout = jest.fn()
+      const stdout = vi.fn()
       const command = createCommand(TerraformUploadCommand, {stdout: {write: stdout}})
       command['artifactType'] = 'plan'
       command['filePaths'] = ['src/__tests__/fixtures/valid-plan.json']
@@ -198,7 +198,7 @@ describe('upload', () => {
         DD_GIT_REPOSITORY_URL: 'https://github.com/test/repo',
         DD_GIT_COMMIT_SHA: 'abc123',
       }
-      const stdout = jest.fn()
+      const stdout = vi.fn()
       const command = createCommand(TerraformUploadCommand, {stdout: {write: stdout}})
       command['artifactType'] = 'plan'
       command['filePaths'] = ['src/__tests__/fixtures/valid-plan.json']
@@ -212,16 +212,16 @@ describe('upload', () => {
 
   describe('expected plans', () => {
     const runCLI = makeRunCLI(TerraformUploadCommand, ['terraform', 'upload'], {skipResetEnv: true})
-    const uploadMock = jest.fn().mockResolvedValue({status: 200})
+    const uploadMock = vi.fn().mockResolvedValue({status: 200})
 
     beforeEach(() => {
       uploadMock.mockClear()
-      jest.spyOn(api, 'apiConstructor').mockReturnValue({uploadTerraformArtifact: uploadMock})
+      vi.spyOn(api, 'apiConstructor').mockReturnValue({uploadTerraformArtifact: uploadMock})
       process.env = {DD_API_KEY: 'test-key', DD_GIT_REPOSITORY_URL: 'https://github.com/test/repo'}
     })
 
     afterEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     const planArgs = ['plan', 'src/__tests__/fixtures/valid-plan.json', '--skip-git-metadata-upload']

@@ -1,49 +1,57 @@
-jest.mock('fs', () => ({
-  ...jest.requireActual('fs'),
-  readFile: jest.fn().mockImplementation((a, b, callback) => callback({code: 'ENOENT'})),
+const {getToken, updateTags, deleteAzureResource, moveAside, deleteTemporaryTrees, webAppsOperations} = vi.hoisted(
+  () => ({
+    getToken: vi.fn(),
+    updateTags: vi.fn().mockResolvedValue({}),
+    deleteAzureResource: vi.fn().mockResolvedValue({}),
+    moveAside: vi.fn(),
+    deleteTemporaryTrees: vi.fn(),
+    webAppsOperations: {
+      get: vi.fn(),
+      getConfiguration: vi.fn(),
+      deleteSiteContainer: vi.fn(),
+      listApplicationSettings: vi.fn(),
+      updateApplicationSettings: vi.fn(),
+      listSiteExtensions: vi.fn(),
+      getSlot: vi.fn(),
+      getConfigurationSlot: vi.fn(),
+      deleteSiteContainerSlot: vi.fn(),
+      listApplicationSettingsSlot: vi.fn(),
+      updateApplicationSettingsSlot: vi.fn(),
+      listSiteExtensionsSlot: vi.fn(),
+      listSlotConfigurationNames: vi.fn(),
+      updateSlotConfigurationNames: vi.fn(),
+    },
+  })
+)
+
+vi.mock('fs', async () => ({
+  ...(await vi.importActual('fs')),
+  readFile: vi.fn().mockImplementation((a, b, callback) => callback({code: 'ENOENT'})),
 }))
 
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
+vi.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
 
-const getToken = jest.fn()
-
-jest.mock('@azure/identity', () => ({
-  DefaultAzureCredential: jest.fn().mockImplementation(() => ({
-    getToken,
-  })),
+vi.mock('@azure/identity', () => ({
+  // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+  DefaultAzureCredential: vi.fn().mockImplementation(function () {
+    return {
+      getToken,
+    }
+  }),
 }))
 
-const webAppsOperations = {
-  get: jest.fn(),
-  getConfiguration: jest.fn(),
-  deleteSiteContainer: jest.fn(),
-  listApplicationSettings: jest.fn(),
-  updateApplicationSettings: jest.fn(),
-  listSiteExtensions: jest.fn(),
-  getSlot: jest.fn(),
-  getConfigurationSlot: jest.fn(),
-  deleteSiteContainerSlot: jest.fn(),
-  listApplicationSettingsSlot: jest.fn(),
-  updateApplicationSettingsSlot: jest.fn(),
-  listSiteExtensionsSlot: jest.fn(),
-  listSlotConfigurationNames: jest.fn(),
-  updateSlotConfigurationNames: jest.fn(),
-}
-
-const updateTags = jest.fn().mockResolvedValue({})
-const deleteAzureResource = jest.fn().mockResolvedValue({})
-
-const moveAside = jest.fn()
-const deleteTemporaryTrees = jest.fn()
-jest.mock('../kudu', () => ({
-  getKuduClient: jest.fn().mockImplementation(async () => ({moveAside, deleteTemporaryTrees})),
+vi.mock('../kudu', () => ({
+  getKuduClient: vi.fn().mockImplementation(async () => ({moveAside, deleteTemporaryTrees})),
 }))
 
-jest.mock('@azure/arm-resources', () => ({
-  ResourceManagementClient: jest.fn().mockImplementation(() => ({
-    tagsOperations: {beginCreateOrUpdateAtScopeAndWait: updateTags},
-    resources: {beginDeleteByIdAndWait: deleteAzureResource},
-  })),
+vi.mock('@azure/arm-resources', () => ({
+  // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+  ResourceManagementClient: vi.fn().mockImplementation(function () {
+    return {
+      tagsOperations: {beginCreateOrUpdateAtScopeAndWait: updateTags},
+      resources: {beginDeleteByIdAndWait: deleteAzureResource},
+    }
+  }),
 }))
 
 import {makeRunCLI} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
@@ -64,11 +72,14 @@ import {
   SLOT_ARGS,
 } from './common'
 
-jest.mock('@azure/arm-appservice', () => ({
-  WebSiteManagementClient: jest.fn().mockImplementation(() => ({
-    subscriptionId: NULL_SUBSCRIPTION_ID,
-    webApps: webAppsOperations,
-  })),
+vi.mock('@azure/arm-appservice', () => ({
+  // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+  WebSiteManagementClient: vi.fn().mockImplementation(function () {
+    return {
+      subscriptionId: NULL_SUBSCRIPTION_ID,
+      webApps: webAppsOperations,
+    }
+  }),
 }))
 
 async function* asyncIterable<T>(...items: T[]): AsyncGenerator<T> {
@@ -82,7 +93,7 @@ describe('aas instrument', () => {
 
   describe('execute', () => {
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       getToken.mockClear().mockResolvedValue({token: 'token'})
       webAppsOperations.get.mockReset().mockResolvedValue({
         ...CONTAINER_WEB_APP,

@@ -1,7 +1,9 @@
-jest.mock('inquirer')
-import {prompt} from 'inquirer'
+vi.mock('inquirer')
+import inquirer from 'inquirer'
 
 import {confirmationQuestion, requestConfirmation, requestFilePath} from '../prompt'
+
+const prompt = inquirer.prompt
 
 describe('prompt', () => {
   describe('confirmationQuestion', () => {

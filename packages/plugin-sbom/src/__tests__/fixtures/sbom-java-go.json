@@ -2859,9 +2859,7 @@
     },
     {
       "ref": "pkg:maven/com.google.api.grpc/proto-google-common-protos@2.17.0",
-      "dependsOn": [
-        "pkg:maven/com.google.protobuf/protobuf-java@3.22.5"
-      ]
+      "dependsOn": ["pkg:maven/com.google.protobuf/protobuf-java@3.22.5"]
     },
     {
       "ref": "pkg:maven/com.google.api/api-common@2.15.0",
@@ -2914,10 +2912,7 @@
     },
     {
       "ref": "pkg:maven/com.spotify/futures-extra@4.3.1",
-      "dependsOn": [
-        "pkg:maven/com.google.api/api-common@2.15.0",
-        "pkg:maven/com.google.guava/guava@32.0.1-android"
-      ]
+      "dependsOn": ["pkg:maven/com.google.api/api-common@2.15.0", "pkg:maven/com.google.guava/guava@32.0.1-android"]
     },
     {
       "ref": "pkg:maven/commons-cli/commons-cli@1.5.0",
@@ -2944,21 +2939,15 @@
     },
     {
       "ref": "pkg:maven/io.grpc/grpc-core@1.57.2",
-      "dependsOn": [
-        "pkg:maven/io.grpc/grpc-api@1.57.2"
-      ]
+      "dependsOn": ["pkg:maven/io.grpc/grpc-api@1.57.2"]
     },
     {
       "ref": "pkg:maven/io.grpc/grpc-netty-shaded@1.57.2",
-      "dependsOn": [
-        "pkg:maven/io.grpc/grpc-core@1.57.2"
-      ]
+      "dependsOn": ["pkg:maven/io.grpc/grpc-core@1.57.2"]
     },
     {
       "ref": "pkg:maven/io.grpc/grpc-protobuf-lite@1.57.2",
-      "dependsOn": [
-        "pkg:maven/io.grpc/grpc-api@1.57.2"
-      ]
+      "dependsOn": ["pkg:maven/io.grpc/grpc-api@1.57.2"]
     },
     {
       "ref": "pkg:maven/io.grpc/grpc-protobuf@1.57.2",
@@ -2972,10 +2961,7 @@
     },
     {
       "ref": "pkg:maven/io.grpc/grpc-stub@1.57.2",
-      "dependsOn": [
-        "pkg:maven/com.google.guava/guava@32.0.1-android",
-        "pkg:maven/io.grpc/grpc-api@1.57.2"
-      ]
+      "dependsOn": ["pkg:maven/com.google.guava/guava@32.0.1-android", "pkg:maven/io.grpc/grpc-api@1.57.2"]
     },
     {
       "ref": "pkg:maven/io.opentelemetry.instrumentation/opentelemetry-grpc-1.6@1.29.0-alpha",
@@ -2994,21 +2980,15 @@
     },
     {
       "ref": "pkg:maven/io.opentelemetry.instrumentation/opentelemetry-instrumentation-api@1.29.0",
-      "dependsOn": [
-        "pkg:maven/io.opentelemetry/opentelemetry-api@1.29.0"
-      ]
+      "dependsOn": ["pkg:maven/io.opentelemetry/opentelemetry-api@1.29.0"]
     },
     {
       "ref": "pkg:maven/io.opentelemetry.proto/opentelemetry-proto@1.0.0-alpha",
-      "dependsOn": [
-        "pkg:maven/com.google.protobuf/protobuf-java@3.22.5"
-      ]
+      "dependsOn": ["pkg:maven/com.google.protobuf/protobuf-java@3.22.5"]
     },
     {
       "ref": "pkg:maven/io.opentelemetry/opentelemetry-api@1.29.0",
-      "dependsOn": [
-        "pkg:maven/io.opentelemetry/opentelemetry-context@1.29.0"
-      ]
+      "dependsOn": ["pkg:maven/io.opentelemetry/opentelemetry-context@1.29.0"]
     },
     {
       "ref": "pkg:maven/io.opentelemetry/opentelemetry-context@1.29.0",
@@ -3024,21 +3004,15 @@
     },
     {
       "ref": "pkg:maven/io.opentelemetry/opentelemetry-extension-trace-propagators@1.29.0",
-      "dependsOn": [
-        "pkg:maven/io.opentelemetry/opentelemetry-api@1.29.0"
-      ]
+      "dependsOn": ["pkg:maven/io.opentelemetry/opentelemetry-api@1.29.0"]
     },
     {
       "ref": "pkg:maven/io.opentelemetry/opentelemetry-sdk-common@1.29.0",
-      "dependsOn": [
-        "pkg:maven/io.opentelemetry/opentelemetry-api@1.29.0"
-      ]
+      "dependsOn": ["pkg:maven/io.opentelemetry/opentelemetry-api@1.29.0"]
     },
     {
       "ref": "pkg:maven/io.opentelemetry/opentelemetry-sdk-extension-autoconfigure-spi@1.29.0",
-      "dependsOn": [
-        "pkg:maven/io.opentelemetry/opentelemetry-sdk@1.29.0"
-      ]
+      "dependsOn": ["pkg:maven/io.opentelemetry/opentelemetry-sdk@1.29.0"]
     },
     {
       "ref": "pkg:maven/io.opentelemetry/opentelemetry-sdk-extension-autoconfigure@1.29.0",
@@ -3080,9 +3054,7 @@
     },
     {
       "ref": "pkg:maven/io.opentelemetry/opentelemetry-semconv@1.29.0-alpha",
-      "dependsOn": [
-        "pkg:maven/io.opentelemetry/opentelemetry-api@1.29.0"
-      ]
+      "dependsOn": ["pkg:maven/io.opentelemetry/opentelemetry-api@1.29.0"]
     },
     {
       "ref": "pkg:maven/javax.activation/javax.activation-api@1.2.0",
@@ -3094,9 +3066,7 @@
     },
     {
       "ref": "pkg:maven/javax.xml.bind/jaxb-api@2.3.1",
-      "dependsOn": [
-        "pkg:maven/javax.activation/javax.activation-api@1.2.0"
-      ]
+      "dependsOn": ["pkg:maven/javax.activation/javax.activation-api@1.2.0"]
     },
     {
       "ref": "pkg:maven/org.apache.commons/commons-compress@1.24.0",
@@ -3120,9 +3090,7 @@
     },
     {
       "ref": "pkg:maven/org.apache.logging.log4j/log4j-1.2-api@2.20.0",
-      "dependsOn": [
-        "pkg:maven/org.apache.logging.log4j/log4j-api@2.20.0"
-      ]
+      "dependsOn": ["pkg:maven/org.apache.logging.log4j/log4j-api@2.20.0"]
     },
     {
       "ref": "pkg:maven/org.apache.logging.log4j/log4j-api@2.20.0",
@@ -3130,16 +3098,11 @@
     },
     {
       "ref": "pkg:maven/org.apache.logging.log4j/log4j-core@2.20.0",
-      "dependsOn": [
-        "pkg:maven/org.apache.logging.log4j/log4j-api@2.20.0"
-      ]
+      "dependsOn": ["pkg:maven/org.apache.logging.log4j/log4j-api@2.20.0"]
     },
     {
       "ref": "pkg:maven/org.bouncycastle/bcpkix-jdk18on@1.76",
-      "dependsOn": [
-        "pkg:maven/org.bouncycastle/bcprov-jdk18on@1.76",
-        "pkg:maven/org.bouncycastle/bcutil-jdk18on@1.76"
-      ]
+      "dependsOn": ["pkg:maven/org.bouncycastle/bcprov-jdk18on@1.76", "pkg:maven/org.bouncycastle/bcutil-jdk18on@1.76"]
     },
     {
       "ref": "pkg:maven/org.bouncycastle/bcprov-jdk18on@1.76",
@@ -3147,9 +3110,7 @@
     },
     {
       "ref": "pkg:maven/org.bouncycastle/bcutil-jdk18on@1.76",
-      "dependsOn": [
-        "pkg:maven/org.bouncycastle/bcprov-jdk18on@1.76"
-      ]
+      "dependsOn": ["pkg:maven/org.bouncycastle/bcprov-jdk18on@1.76"]
     },
     {
       "ref": "pkg:maven/org.checkerframework/checker-qual@3.33.0",
@@ -3193,9 +3154,7 @@
     },
     {
       "ref": "pkg:maven/org.miracl.milagro.amcl/milagro-crypto-java@0.4.0",
-      "dependsOn": [
-        "pkg:maven/org.apache.commons/commons-math3@3.6.1"
-      ]
+      "dependsOn": ["pkg:maven/org.apache.commons/commons-math3@3.6.1"]
     },
     {
       "ref": "pkg:maven/org.yaml/snakeyaml@2.1",

@@ -1,24 +1,27 @@
+/* oxlint-disable prefer-arrow/prefer-arrow-functions -- `new FormData()` requires a constructible mock */
 import FormData from 'form-data'
 
 import {uploadTerraformArtifact} from '../api'
 
-jest.mock('form-data', () => {
-  return jest.fn().mockImplementation(() => ({
-    append: jest.fn(),
-    getHeaders: jest.fn().mockReturnValue({'content-type': 'multipart/form-data'}),
-  }))
-})
+vi.mock('form-data', () => ({
+  default: vi.fn(function () {
+    return {
+      append: vi.fn(),
+      getHeaders: vi.fn().mockReturnValue({'content-type': 'multipart/form-data'}),
+    }
+  }),
+}))
 
 describe('uploadTerraformArtifact', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('creates multipart form with event and gzipped file', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -26,7 +29,9 @@ describe('uploadTerraformArtifact', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       artifactType: 'plan' as const,
@@ -49,7 +54,7 @@ describe('uploadTerraformArtifact', () => {
 
     // Verify event contains correct fields
     const eventCall = appendMock.mock.calls.find((call) => call[0] === 'event')
-    const eventJson = JSON.parse(eventCall[1])
+    const eventJson = JSON.parse(eventCall?.[1])
 
     expect(eventJson.type).toBe('terraform_artifact')
     expect(eventJson.track_type).toBe('ciiac')
@@ -80,10 +85,10 @@ describe('uploadTerraformArtifact', () => {
   })
 
   it('creates event for state artifact type', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -91,7 +96,9 @@ describe('uploadTerraformArtifact', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       artifactType: 'state' as const,
@@ -107,7 +114,7 @@ describe('uploadTerraformArtifact', () => {
     await uploader(payload)
 
     const eventCall = appendMock.mock.calls.find((call) => call[0] === 'event')
-    const eventJson = JSON.parse(eventCall[1])
+    const eventJson = JSON.parse(eventCall?.[1])
 
     expect(eventJson.artifact_type).toBe('state')
 
@@ -119,10 +126,10 @@ describe('uploadTerraformArtifact', () => {
   })
 
   it('includes repo_id when provided', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -130,7 +137,9 @@ describe('uploadTerraformArtifact', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       artifactType: 'plan' as const,
@@ -146,16 +155,16 @@ describe('uploadTerraformArtifact', () => {
     await uploader(payload)
 
     const eventCall = appendMock.mock.calls.find((call) => call[0] === 'event')
-    const eventJson = JSON.parse(eventCall[1])
+    const eventJson = JSON.parse(eventCall?.[1])
 
     expect(eventJson.repo_id).toBe('github.com/custom/repo')
   })
 
   it('excludes repo_id when not provided', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -163,7 +172,9 @@ describe('uploadTerraformArtifact', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       artifactType: 'plan' as const,
@@ -179,16 +190,16 @@ describe('uploadTerraformArtifact', () => {
     await uploader(payload)
 
     const eventCall = appendMock.mock.calls.find((call) => call[0] === 'event')
-    const eventJson = JSON.parse(eventCall[1])
+    const eventJson = JSON.parse(eventCall?.[1])
 
     expect(eventJson).not.toHaveProperty('repo_id')
   })
 
   it('includes all spanTags in event envelope', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -196,7 +207,9 @@ describe('uploadTerraformArtifact', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       artifactType: 'plan' as const,
@@ -218,7 +231,7 @@ describe('uploadTerraformArtifact', () => {
     await uploader(payload)
 
     const eventCall = appendMock.mock.calls.find((call) => call[0] === 'event')
-    const eventJson = JSON.parse(eventCall[1])
+    const eventJson = JSON.parse(eventCall?.[1])
 
     expect(eventJson['git.repository_url']).toBe('https://github.com/test/repo')
     expect(eventJson['git.commit.sha']).toBe('abc123')
@@ -228,10 +241,10 @@ describe('uploadTerraformArtifact', () => {
   })
 
   it('gzips file content before appending', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -239,7 +252,9 @@ describe('uploadTerraformArtifact', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       artifactType: 'plan' as const,
@@ -256,7 +271,7 @@ describe('uploadTerraformArtifact', () => {
 
     // Find the iac_file call
     const fileCall = appendMock.mock.calls.find((call) => call[0] === 'iac_file')
-    const gzippedContent = fileCall[1]
+    const gzippedContent = fileCall?.[1]
 
     // Verify it's a Buffer (gzipped data)
     expect(Buffer.isBuffer(gzippedContent)).toBe(true)
@@ -266,12 +281,14 @@ describe('uploadTerraformArtifact', () => {
 
   describe('expected_plan_count', () => {
     const uploadAndGetEvent = async (expectedPlanCount?: number) => {
-      const appendMock = jest.fn()
+      const appendMock = vi.fn()
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-ignore override constructor
-      FormData.mockImplementation(() => ({append: appendMock, getHeaders: jest.fn().mockReturnValue({})}))
+      FormData.mockImplementation(function () {
+        return {append: appendMock, getHeaders: vi.fn().mockReturnValue({})}
+      })
 
-      await uploadTerraformArtifact(jest.fn().mockResolvedValue({status: 200}))({
+      await uploadTerraformArtifact(vi.fn().mockResolvedValue({status: 200}))({
         artifactType: 'plan',
         filePath: '/path/to/plan.json',
         fileContent: '{}',
@@ -281,7 +298,7 @@ describe('uploadTerraformArtifact', () => {
         expectedPlanCount,
       })
 
-      return JSON.parse(appendMock.mock.calls.find((call) => call[0] === 'event')[1])
+      return JSON.parse(appendMock.mock.calls.find((call) => call[0] === 'event')?.[1])
     }
 
     it('includes expected_plan_count when provided', async () => {

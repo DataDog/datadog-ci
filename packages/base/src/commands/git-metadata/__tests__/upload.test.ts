@@ -1,3 +1,5 @@
+import type {MockInstance} from 'vitest'
+
 import {makeRunCLI} from '../../../helpers/__tests__/testing-tools'
 import {UploadStatus} from '../../../helpers/upload'
 import * as gitdbModule from '../gitdb'
@@ -6,18 +8,18 @@ import {GitMetadataUploadCommand} from '../upload'
 
 describe('execute', () => {
   const runCLI = makeRunCLI(GitMetadataUploadCommand, ['git-metadata', 'upload', '--dry-run'])
-  let mockUploadToGitDB: jest.SpyInstance
-  let mockUploadRepository: jest.SpyInstance
+  let mockUploadToGitDB: MockInstance
+  let mockUploadRepository: MockInstance
 
   beforeEach(() => {
-    mockUploadToGitDB = jest.spyOn(gitdbModule, 'uploadToGitDB').mockResolvedValue(undefined)
-    mockUploadRepository = jest
+    mockUploadToGitDB = vi.spyOn(gitdbModule, 'uploadToGitDB').mockResolvedValue(undefined)
+    mockUploadRepository = vi
       .spyOn(libraryModule, 'uploadRepository')
-      .mockReturnValue(jest.fn(() => Promise.resolve(UploadStatus.Success)))
+      .mockReturnValue(vi.fn(() => Promise.resolve(UploadStatus.Success)))
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('runCLI', async () => {

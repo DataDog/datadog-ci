@@ -8,7 +8,7 @@ import {JSONReporter} from '../../reporters/json'
 import {getBrowserResult, getBrowserTest} from '../fixtures'
 
 describe('JSON reporter', () => {
-  const writeMock: Writable['write'] = jest.fn()
+  const writeMock: Writable['write'] = vi.fn()
   const commandMock: Args = {
     context: {stdout: {write: writeMock}} as unknown as CommandContext,
     jsonReport: 'report',
@@ -18,8 +18,8 @@ describe('JSON reporter', () => {
 
   beforeEach(() => {
     reporter = new JSONReporter(commandMock)
-    jest.restoreAllMocks()
-    jest.clearAllMocks()
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
   })
 
   test("should append '.json' to destination if it isn't there", () => {

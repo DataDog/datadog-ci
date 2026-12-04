@@ -1,11 +1,11 @@
 import type * as Undici from 'undici'
 
-jest.mock('undici', () => {
-  const actualUndici = jest.requireActual<typeof Undici>('undici')
+vi.mock('undici', async () => {
+  const actualUndici = await vi.importActual<typeof Undici>('undici')
 
   return {
     ...actualUndici,
-    fetch: jest.fn(),
+    fetch: vi.fn(),
   }
 })
 
@@ -25,7 +25,7 @@ type MockFetchResponse = {
   text: () => Promise<string>
 }
 
-const mockedFetch = jest.mocked(fetch)
+const mockedFetch = vi.mocked(fetch)
 const getLastFetchHeaders = (): Record<string, string> => {
   const lastCall = mockedFetch.mock.calls.at(-1)
   if (!lastCall) {
@@ -57,7 +57,7 @@ describe('httpRequest', () => {
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('adds the default datadog-ci user agent header', async () => {

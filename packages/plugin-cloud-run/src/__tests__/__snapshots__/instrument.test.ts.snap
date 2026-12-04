@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`InstrumentCommand snapshot tests interactive mode 1`] = `
+exports[`InstrumentCommand > snapshot tests > interactive mode 1`] = `
 "
 🐶 Instrumenting Cloud Run service(s)
 
@@ -136,7 +136,7 @@ exports[`InstrumentCommand snapshot tests interactive mode 1`] = `
 "
 `;
 
-exports[`InstrumentCommand snapshot tests prints dry run data with basic flags 1`] = `
+exports[`InstrumentCommand > snapshot tests > prints dry run data with basic flags 1`] = `
 "
 [Dry Run] 🐶 Instrumenting Cloud Run service(s)
 

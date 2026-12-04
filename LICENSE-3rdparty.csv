@@ -102,3 +102,4 @@ syncpack,dev,MIT,Copyright (c) 2017-2023 Jamie Mason
 tsdown,dev,MIT,Copyright (c) 2025-present VoidZero Inc. & Contributors
 webpack-sources,import,MIT,Copyright (c) 2017 JS Foundation and other contributors
 source-map,dev,BSD-3-Clause,Copyright 2009-2011 Mozilla Foundation and contributors
+vitest,dev,MIT,Copyright (c) 2021-Present VoidZero Inc. and Vitest contributors

@@ -292,9 +292,7 @@
   "dependencies": [
     {
       "ref": "1b5cf507-a04a-48f0-9a74-1937ff023292",
-      "dependsOn": [
-        "5993a3e8-b262-4c8f-90e2-3b4c28f694d3"
-      ]
+      "dependsOn": ["5993a3e8-b262-4c8f-90e2-3b4c28f694d3"]
     },
     {
       "ref": "5993a3e8-b262-4c8f-90e2-3b4c28f694d3",

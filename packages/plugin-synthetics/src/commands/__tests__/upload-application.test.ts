@@ -12,13 +12,13 @@ import * as mobile from '../../mobile'
 describe('upload-application', () => {
   beforeEach(() => {
     process.env = {}
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('resolveConfig', () => {
     test('resolves accessToken with the precedence config file < ENV < CLI', async () => {
       const resolveAccessToken = async (env: NodeJS.ProcessEnv, cliAccessToken?: string) => {
-        jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
+        vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
           ...baseConfig,
           accessToken: 'config_file_access_token',
         }))
@@ -123,7 +123,7 @@ describe('upload-application', () => {
     })
 
     test('override from config file < ENV < CLI', async () => {
-      jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
+      vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
         ...baseConfig,
         apiKey: 'api_key_config_file',
         appKey: 'app_key_config_file',
@@ -159,13 +159,13 @@ describe('upload-application', () => {
 
   describe('reporting version UUID', () => {
     test('UUID is reported when present', async () => {
-      jest.spyOn(mobile, 'uploadMobileApplicationVersion').mockResolvedValue({
+      vi.spyOn(mobile, 'uploadMobileApplicationVersion').mockResolvedValue({
         valid_app_result: {
           app_version_uuid: 'fake-uuid',
         },
       } as MobileAppUploadResult)
 
-      const writeMock = jest.fn()
+      const writeMock = vi.fn()
       const command = createCommand(UploadApplicationCommand, {stdout: {write: writeMock}})
 
       expect(await command['execute']()).toBe(0)
@@ -173,11 +173,11 @@ describe('upload-application', () => {
     })
 
     test('the command fails when no UUID is present', async () => {
-      jest.spyOn(mobile, 'uploadMobileApplicationVersion').mockResolvedValue({
+      vi.spyOn(mobile, 'uploadMobileApplicationVersion').mockResolvedValue({
         valid_app_result: undefined,
       } as MobileAppUploadResult)
 
-      const writeMock = jest.fn()
+      const writeMock = vi.fn()
       const command = createCommand(UploadApplicationCommand, {stdout: {write: writeMock}})
 
       expect(await command['execute']()).toBe(1)
@@ -202,10 +202,10 @@ describe('upload-application', () => {
       ],
       ['Unknown error', new Error('Unknown error'), 'An unexpected error occurred: Error: Unknown error\n    at '],
     ])('%s', async (_, error, expectedMessage) => {
-      const writeMock = jest.fn()
+      const writeMock = vi.fn()
       const command = createCommand(UploadApplicationCommand, {stdout: {write: writeMock}})
 
-      jest.spyOn(mobile, 'uploadMobileApplicationVersion').mockImplementation(() => {
+      vi.spyOn(mobile, 'uploadMobileApplicationVersion').mockImplementation(() => {
         throw error
       })
 

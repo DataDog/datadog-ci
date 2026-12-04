@@ -2,6 +2,7 @@ import fs from 'fs'
 import os from 'os'
 
 import type {MultipartFileValue, MultipartPayload, MultipartStringValue} from '@datadog/datadog-ci-base/helpers/upload'
+import type {Mock} from 'vitest'
 
 import {createCommand, makeRunCLI} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {getRepositoryData, TrackedFilesMatcher} from '@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'
@@ -24,18 +25,17 @@ const fixtureDir = 'src/commands/jvm-mappings/__tests__/fixtures'
 const mappingFile = `${fixtureDir}/mapping.txt`
 const buildId = '01234567-89ab-cdef-0123-456789abcdef'
 
-jest.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'),
-  getRepositoryData: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data')),
+  getRepositoryData: vi.fn(),
 }))
 
-jest.mock('../helpers', () => ({
-  ...jest.requireActual('../helpers'),
-  uploadMultipartHelper: jest.fn(),
+vi.mock('../helpers', async () => ({
+  ...(await vi.importActual('../helpers')),
+  uploadMultipartHelper: vi.fn(),
 }))
 
-const uploadedPayload = (): MultipartPayload =>
-  (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+const uploadedPayload = (): MultipartPayload => (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
 
 const uploadedEvent = () => JSON.parse((uploadedPayload().content.get('event') as MultipartStringValue).value)
 
@@ -59,9 +59,9 @@ describe('jvm-mappings upload', () => {
   }
 
   beforeEach(() => {
-    ;(getRepositoryData as jest.Mock).mockReset()
-    ;(uploadMultipartHelper as jest.Mock).mockReset()
-    ;(uploadMultipartHelper as jest.Mock).mockResolvedValue(UploadStatus.Success)
+    ;(getRepositoryData as Mock).mockReset()
+    ;(uploadMultipartHelper as Mock).mockReset()
+    ;(uploadMultipartHelper as Mock).mockResolvedValue(UploadStatus.Success)
   })
 
   describe('parameter validation', () => {
@@ -279,7 +279,7 @@ describe('jvm-mappings upload', () => {
       const file = uploadedPayload().content.get('jvm_mapping_file') as MultipartFileValue
       expect(file.path).toBe(mappingFile)
       expect(file.options.filename).toBe('jvm_mapping')
-      expect((uploadMultipartHelper as jest.Mock).mock.calls[0][2]).toMatchObject({retries: 5, useGzip: true})
+      expect((uploadMultipartHelper as Mock).mock.calls[0][2]).toMatchObject({retries: 5, useGzip: true})
       expect(output).toContain('Uploaded symbol 1 file in')
     })
 
@@ -320,7 +320,7 @@ describe('jvm-mappings upload', () => {
     })
 
     test('attaches the git metadata', async () => {
-      ;(getRepositoryData as jest.Mock).mockResolvedValueOnce({
+      ;(getRepositoryData as Mock).mockResolvedValueOnce({
         hash: 'fake-git-hash',
         remote: 'fake-git-remote',
         trackedFilesMatcher: new TrackedFilesMatcher(['./MainActivity.kt']),
@@ -335,7 +335,7 @@ describe('jvm-mappings upload', () => {
     })
 
     test('reports a failed upload in the summary, with exit code 0', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue(UploadStatus.Failure)
+      ;(uploadMultipartHelper as Mock).mockResolvedValue(UploadStatus.Failure)
 
       const {exitCode, output} = await runCommand(() => undefined)
 

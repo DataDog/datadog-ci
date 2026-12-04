@@ -878,7 +878,7 @@ describe('elf', () => {
 
     beforeAll(async () => {
       tmpDirectory = await createUniqueTmpDirectory()
-      jest.spyOn(elfModule, 'getSupportedBfdTargetsCached').mockResolvedValue(['elf64-x86-64'])
+      vi.spyOn(elfModule, 'getSupportedBfdTargetsCached').mockResolvedValue(['elf64-x86-64'])
     })
 
     const checkCopyDebugInfo = async (elfFile: string) => {
@@ -946,7 +946,7 @@ describe('elf', () => {
       const metadata = await getElfFileMetadata(filename)
       const ehFrame = metadata.sectionHeaders.find((section) => section.name === '.eh_frame')!
       ehFrame.sh_flags = flags
-      const executeSpy = jest.spyOn(utils, 'execute').mockResolvedValue({stdout: '', stderr: ''})
+      const executeSpy = vi.spyOn(utils, 'execute').mockResolvedValue({stdout: '', stderr: ''})
       hasZstdSupport.value = false
 
       await copyElfDebugInfo(filename, `${tmpDirectory}/unwind.debug`, metadata, true, true)
@@ -955,7 +955,7 @@ describe('elf', () => {
     })
 
     test('no zstd support', async () => {
-      const executeSpy = jest.spyOn(utils, 'execute').mockImplementation(async (cmd) => {
+      const executeSpy = vi.spyOn(utils, 'execute').mockImplementation(async (cmd) => {
         if (cmd === 'objcopy --help') {
           return {
             stdout: '--compress-debug-sections[={none|zlib}] Compress DWARF debug sections',
@@ -986,7 +986,7 @@ describe('elf', () => {
     })
 
     test('zstd option available and objcopy built with zstd support', async () => {
-      const executeSpy = jest.spyOn(utils, 'execute').mockImplementation(async (cmd) => {
+      const executeSpy = vi.spyOn(utils, 'execute').mockImplementation(async (cmd) => {
         if (cmd === 'objcopy --help') {
           return {
             stdout: '--compress-debug-sections[={none|zlib|zstd}] Compress DWARF debug sections',
@@ -1017,7 +1017,7 @@ describe('elf', () => {
     })
 
     test('zstd option available but objcopy not built with zstd support', async () => {
-      const executeSpy = jest.spyOn(utils, 'execute').mockImplementation(async (cmd) => {
+      const executeSpy = vi.spyOn(utils, 'execute').mockImplementation(async (cmd) => {
         if (cmd === 'objcopy --help') {
           return {
             stdout: '--compress-debug-sections[={none|zlib|zstd}] Compress DWARF debug sections',
@@ -1058,7 +1058,7 @@ describe('elf', () => {
     })
 
     test('memoized value is reused', async () => {
-      const executeSpy = jest.spyOn(utils, 'execute').mockImplementation(async (cmd) => {
+      const executeSpy = vi.spyOn(utils, 'execute').mockImplementation(async (cmd) => {
         if (cmd === 'objcopy --help') {
           return {
             stdout: '--compress-debug-sections[={none|zlib}] Compress DWARF debug sections',
