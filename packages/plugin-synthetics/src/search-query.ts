@@ -78,16 +78,32 @@ const escapeUnescaped = (text: string, chars: string): string => {
   return result
 }
 
+// Characters the search syntax reserves, except the `*` and `?` wildcards, quotes and backslashes
+// (values with quotes are left alone, existing escapes are kept) and a hyphen inside a term.
+const RESERVED_IN_VALUE = ':!{}[]^~+=&|<>\u201c\u201d'
+
+/** Whether `text` is an unquoted `key:value` (not the `*:*` match-all, not an empty key or value). */
+const isUnquotedKeyValue = (text: string): boolean => {
+  if (text.includes('"')) {
+    return false
+  }
+  const colon = findUnescaped(text, ':')
+
+  return colon > 0 && colon < text.length - 1 && text.slice(0, colon) !== '*'
+}
+
 /**
- * `key:value` as a `tag:` value: quoted (`"key:value"`), or with its colons escaped when it uses wildcards
- * or escapes, which quoting would turn into literal characters.
+ * `key:value` as a `tag:` value: quoted (`"key:value"`), or with its reserved characters escaped when it
+ * uses wildcards or escapes, which quoting would turn into literal characters.
  */
 const formatTagValue = (value: string): string => {
-  if (value.startsWith('"') || value.includes('"') || findUnescaped(value, ':') === -1) {
+  if (!isUnquotedKeyValue(value)) {
     return value
   }
   if (findUnescaped(value, '*?') !== -1 || value.includes('\\')) {
-    return escapeUnescaped(value, ':[]')
+    const escaped = escapeUnescaped(value, RESERVED_IN_VALUE)
+
+    return escaped.startsWith('-') ? `\\${escaped}` : escaped
   }
 
   return `"${value}"`
@@ -101,14 +117,18 @@ const normalizeTagWord = (word: string): string => {
 
 /**
  * Rewrites `tag:(key:value OR key2:value2)` into `(tag:"key:value" OR tag:"key2:value2")`.
- * Returns undefined when the group has nothing to rewrite or is nested.
+ * Returns undefined when the group has nothing to rewrite, holds anything but plain values and
+ * `key:value` items (such as the `*:*` match-all), or is nested.
  */
 const normalizeTagGroup = (negation: string, inner: Token[]): string | undefined => {
   if (inner.some((token) => token.type !== 'space' && token.type !== 'word')) {
     return undefined
   }
-  const items = inner.filter((token) => token.type === 'word' && !OPERATORS.has(token.text))
-  if (!items.some((item) => findUnescaped(item.text.replace(/^-/, ''), ':') !== -1)) {
+  const items = inner
+    .filter((token) => token.type === 'word' && !OPERATORS.has(token.text))
+    .map((token) => token.text.replace(/^-/, ''))
+  const isPlainValue = (item: string) => !item.includes('"') && findUnescaped(item, ':') === -1
+  if (!items.every((item) => isPlainValue(item) || isUnquotedKeyValue(item)) || items.every(isPlainValue)) {
     return undefined
   }
 
@@ -124,7 +144,10 @@ const normalizeTagGroup = (negation: string, inner: Token[]): string | undefined
     .join('')
     .trim()
 
-  return items.length === 1 && inner.filter((token) => token.type === 'word').length === 1
+  // Keep the parentheses around a negated item under a negated group: `--tag:...` is not valid.
+  const isSingleItem = items.length === 1 && inner.filter((token) => token.type === 'word').length === 1
+
+  return isSingleItem && !(negation && rewritten.startsWith('-'))
     ? `${negation}${rewritten}`
     : `${negation}(${rewritten})`
 }

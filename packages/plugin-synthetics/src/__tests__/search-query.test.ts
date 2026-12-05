@@ -12,6 +12,9 @@ describe('normalizeSearchQuery', () => {
     ['tag:team:uni*', 'tag:team\\:uni*'],
     ['tag:team:un?corn', 'tag:team\\:un?corn'],
     ['-tag:env:prod-*', '-tag:env\\:prod-*'],
+    ['tag:endpoint:https://example.com/{id}*', 'tag:endpoint\\:https\\://example.com/\\{id\\}*'],
+    ['tag:alert:!critical*', 'tag:alert\\:\\!critical*'],
+    ['tag:team:[core]*', 'tag:team\\:\\[core\\]*'],
     // `tag:(...)` groups
     ['tag:(team:unicorn)', 'tag:"team:unicorn"'],
     ['-tag:(team:unicorn)', '-tag:"team:unicorn"'],
@@ -20,6 +23,9 @@ describe('normalizeSearchQuery', () => {
     ['tag:(team:unicorn AND NOT env:dev)', '(tag:"team:unicorn" AND NOT tag:"env:dev")'],
     ['tag:(team:uni* OR e2e)', '(tag:team\\:uni* OR tag:e2e)'],
     ['tag:( team:unicorn )', 'tag:"team:unicorn"'],
+    ['tag:(-env:dev)', '-tag:"env:dev"'],
+    ['-tag:(-env:dev)', '-(-tag:"env:dev")'],
+    ['-tag:(NOT env:dev)', '-(NOT tag:"env:dev")'],
     ['env:prod tag:(team:unicorn OR team:dragon) e2e', 'env:prod (tag:"team:unicorn" OR tag:"team:dragon") e2e'],
     // Brackets in free text
     ['[TO_DELETE] checkout', '\\[TO_DELETE\\] checkout'],
@@ -46,6 +52,11 @@ describe('normalizeSearchQuery', () => {
     'status:live (type:api OR type:browser)',
     'created:[2024-01-01 TO 2024-12-31]',
     'tag:(team:(unicorn))',
+    'tag:(*:*)',
+    '-tag:(*:*)',
+    'tag:( * : * )',
+    'tag:*:*',
+    'tag:(team: OR :unicorn)',
     'checkout flow',
     '',
   ])('leaves %s unchanged', (query) => {
