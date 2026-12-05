@@ -274,7 +274,7 @@ export const getTriggerConfigs = async (
   const testsFromTestConfigs = await getTestConfigs(config, reporter, suites)
 
   // Grab the tests returned by the search query (or `[]` if not given).
-  const testsFromSearchQuery = await getTestsFromSearchQuery(api, config)
+  const testsFromSearchQuery = await getTestsFromSearchQuery(api, config, reporter)
 
   // Grab the list of publicIds of tests to trigger from config file/env variable/CLI params, search query or test config files
   const testIdsFromCli = config.publicIds
