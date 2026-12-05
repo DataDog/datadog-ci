@@ -22,6 +22,7 @@ import {EndpointError, formatBackendErrors, isNotFoundError, isForbiddenError} f
 import {CiError, CriticalError} from './errors'
 import {ExecutionRule} from './interfaces'
 import {uploadMobileApplicationsAndUpdateOverrideConfigs} from './mobile'
+import {normalizeSearchQuery} from './search-query'
 import {
   getPublicIdOrPlaceholder,
   getTriggerConfigPublicId,
@@ -90,7 +91,8 @@ export const getTestConfigs = async (
 
 export const getTestsFromSearchQuery = async (
   api: APIHelper,
-  config: Pick<RunTestsCommandConfig, 'defaultTestOverrides' | 'testSearchQuery'>
+  config: Pick<RunTestsCommandConfig, 'defaultTestOverrides' | 'testSearchQuery'>,
+  reporter: MainReporter
 ): Promise<RemoteTriggerConfig[] | []> => {
   const {defaultTestOverrides, testSearchQuery} = config
 
@@ -99,7 +101,17 @@ export const getTestsFromSearchQuery = async (
     return []
   }
 
-  const testSearchResults = await api.searchTests(testSearchQuery)
+  const normalizedQuery = normalizeSearchQuery(testSearchQuery)
+  if (normalizedQuery !== testSearchQuery) {
+    reporter.log(
+      chalk.yellow(
+        `The search query was rewritten to ${chalk.bold(normalizedQuery)}: unquoted colons in tag values, ` +
+          '`tag:(key:value)` groups and unescaped brackets in free text are deprecated. Update your query to this form.\n\n'
+      )
+    )
+  }
+
+  const testSearchResults = await api.searchTests(normalizedQuery)
 
   return testSearchResults.tests.map((test: {public_id: string}) => ({
     testOverrides: defaultTestOverrides ?? {},
