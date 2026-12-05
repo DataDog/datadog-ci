@@ -31,6 +31,7 @@ describe('normalizeSearchQuery', () => {
     ['[TO_DELETE] checkout', '\\[TO_DELETE\\] checkout'],
     ['my[test]', 'my\\[test\\]'],
     ['tag:team:unicorn [TO_DELETE]', 'tag:"team:unicorn" \\[TO_DELETE\\]'],
+    ['tag:[env:a TO env:z] tag:team:unicorn', 'tag:[env:a TO env:z] tag:"team:unicorn"'],
   ])('rewrites %s', (query, expected) => {
     expect(normalizeSearchQuery(query)).toBe(expected)
   })
@@ -51,6 +52,9 @@ describe('normalizeSearchQuery', () => {
     'creator:me@example.com',
     'status:live (type:api OR type:browser)',
     'created:[2024-01-01 TO 2024-12-31]',
+    'tag:[env:a TO env:z]',
+    '-tag:{env:a TO env:z}',
+    'tag:[env:a TO env:z] tag:"team:unicorn"',
     'tag:(team:(unicorn))',
     'tag:(*:*)',
     '-tag:(*:*)',

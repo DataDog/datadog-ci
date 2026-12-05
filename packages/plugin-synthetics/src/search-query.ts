@@ -195,10 +195,12 @@ export const normalizeSearchQuery = (query: string): string => {
       continue
     }
 
-    // A range such as `key:[1 TO 5]` spans several words: leave its brackets alone.
+    // A range such as `key:[1 TO 5]` spans several words and its bounds may contain colons: leave it alone.
     const value = token.text.slice(colon + 1)
-    if ((value.startsWith('[') || value.startsWith('{')) && findUnescaped(value, ']}') === -1) {
-      inRange = true
+    if (value.startsWith('[') || value.startsWith('{')) {
+      inRange = findUnescaped(value, ']}') === -1
+      result += token.text
+      continue
     }
     result += normalizeTagWord(token.text)
   }
