@@ -167,6 +167,11 @@ export const normalizeSearchQuery = (query: string): string => {
 
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]
+    if (inRange) {
+      inRange = token.type !== 'word' || findUnescaped(token.text, ']}') === -1
+      result += token.text
+      continue
+    }
     if (token.type !== 'word') {
       result += token.text
       continue
@@ -181,12 +186,6 @@ export const normalizeSearchQuery = (query: string): string => {
         i = end
         continue
       }
-    }
-
-    if (inRange) {
-      inRange = findUnescaped(token.text, ']}') === -1
-      result += token.text
-      continue
     }
 
     const colon = findUnescaped(token.text, ':')

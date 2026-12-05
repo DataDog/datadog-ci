@@ -32,6 +32,7 @@ describe('normalizeSearchQuery', () => {
     ['my[test]', 'my\\[test\\]'],
     ['tag:team:unicorn [TO_DELETE]', 'tag:"team:unicorn" \\[TO_DELETE\\]'],
     ['tag:[env:a TO env:z] tag:team:unicorn', 'tag:[env:a TO env:z] tag:"team:unicorn"'],
+    ['tag:[a TO tag:(b:c)] [TO_DELETE]', 'tag:[a TO tag:(b:c)] \\[TO_DELETE\\]'],
   ])('rewrites %s', (query, expected) => {
     expect(normalizeSearchQuery(query)).toBe(expected)
   })
@@ -54,6 +55,7 @@ describe('normalizeSearchQuery', () => {
     'created:[2024-01-01 TO 2024-12-31]',
     'tag:[env:a TO env:z]',
     '-tag:{env:a TO env:z}',
+    'tag:[a TO tag:(b:c)]',
     'tag:[env:a TO env:z] tag:"team:unicorn"',
     'tag:(team:(unicorn))',
     'tag:(*:*)',
