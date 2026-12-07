@@ -131,7 +131,7 @@ describe('bounded uploads', () => {
       recorder.setTags({version: '1'})
       recorder.setMeasure('duration', 1)
       expect(await recorder.flush()).toEqual({sent: 3, failed: 0, skipped: 0})
-      expect(received.map((item) => item.path).sort()).toEqual([
+      expect(received.map((item) => item.path ?? '').sort((a, b) => a.localeCompare(b))).toEqual([
         '/api/intake/ci/custom_spans',
         '/api/v2/ci/pipeline/metrics',
         '/api/v2/ci/pipeline/tags',

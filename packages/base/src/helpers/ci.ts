@@ -1015,7 +1015,7 @@ export const getCIMetadata = (tagSizeLimits?: {[key in keyof SpanTags]?: number}
     for (const key of Object.keys(tagSizeLimits)) {
       const tagToLimit = key as SpanTag
       const originalTag = tags[tagToLimit]
-      if (!!originalTag) {
+      if (originalTag) {
         tags[tagToLimit] = originalTag.substring(0, tagSizeLimits[tagToLimit])
       }
     }

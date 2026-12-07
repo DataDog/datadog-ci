@@ -137,7 +137,7 @@ export class Tunnel {
   public async stop(): Promise<void> {
     this.connected = false
     this.forwardedSockets.forEach((socket) => {
-      if (!!socket) {
+      if (socket) {
         socket.destroy()
       }
     })
@@ -325,17 +325,19 @@ export class Tunnel {
   }
 
   private async getConnectionInfo() {
-    const rawConnectionInfo = await this.ws.waitForFirstMessage()
+    // `ws` delivers text frames as strings and binary frames as Buffers, so `toString()` returns the payload.
+    // eslint-disable-next-line typescript/no-base-to-string
+    const rawConnectionInfo = (await this.ws.waitForFirstMessage()).toString()
 
     try {
       const connectionInfo: TunnelInfo = {
         privateKey: this.privateKey,
-        ...JSON.parse(rawConnectionInfo.toString()),
+        ...JSON.parse(rawConnectionInfo),
       }
 
       return connectionInfo
     } catch {
-      throw new Error(`Unexpected response from tunnel service: ${rawConnectionInfo.toString()}\n`)
+      throw new Error(`Unexpected response from tunnel service: ${rawConnectionInfo}\n`)
     }
   }
 

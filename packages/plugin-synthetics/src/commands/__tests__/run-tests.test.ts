@@ -262,7 +262,7 @@ describe('run-tests', () => {
         tunnelAllowedDomains: ['cli.example.org'],
       }
       /** Values passed to `--override`. */
-      const defaultTestOverrides: UserConfigOverride = {
+      const defaultTestOverrides = {
         allowInsecureCertificates: true,
         basicAuth: {
           password: 'password',
@@ -291,7 +291,7 @@ describe('run-tests', () => {
         startUrlSubstitutionRegex: 'startUrlSubstitutionRegex',
         testTimeout: 42,
         variables: {var1: 'value1', var2: 'value2'},
-      }
+      } satisfies UserConfigOverride
 
       const command = createCommand(RunTestsCommand)
       command['apiKey'] = overrideCLI.apiKey

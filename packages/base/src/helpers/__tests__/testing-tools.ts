@@ -159,7 +159,7 @@ export const createCommand = <T extends Command>(
 
   resolveCommandOptionsDefaults(command)
 
-  return command
+  return command as T & {context: BaseContext & MockCommandContext}
 }
 
 export const getRequestError = (status: number, {errors, message}: {errors?: string[]; message?: string}) =>

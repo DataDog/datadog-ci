@@ -173,7 +173,8 @@ const getLatestLocalCommits = async (git: simpleGit.SimpleGit) => {
 }
 
 const isShallowRepository = async (git: simpleGit.SimpleGit) => {
-  const gitversion = String(await git.version())
+  const {major, minor, patch} = await git.version()
+  const gitversion = `${major}.${minor}.${patch}`
   if (lte(gitversion, '2.27.0')) {
     return false
   }

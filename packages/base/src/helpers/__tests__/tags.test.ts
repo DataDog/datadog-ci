@@ -1,5 +1,5 @@
 import type {DatadogCiConfig} from '../config'
-import type {SpanTags} from '../interfaces'
+import type {MockCommandContext, SpanTags} from '../interfaces'
 import type {BaseContext} from 'clipanion'
 
 import {simpleGit} from 'simple-git'
@@ -23,7 +23,7 @@ import {
 jest.mock('simple-git')
 
 const fixturesPath = './src/helpers/__tests__/tags-fixtures'
-const createMockContext = (): BaseContext => {
+const createMockContext = (): BaseContext & MockCommandContext => {
   let out = ''
   let err = ''
 

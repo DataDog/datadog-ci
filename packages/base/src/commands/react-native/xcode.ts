@@ -657,7 +657,7 @@ export class ReactNativeXcodeCommand extends BaseCommand {
     }
 
     // We keep the same logic and order than react-native-xcode.sh script from RN.
-    if (!!process.env.SKIP_BUNDLING) {
+    if (process.env.SKIP_BUNDLING) {
       return false
     }
     if (process.env.CONFIGURATION?.includes('Debug')) {

@@ -209,7 +209,7 @@ export const attachPolicyToStateMachineIamRole = async (
   const splitRoleArnList = describeStateMachineCommandOutput?.roleArn?.split('/')
   if (splitRoleArnList === undefined) {
     throw Error(
-      `Unexpected roleArn ${describeStateMachineCommandOutput?.roleArn} for the describeStateMachineCommandOutput ${describeStateMachineCommandOutput}`
+      `Unexpected roleArn ${describeStateMachineCommandOutput.roleArn} for state machine ${describeStateMachineCommandOutput.stateMachineArn}`
     )
   }
   // `arn:aws:iam::<accountId>:role/<name>` or `arn:aws:iam::<accountId>:role/service-role/<name>`

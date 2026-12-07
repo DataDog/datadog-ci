@@ -254,7 +254,7 @@ export const getSpanTags = async (
   includeCiTags: boolean,
   gitPath?: string
 ): Promise<SpanTags> => {
-  const ciSpanTags = includeCiTags ? getCISpanTags() : []
+  const ciSpanTags = includeCiTags ? getCISpanTags() : {}
   const gitSpanTags = await getGitMetadata(gitPath)
   const userGitSpanTags = getUserGitSpanTags()
 
