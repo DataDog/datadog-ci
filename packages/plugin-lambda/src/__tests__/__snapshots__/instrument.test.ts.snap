@@ -160,9 +160,7 @@ exports[`lambda instrument execute instrument multiple functions interactively 1
 
 [!] Functions to be updated:
 	- arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world
-	[Warning] At least one latest layer version is being used. Ensure to lock in versions for production applications using \`--layerVersion\` and \`--extensionVersion\`.
 	- arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world-2
-	[Warning] At least one latest layer version is being used. Ensure to lock in versions for production applications using \`--layerVersion\` and \`--extensionVersion\`.
 
 Will apply the following updates:
 UpdateFunctionConfiguration -> arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world
@@ -235,9 +233,7 @@ exports[`lambda instrument execute instrument multiple specified functions inter
 
 [!] Functions to be updated:
 	- arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world
-	[Warning] At least one latest layer version is being used. Ensure to lock in versions for production applications using \`--layerVersion\` and \`--extensionVersion\`.
 	- arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world-2
-	[Warning] At least one latest layer version is being used. Ensure to lock in versions for production applications using \`--layerVersion\` and \`--extensionVersion\`.
 
 Will apply the following updates:
 UpdateFunctionConfiguration -> arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world
@@ -889,7 +885,6 @@ exports[`lambda instrument execute when not provided it does not set DD_ENV, DD_
 
 [!] Functions to be updated:
 	- arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world
-	[Warning] At least one latest layer version is being used. Ensure to lock in versions for production applications using \`--layerVersion\` and \`--extensionVersion\`.
 
 Will apply the following updates:
 UpdateFunctionConfiguration -> arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world
@@ -936,7 +931,6 @@ exports[`lambda instrument execute when provided it sets DD_ENV, DD_SERVICE, and
 
 [!] Functions to be updated:
 	- arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world
-	[Warning] At least one latest layer version is being used. Ensure to lock in versions for production applications using \`--layerVersion\` and \`--extensionVersion\`.
 
 Will apply the following updates:
 UpdateFunctionConfiguration -> arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world

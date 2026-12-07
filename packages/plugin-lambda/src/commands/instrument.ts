@@ -449,13 +449,6 @@ export class PluginCommand extends LambdaInstrumentCommand {
     this.context.stdout.write(instrumentRenderer.renderFunctionsToBeUpdated())
     for (const config of configs) {
       this.context.stdout.write(`\t- ${chalk.bold(config.functionARN)}\n`)
-
-      // Later, we should inform which layer is the latest.
-      if (this.interactive) {
-        if (!this.extensionVersion || !this.extensionVersion) {
-          this.context.stdout.write(instrumentRenderer.renderEnsureToLockLayerVersionsWarning())
-        }
-      }
     }
 
     this.context.stdout.write(instrumentRenderer.renderWillApplyUpdates(this.dryRun))
