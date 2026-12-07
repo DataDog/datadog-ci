@@ -1,4 +1,5 @@
 import {randomBytes} from 'node:crypto'
+import {inspect} from 'node:util'
 
 import type {
   Environment,
@@ -146,14 +147,7 @@ export const createRecorder = ({
               throw new Error('Exit codes must be nonnegative integers')
             }
             data.exit_code = exitCode
-            data.error_message =
-              exitCode === 0
-                ? ''
-                : options.error === undefined
-                  ? 'Span failed'
-                  : options.error instanceof Error
-                    ? options.error.message
-                    : String(options.error)
+            data.error_message = exitCode === 0 ? '' : formatErrorMessage(options.error)
           }
         })
         duration = end - start
@@ -251,6 +245,17 @@ export const createRecorder = ({
     getJobName: resolveJobName,
     flush: flushRecords,
   }
+}
+
+const formatErrorMessage = (error: unknown): string => {
+  if (error === undefined) {
+    return 'Span failed'
+  }
+  if (error instanceof Error) {
+    return error.message
+  }
+
+  return typeof error === 'string' ? error : inspect(error)
 }
 
 export const {span, startSpan, recordSpan, setTags, setMeasure, getJobName, flush} = createRecorder()

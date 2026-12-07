@@ -79,6 +79,7 @@ describe('Completed CI Visibility spans', () => {
     {options: {exitCode: 7}, exitCode: 7, errorMessage: 'Span failed'},
     {options: {error: new Error('Compile failed')}, exitCode: 1, errorMessage: 'Compile failed'},
     {options: {error: 'Compile failed'}, exitCode: 1, errorMessage: 'Compile failed'},
+    {options: {error: {code: 'E_COMPILE'}}, exitCode: 1, errorMessage: "{ code: 'E_COMPILE' }"},
     {options: {exitCode: 0, error: new Error('ignored')}, exitCode: 0, errorMessage: ''},
   ])('records an explicit outcome: $errorMessage ($exitCode)', async ({options, exitCode, errorMessage}) => {
     const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
