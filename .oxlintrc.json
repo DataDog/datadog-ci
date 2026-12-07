@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "import", "jest"],
+  "plugins": ["typescript", "import", "jest", "oxc"],
   "jsPlugins": [
     {"name": "eslint-js", "specifier": "oxlint-plugin-eslint"},
     "@stylistic/eslint-plugin",
