@@ -735,6 +735,45 @@ describe('lambda', () => {
         expect(context.stdout.toString()).toMatchSnapshot()
       })
 
+      test('warns to lock layer versions when only --extensionVersion is pinned', async () => {
+        ;(fs.readFile as any).mockImplementation((a: any, b: any, callback: any) => callback({code: 'ENOENT'}))
+        ;(fromNodeProviderChain as jest.Mock).mockReturnValue(jest.fn().mockResolvedValue(undefined))
+        const functionARN = 'arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world'
+        const node22LibraryLayer = `arn:aws:lambda:sa-east-1:${DEFAULT_LAYER_AWS_ACCOUNT}:layer:Datadog-Node22-x`
+        const extensionLayer = `arn:aws:lambda:sa-east-1:${DEFAULT_LAYER_AWS_ACCOUNT}:layer:Datadog-Extension`
+
+        mockLambdaConfigurations(lambdaClientMock, {
+          [functionARN]: {
+            config: {
+              FunctionArn: functionARN,
+              FunctionName: 'lambda-hello-world',
+              Handler: 'index.handler',
+              Runtime: 'nodejs22.x',
+            },
+          },
+        })
+        mockLambdaLayers(lambdaClientMock, {
+          [`${node22LibraryLayer}:1`]: {LayerName: node22LibraryLayer, VersionNumber: 1},
+          [`${extensionLayer}:1`]: {LayerName: extensionLayer, VersionNumber: 1},
+        })
+        ;(requestAWSCredentials as any).mockImplementation(() => {
+          process.env[AWS_ACCESS_KEY_ID_ENV_VAR] = mockAwsAccessKeyId
+          process.env[AWS_SECRET_ACCESS_KEY_ENV_VAR] = mockAwsSecretAccessKey
+          process.env[AWS_DEFAULT_REGION_ENV_VAR] = 'sa-east-1'
+        })
+        ;(requestDatadogEnvVars as any).mockImplementation(() => {
+          process.env[CI_SITE_ENV_VAR] = 'datadoghq.com'
+          process.env[CI_API_KEY_ENV_VAR] = MOCK_DATADOG_API_KEY
+        })
+        ;(requestFunctionSelection as any).mockImplementation(() => [functionARN])
+        ;(requestConfirmation as any).mockImplementation(() => true)
+
+        const {code, context} = await runCLI(['-i', '--no-source-code-integration', '--extensionVersion', '1'])
+        expect(code).toBe(0)
+        // The library layer still resolves to "latest", so the lock-your-versions warning applies.
+        expect(context.stdout.toString()).toContain('At least one latest layer version is being used')
+      })
+
       test('instrument multiple specified functions interactively', async () => {
         ;(fs.readFile as any).mockImplementation((a: any, b: any, callback: any) => callback({code: 'ENOENT'}))
         ;(fromNodeProviderChain as jest.Mock).mockReturnValue(jest.fn().mockResolvedValue(undefined))

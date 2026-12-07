@@ -452,7 +452,7 @@ export class PluginCommand extends LambdaInstrumentCommand {
 
       // Later, we should inform which layer is the latest.
       if (this.interactive) {
-        if (!this.extensionVersion || !this.extensionVersion) {
+        if (!this.layerVersion || !this.extensionVersion) {
           this.context.stdout.write(instrumentRenderer.renderEnsureToLockLayerVersionsWarning())
         }
       }
