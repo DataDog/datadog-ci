@@ -475,6 +475,32 @@ describe('Default reporter', () => {
       const output = writeMock.mock.calls.map((c) => c[0]).join('')
       expect(output).toMatchSnapshot()
     })
+
+    test('renders object assertion values as JSON', () => {
+      const errorMessage = JSON.stringify([
+        {
+          actual: {id: 2},
+          operator: 'validatesJSONPath',
+          target: {jsonPath: '$.id', operator: 'is', targetValue: 1},
+          type: 'body',
+        },
+      ])
+      const result = getApiResult('1', apiTest)
+
+      reporter.resultEnd(
+        {
+          ...result,
+          passed: false,
+          result: {...result.result, failure: {code: 'INCORRECT_ASSERTION', message: errorMessage}},
+        },
+        MOCK_BASE_URL,
+        '123'
+      )
+
+      const output = writeMock.mock.calls.map((c) => c[0]).join('')
+      expect(output).toContain('{"jsonPath":"$.id","operator":"is","targetValue":1}')
+      expect(output).toContain('{"id":2}')
+    })
   })
 
   describe('runEnd', () => {

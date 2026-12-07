@@ -1,4 +1,5 @@
 import type {
+  Assertion,
   BaseResult,
   BasicAuthCredentials,
   BrowserServerResult,
@@ -116,6 +117,10 @@ export const isTimedOutRetry = (
 ): boolean => {
   return !!timedOut && (retries ?? 0) < (maxRetries ?? 0)
 }
+
+/** Renders an assertion's `target` or `actual`, which are objects for JSONPath and XPath assertions. */
+export const formatAssertionValue = (value: Assertion['target']): string =>
+  typeof value === 'object' && !(value instanceof Date) ? JSON.stringify(value) : String(value)
 
 export const isLocalTriggerConfig = (triggerConfig?: TriggerConfig): triggerConfig is LocalTriggerConfig => {
   return !!triggerConfig && 'localTestDefinition' in triggerConfig

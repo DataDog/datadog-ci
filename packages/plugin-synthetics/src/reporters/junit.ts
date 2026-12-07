@@ -16,7 +16,7 @@ import type {
 import {Builder} from 'xml2js'
 
 import {ExecutionRule} from '../interfaces'
-import {hasDefinedResult, isBaseResult, getPublicIdOrPlaceholder} from '../utils/internal'
+import {formatAssertionValue, hasDefinedResult, isBaseResult, getPublicIdOrPlaceholder} from '../utils/internal'
 import {
   getBatchUrl,
   getResultOutcome,
@@ -125,8 +125,8 @@ const renderApiError = (errorCode: string, errorMessage: string) => {
       const output = [`- ${pluralize('Assertion', assertionsErrors.length)} failed:`]
       output.push(
         ...assertionsErrors.map((error) => {
-          const expected = error.target
-          const actual = error.actual
+          const expected = formatAssertionValue(error.target)
+          const actual = formatAssertionValue(error.actual)
 
           return `▶ ${error.type} ${readableOperation[error.operator]} ${expected}. Actual: ${actual}`
         })
