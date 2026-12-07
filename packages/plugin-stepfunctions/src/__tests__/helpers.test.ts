@@ -366,8 +366,7 @@ describe('stepfunctions command helpers tests', () => {
 
     test('builds log group name from step function name without env', () => {
       const stepFunction = describeStateMachineFixture()
-      let env
-      const logGroupName = buildLogGroupName(stepFunction.name!, env)
+      const logGroupName = buildLogGroupName(stepFunction.name!, undefined)
       expect(logGroupName).toBe('/aws/vendedlogs/states/ExampleStepFunction-Logs')
     })
   })

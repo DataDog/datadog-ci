@@ -1,6 +1,6 @@
 import fs from 'fs'
 
-import type {SpanTags} from '../interfaces'
+import type {MockCommandContext, SpanTags} from '../interfaces'
 import type {BaseContext} from 'clipanion'
 import type {Mocked, MockedFunction} from 'vitest'
 
@@ -861,7 +861,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       throw getNotFoundFsError()
     })
 
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     const jobName = getGithubJobNameFromLogs(context)
 
     expect(jobName).toBe(undefined)
@@ -873,7 +873,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       return [mockLogFileDirent('random_file_1'), mockLogFileDirent('random_file_2')]
     })
 
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     const jobName = getGithubJobNameFromLogs(context)
 
     expect(jobName).toBe(undefined)
@@ -930,7 +930,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     mockReaddirSync(targetDir, sampleLogFileName)
     vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     const jobName = getGithubJobNameFromLogs(context)
 
     expect(jobName).toBe(undefined)
@@ -945,7 +945,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       throw accessDeniedError
     })
 
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     const jobName = getGithubJobNameFromLogs(context)
 
     expect(jobName).toBe(undefined)
@@ -959,7 +959,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       throw err
     })
 
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     let jobName = getGithubJobNameFromLogs(context)
 
     expect(jobName).toBe(undefined)
@@ -1335,7 +1335,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
         return ''
       })
 
-      const context = createMockContext() as BaseContext
+      const context = createMockContext() as BaseContext & MockCommandContext
       const jobName = getGithubJobNameFromLogs(context)
 
       expect(jobName).toBe('current-job-name')
@@ -1749,7 +1749,7 @@ describe('processLevels', () => {
       throw error
     })
     process.env = {...githubEnv}
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     const sentLevels: number[] = []
 
     await expect(
@@ -1766,7 +1766,7 @@ describe('processLevels', () => {
   test('selects the orchestrationId target log once across levels (cached)', async () => {
     process.env = {...githubEnv, ACTIONS_ORCHESTRATION_ID: 'orch-1'}
     mockWorkerLog('orch-1')
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
 
     const anyFailed = await processLevels(context, ['job', 'step'], {}, () => Promise.resolve(0))
 
