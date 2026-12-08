@@ -36,11 +36,3 @@ export const getIntakeUrl = (
  * Build the full API URL (`https://api.{site}`) for a given site.
  */
 export const getApiUrl = (site?: string): string => `https://api.${getDatadogSite(site)}`
-
-/**
- * @deprecated Use {@link getIntakeUrl} instead.
- *
- * Get the base intake URL for a service. If the `DD_SITE` or `DATADOG_SITE` environment
- * variables are not defined, use the default site (US1).
- */
-export const getBaseIntakeUrl = (intake: string) => getIntakeUrl(intake)
