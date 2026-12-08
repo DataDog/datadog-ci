@@ -638,6 +638,35 @@ describe('GitLab test report compatibility', () => {
       },
     ])
   })
+
+  test('object assertion targets are rendered as JSON', () => {
+    const errorMessage = JSON.stringify([
+      {
+        actual: {id: 2},
+        operator: 'validatesJSONPath',
+        target: {jsonPath: '$.id', operator: 'is', targetValue: 1},
+        type: 'body',
+      },
+    ])
+    const failure = {code: 'INCORRECT_ASSERTION', message: errorMessage}
+
+    const baseResult = getApiResult('1', globalApiTestMock)
+    const result: Result = {
+      ...baseResult,
+      passed: false,
+      result: {...baseResult.result, failure},
+    }
+
+    reporter['resultEnd'](result, '', '')
+
+    const testCase = reporter['json'].testsuites.testsuite[0].testcase[0]
+    expect(testCase.failure).toStrictEqual([
+      {
+        $: {step: 'Test name', type: 'INCORRECT_ASSERTION'},
+        _: '- Assertion failed:\n    ▶ body assert on JSONPath extracted value {"jsonPath":"$.id","operator":"is","targetValue":1}. Actual: {"id":2}',
+      },
+    ])
+  })
 })
 
 describe('stripInvalidXmlChars', () => {

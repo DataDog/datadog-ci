@@ -24,7 +24,7 @@ import chalk from 'chalk'
 import ora from 'ora'
 
 import {ExecutionRule} from '../interfaces'
-import {isBaseResult, isTimedOutRetry, getPublicIdOrPlaceholder} from '../utils/internal'
+import {formatAssertionValue, isBaseResult, isTimedOutRetry, getPublicIdOrPlaceholder} from '../utils/internal'
 import {
   getBatchUrl,
   getResultOutcome,
@@ -97,8 +97,8 @@ const renderApiError = (errorCode: string, errorMessage: string, color: chalk.Ch
       const output = [`  - ${pluralize('Assertion', assertionsErrors.length)} failed:`]
       output.push(
         ...assertionsErrors.map((error) => {
-          const expected = chalk.underline(`${error.target}`)
-          const actual = chalk.underline(`${error.actual}`)
+          const expected = chalk.underline(formatAssertionValue(error.target))
+          const actual = chalk.underline(formatAssertionValue(error.actual))
 
           return `▶ ${error.type} ${readableOperation[error.operator]} ${expected}. Actual: ${actual}`
         })
