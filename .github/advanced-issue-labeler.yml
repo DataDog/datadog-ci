@@ -40,7 +40,6 @@ policy:
           - name: source-code-integration
             keys:
               - git-metadata
-              - gate
           - name: code-intelligence
             keys:
               - terraform

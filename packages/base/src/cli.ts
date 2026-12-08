@@ -14,7 +14,6 @@ import {commands as dsymsCommands} from './commands/dsyms/cli'
 import {commands as ecsFargateCommands} from './commands/ecs-fargate/cli'
 import {commands as elfSymbolsCommands} from './commands/elf-symbols/cli'
 import {commands as flutterSymbolsCommands} from './commands/flutter-symbols/cli'
-import {commands as gateCommands} from './commands/gate/cli'
 import {commands as gitMetadataCommands} from './commands/git-metadata/cli'
 import {commands as junitCommands} from './commands/junit/cli'
 import {commands as jvmMappingsCommands} from './commands/jvm-mappings/cli'
@@ -54,7 +53,6 @@ export const commands = {
   'ecs-fargate': ecsFargateCommands,
   'elf-symbols': elfSymbolsCommands,
   'flutter-symbols': flutterSymbolsCommands,
-  'gate': gateCommands,
   'git-metadata': gitMetadataCommands,
   'junit': junitCommands,
   'jvm-mappings': jvmMappingsCommands,

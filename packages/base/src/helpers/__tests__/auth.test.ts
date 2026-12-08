@@ -70,8 +70,8 @@ describe('auth', () => {
     })
 
     test('lists both options when nothing is set', () => {
-      expect(getMissingOrgCredentialsMessage('gate evaluate', {})).toContain(
-        '`gate evaluate` needs an access token (DD_ACCESS_TOKEN), or an API key (DD_API_KEY) and an application key (DD_APP_KEY).'
+      expect(getMissingOrgCredentialsMessage('deployment gate', {})).toContain(
+        '`deployment gate` needs an access token (DD_ACCESS_TOKEN), or an API key (DD_API_KEY) and an application key (DD_APP_KEY).'
       )
     })
   })

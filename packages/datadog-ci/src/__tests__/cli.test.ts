@@ -149,7 +149,6 @@ describe('cli', () => {
       'ndk-symbols upload': [NONEXISTENT_FILE, '--build-id', '01234567-89ab-cdef-0123-456789abcdef'],
       'pe-symbols upload': [NONEXISTENT_FILE],
       'ppdb-symbols upload': [NONEXISTENT_FILE, '--debug-id-manifest', NONEXISTENT_FILE],
-      'gate evaluate': ['--no-wait'],
       'lambda cloudwatch': ['disable', '-f', 'arn:aws:lambda:us-east-1:123456789012:function:my-func'],
       'junit upload': [NONEXISTENT_FILE],
       'sarif upload': [NONEXISTENT_FILE],

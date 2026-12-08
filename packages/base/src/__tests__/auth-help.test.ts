@@ -13,7 +13,6 @@ const allCommands: CommandClass[] = Object.values(commands).flat() as CommandCla
 const ORG_ACTION_COMMANDS = [
   'deployment correlate-image',
   'deployment gate',
-  'gate evaluate',
   'sbom upload',
   'synthetics deploy-tests',
   'synthetics import-tests',
