@@ -1,5 +1,3 @@
-import type {CommitInfo} from './interfaces'
-
 import chalk from 'chalk'
 
 import {ICONS} from '../../helpers/formatting'
@@ -7,9 +5,6 @@ import {ICONS} from '../../helpers/formatting'
 export const renderConfigurationError = (error: Error) => `${ICONS.FAILED} Configuration error: ${error}.`
 
 export const renderFailedUpload = (errorMessage: string) => `${ICONS.FAILED} Failed upload: ${errorMessage}`
-
-export const renderRetriedUpload = (errorMessage: string, attempt: number) =>
-  `[attempt ${attempt}] Retrying upload: ${errorMessage}`
 
 export const renderSuccessfulCommand = (duration: number, dryRun: boolean) => {
   if (dryRun) {
@@ -20,7 +15,3 @@ export const renderSuccessfulCommand = (duration: number, dryRun: boolean) => {
 }
 
 export const renderDryRunWarning = () => `${ICONS.WARNING} DRY-RUN MODE ENABLED. WILL NOT UPLOAD`
-
-export const renderCommandInfo = (commit: CommitInfo) =>
-  `Reporting commit ${commit.hash} from repository ${commit.remote}.
-${commit.trackedFiles.length} tracked file paths will be reported.`

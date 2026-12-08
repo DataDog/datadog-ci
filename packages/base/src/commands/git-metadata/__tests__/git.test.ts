@@ -13,7 +13,6 @@ vi.mock('simple-git', async () => ({
 interface MockConfig {
   hash?: string
   remotes?: any[]
-  trackedFiles?: string[]
   diff?: string
 }
 
@@ -28,9 +27,6 @@ const createMockSimpleGit = (conf: MockConfig) => ({
     return conf.remotes
   },
   raw: async (command: string) => {
-    if (command === 'ls-files' && conf.trackedFiles !== undefined) {
-      return conf.trackedFiles.join('\n') + '\n'
-    }
     throw Error(`Unexpected call to raw(${command})`)
   },
   revparse: async (_: string) => {
@@ -99,26 +95,22 @@ describe('git', () => {
       const mock = createMockSimpleGit({
         hash: 'abcd',
         remotes: [{name: 'first', refs: {push: 'https://git-repo'}}],
-        trackedFiles: ['myfile.js'],
       }) as any
       const commitInfo = await getCommitInfo(mock)
 
       expect(commitInfo).toBeDefined()
       expect(commitInfo.hash).toBe('abcd')
-      expect(commitInfo.trackedFiles).toStrictEqual(['myfile.js'])
       expect(commitInfo.remote).toBe('https://git-repo/')
     })
 
     test('should return commit info with overridden repo name', async () => {
       const mock = createMockSimpleGit({
         hash: 'abcd',
-        trackedFiles: ['myfile.js'],
       }) as any
       const commitInfo = await getCommitInfo(mock, 'https://overridden')
 
       expect(commitInfo).toBeDefined()
       expect(commitInfo.hash).toBe('abcd')
-      expect(commitInfo.trackedFiles).toStrictEqual(['myfile.js'])
       expect(commitInfo.remote).toBe('https://overridden')
     })
   })

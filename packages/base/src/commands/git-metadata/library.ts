@@ -1,14 +1,7 @@
-import type {RequestBuilder} from '../../helpers/interfaces'
-import type {UploadOptions} from '../../helpers/upload'
-import type {CommitInfo} from './interfaces'
 import type {SimpleGit} from 'simple-git'
 
-import {newApiKeyValidator} from '../../helpers/apikey'
 import {Logger, LogLevel} from '../../helpers/logger'
-import {datadogRoute} from '../../helpers/request/datadog-route'
-import {upload, UploadStatus} from '../../helpers/upload'
 import {getRequestBuilder, filterAndFormatGithubRemote} from '../../helpers/utils'
-import {cliVersion} from '../../version'
 
 import {getCommitInfo, newSimpleGit} from './git'
 import {uploadToGitDB} from './gitdb'
@@ -49,10 +42,9 @@ export const uploadGitCommitHash = async (
   const simpleGit = await newSimpleGit()
   const payload = await getCommitInfo(simpleGit, repositoryURL)
 
-  return Promise.all([
-    syncGitDB(simpleGit, apiKey, datadogSite, payload.remote),
-    uploadToSrcmapTrack(apiKey, datadogSite, payload),
-  ]).then(() => [payload.remote, payload.hash])
+  await syncGitDB(simpleGit, apiKey, datadogSite, payload.remote)
+
+  return [payload.remote, payload.hash]
 }
 
 const syncGitDB = async (simpleGit: SimpleGit, apiKey: string, datadogSite: string, repositoryURL: string) => {
@@ -66,50 +58,3 @@ const syncGitDB = async (simpleGit: SimpleGit, apiKey: string, datadogSite: stri
 
   await uploadToGitDB(log, requestBuilder, simpleGit, false, repositoryURL)
 }
-
-// uploadToSrcmapTrack uploads the payload with tracked files to the sourcemap intake
-// this will be deprecated in the future, as we're transitioning to GitDB
-const uploadToSrcmapTrack = async (apiKey: string, datadogSite: string, payload: CommitInfo) => {
-  const apiKeyValidator = newApiKeyValidator({
-    apiKey,
-    datadogSite,
-  })
-  const requestBuilder = getRequestBuilder({
-    apiKey,
-    baseUrl: 'https://sourcemap-intake.' + datadogSite,
-    headers: new Map([
-      ['DD-EVP-ORIGIN', 'datadog-ci_sci'],
-      ['DD-EVP-ORIGIN-VERSION', cliVersion],
-    ]),
-    overrideUrl: datadogRoute('/api/v2/srcmap'),
-  })
-
-  const status = await uploadRepository(requestBuilder, cliVersion)(payload, {
-    apiKeyValidator,
-    onError: (e) => {
-      throw e
-    },
-    onRetry: () => {
-      // Do nothing
-    },
-    onUpload: () => {
-      return
-    },
-    retries: 5,
-  })
-
-  if (status !== UploadStatus.Success) {
-    throw new Error('Error uploading commit information.')
-  }
-}
-
-export const uploadRepository =
-  (
-    requestBuilder: RequestBuilder,
-    libraryVersion: string
-  ): ((commitInfo: CommitInfo, opts: UploadOptions) => Promise<UploadStatus>) =>
-  async (commitInfo: CommitInfo, opts: UploadOptions) => {
-    const payload = commitInfo.asMultipartPayload(libraryVersion)
-
-    return upload(requestBuilder)(payload, opts)
-  }

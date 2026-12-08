@@ -1,21 +1,15 @@
 import type {MockInstance} from 'vitest'
 
 import {makeRunCLI} from '../../../helpers/__tests__/testing-tools'
-import {UploadStatus} from '../../../helpers/upload'
 import * as gitdbModule from '../gitdb'
-import * as libraryModule from '../library'
 import {GitMetadataUploadCommand} from '../upload'
 
 describe('execute', () => {
   const runCLI = makeRunCLI(GitMetadataUploadCommand, ['git-metadata', 'upload', '--dry-run'])
   let mockUploadToGitDB: MockInstance
-  let mockUploadRepository: MockInstance
 
   beforeEach(() => {
     mockUploadToGitDB = vi.spyOn(gitdbModule, 'uploadToGitDB').mockResolvedValue(undefined)
-    mockUploadRepository = vi
-      .spyOn(libraryModule, 'uploadRepository')
-      .mockReturnValue(vi.fn(() => Promise.resolve(UploadStatus.Success)))
   })
 
   afterEach(() => {
@@ -37,8 +31,14 @@ describe('execute', () => {
     expect(simpleGit).toBeDefined()
     expect(dryRun).toBe(true)
     expect(repositoryURL).toBeUndefined()
+  })
 
-    expect(mockUploadRepository).not.toHaveBeenCalled()
+  test('runCLI returns 1 when the GitDB upload fails', async () => {
+    mockUploadToGitDB.mockRejectedValue(new Error('boom'))
+
+    const {code, context} = await runCLI([], {DATADOG_API_KEY: 'PLACEHOLDER'})
+    expect(context.stdout.toString()).toContain('Could not write to GitDB: Error: boom')
+    expect(code).toBe(1)
   })
 
   test('runCLI without api key', async () => {
@@ -49,6 +49,5 @@ describe('execute', () => {
     expect(code).toBe(1)
 
     expect(mockUploadToGitDB).not.toHaveBeenCalled()
-    expect(mockUploadRepository).not.toHaveBeenCalled()
   })
 })

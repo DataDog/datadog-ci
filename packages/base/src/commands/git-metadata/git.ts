@@ -57,29 +57,13 @@ export const stripCredentials = (remote: string) => {
 // Returns the hash of the current repository.
 const gitHash = async (git: simpleGit.SimpleGit): Promise<string> => git.revparse('HEAD')
 
-// Returns the tracked files of the current repository.
-export const gitTrackedFiles = async (git: simpleGit.SimpleGit): Promise<string[]> => {
-  const files = await git.raw('ls-files')
-
-  return files.split(/\r\n|\r|\n/).filter((s) => s !== '')
-}
-
-// Returns the current hash, remote URL and tracked files paths.
+// Returns the current hash and remote URL.
 export const getCommitInfo = async (git: simpleGit.SimpleGit, repositoryURL?: string): Promise<CommitInfo> => {
-  // Invoke git commands to retrieve the remote, hash and tracked files.
   // We're using Promise.all instead of Promise.allSettled since we want to fail early if
   // any of the promises fails.
-  let remote: string
-  let hash: string
-  let trackedFiles: string[]
-  if (repositoryURL) {
-    ;[hash, trackedFiles] = await Promise.all([gitHash(git), gitTrackedFiles(git)])
-    remote = repositoryURL
-  } else {
-    ;[remote, hash, trackedFiles] = await Promise.all([gitRemote(git), gitHash(git), gitTrackedFiles(git)])
-  }
+  const [remote, hash] = await Promise.all([repositoryURL || gitRemote(git), gitHash(git)])
 
-  return new CommitInfo(hash, remote, trackedFiles)
+  return new CommitInfo(hash, remote)
 }
 
 export const getMergeBase = async (git: simpleGit.SimpleGit, target: string, source: string): Promise<string> => {

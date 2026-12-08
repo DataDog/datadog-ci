@@ -105,7 +105,7 @@ const mockGitStatus = ({
   vi.mocked(newSimpleGit).mockResolvedValue({
     status: async () => ({ahead, files: [], isClean: () => isClean}),
   } as unknown as Awaited<ReturnType<typeof newSimpleGit>>)
-  vi.mocked(getCommitInfo).mockResolvedValue(commitInfo as Awaited<ReturnType<typeof getCommitInfo>>)
+  vi.mocked(getCommitInfo).mockResolvedValue(commitInfo)
 }
 
 describe('lambda', () => {

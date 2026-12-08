@@ -15,8 +15,6 @@ export DD_API_KEY="<API KEY>"
 
 It is possible to configure the tool to use Datadog EU by defining the `DD_SITE` environment variable to `datadoghq.eu`. By default the requests are sent to Datadog US.
 
-It is also possible to override the full URL for the intake endpoint by defining the `DATADOG_SOURCEMAP_INTAKE_URL` environment variable.
-
 ### Commands
 
 #### `upload`
@@ -58,8 +56,8 @@ yarn launch git-metadata upload
 
 Successful output should look like this:
 ```bash
-Reporting commit fceed94376fc50dea8ba6d6310002dcf1efcc06e from repository git@github.com:DataDog/datadog-ci.git.
-180 tracked file paths will be reported.
+Syncing GitDB...
+Successfully synced git DB in 0.736 seconds.
 ✅ Uploaded in 0.736 seconds.
 ✨  Done in 4.27s
 ```

@@ -1,5 +1,3 @@
-import * as apikey from '../../../helpers/apikey'
-import * as upload from '../../../helpers/upload'
 import * as git from '../git'
 import * as gitdb from '../gitdb'
 import {CommitInfo} from '../interfaces'
@@ -39,8 +37,6 @@ describe('library', () => {
         throw new Error('git is not installed')
       })
 
-      vi.spyOn(apikey, 'newApiKeyValidator').mockReturnValue({} as any)
-
       await expect(uploadGitCommitHash('dummy', 'fake.site')).rejects.toThrow('git is not installed')
     })
 
@@ -51,7 +47,7 @@ describe('library', () => {
       vi.spyOn(git, 'getCommitInfo').mockImplementation(async (_, repositoryURL) => {
         expect(repositoryURL).toEqual(undefined)
 
-        return new CommitInfo('hash', 'url', ['file1', 'file2'])
+        return new CommitInfo('hash', 'url')
       })
       vi.spyOn(gitdb, 'uploadToGitDB').mockImplementation((log, req, simplegit, dryRun, repositoryURL) => {
         expect(repositoryURL).toEqual('url')
@@ -59,15 +55,6 @@ describe('library', () => {
 
         return Promise.resolve()
       })
-      vi.spyOn(upload, 'upload').mockReturnValue((a, b) => {
-        {
-          return new Promise<upload.UploadStatus>((resolve) => {
-            resolve(upload.UploadStatus.Success)
-          })
-        }
-      })
-
-      vi.spyOn(apikey, 'newApiKeyValidator').mockReturnValue({} as any)
 
       expect(await uploadGitCommitHash('dummy', 'fake.site')).toEqual(['url', 'hash'])
     })
@@ -79,7 +66,7 @@ describe('library', () => {
       vi.spyOn(git, 'getCommitInfo').mockImplementation(async (_, repositoryURL) => {
         expect(repositoryURL).toEqual('customUrl')
 
-        return new CommitInfo('hash', 'customUrl', ['file1', 'file2'])
+        return new CommitInfo('hash', 'customUrl')
       })
       vi.spyOn(gitdb, 'uploadToGitDB').mockImplementation((log, req, simplegit, dryRun, repositoryURL) => {
         expect(repositoryURL).toEqual('customUrl')
@@ -87,15 +74,6 @@ describe('library', () => {
 
         return Promise.resolve()
       })
-      vi.spyOn(upload, 'upload').mockReturnValue((a, b) => {
-        {
-          return new Promise<upload.UploadStatus>((resolve) => {
-            resolve(upload.UploadStatus.Success)
-          })
-        }
-      })
-
-      vi.spyOn(apikey, 'newApiKeyValidator').mockReturnValue({} as any)
 
       expect(await uploadGitCommitHash('dummy', 'fake.site', 'customUrl')).toEqual(['customUrl', 'hash'])
     })
