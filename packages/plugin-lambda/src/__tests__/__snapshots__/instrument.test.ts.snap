@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`lambda instrument execute aborts when every lambda function fails to update on instrument 1`] = `
+exports[`lambda > instrument > execute > aborts when every lambda function fails to update on instrument 1`] = `
 "
 🐶 Instrumenting Lambda function
 
@@ -59,7 +59,7 @@ TagResource -> arn:aws:lambda:us-east-2:123456789012:function:lambda-1-us-east-2
 "
 `;
 
-exports[`lambda instrument execute ensure no git metadata upload flag works 1`] = `
+exports[`lambda > instrument > execute > ensure no git metadata upload flag works 1`] = `
 "
 🐶 Instrumenting Lambda function
 
@@ -102,7 +102,7 @@ TagResource -> arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world
 "
 `;
 
-exports[`lambda instrument execute ensure source code integration flag works from a clean repo 1`] = `
+exports[`lambda > instrument > execute > ensure source code integration flag works from a clean repo 1`] = `
 "
 🐶 Instrumenting Lambda function
 
@@ -145,7 +145,7 @@ TagResource -> arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world
 "
 `;
 
-exports[`lambda instrument execute instrument multiple functions interactively 1`] = `
+exports[`lambda > instrument > execute > instrument multiple functions interactively 1`] = `
 "
 🐶 Instrumenting Lambda function
 [!] No AWS credentials found, let's set them up! Or you can re-run the command and supply the AWS credentials in the same way when you invoke the AWS CLI.
@@ -218,7 +218,7 @@ TagResource -> arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world
 "
 `;
 
-exports[`lambda instrument execute instrument multiple specified functions interactively 1`] = `
+exports[`lambda > instrument > execute > instrument multiple specified functions interactively 1`] = `
 "
 🐶 Instrumenting Lambda function
 [!] No AWS credentials found, let's set them up! Or you can re-run the command and supply the AWS credentials in the same way when you invoke the AWS CLI.
@@ -291,7 +291,7 @@ TagResource -> arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world
 "
 `;
 
-exports[`lambda instrument execute instruments Ruby application properly 1`] = `
+exports[`lambda > instrument > execute > instruments Ruby application properly 1`] = `
 "
 [Dry Run] 🐶 Instrumenting Lambda function
 
@@ -519,7 +519,7 @@ TagResource -> arn:aws:lambda:us-east-1:123456789012:function:ruby40arm
 "
 `;
 
-exports[`lambda instrument execute instruments image runtimes properly 1`] = `
+exports[`lambda > instrument > execute > instruments image runtimes properly 1`] = `
 "
 [Dry Run] 🐶 Instrumenting Lambda function
 
@@ -583,7 +583,7 @@ TagResource -> arn:aws:lambda:us-east-1:123456789012:function:provided-al2023
 "
 `;
 
-exports[`lambda instrument execute prints dry run data for lambda .NET layer 1`] = `
+exports[`lambda > instrument > execute > prints dry run data for lambda .NET layer 1`] = `
 "
 [Dry Run] 🐶 Instrumenting Lambda function
 
@@ -623,7 +623,7 @@ TagResource -> arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world
 "
 `;
 
-exports[`lambda instrument execute prints dry run data for lambda extension layer 1`] = `
+exports[`lambda > instrument > execute > prints dry run data for lambda extension layer 1`] = `
 "
 [Dry Run] 🐶 Instrumenting Lambda function
 
@@ -664,7 +664,7 @@ TagResource -> arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world
 "
 `;
 
-exports[`lambda instrument execute prints dry run data for lambda library and extension layers using kebab case args 1`] = `
+exports[`lambda > instrument > execute > prints dry run data for lambda library and extension layers using kebab case args 1`] = `
 "
 [Dry Run] 🐶 Instrumenting Lambda function
 
@@ -706,7 +706,7 @@ TagResource -> arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world
 "
 `;
 
-exports[`lambda instrument execute prints dry run data for lambda library layer 1`] = `
+exports[`lambda > instrument > execute > prints dry run data for lambda library layer 1`] = `
 "
 [Dry Run] 🐶 Instrumenting Lambda function
 
@@ -750,7 +750,7 @@ TagResource -> arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world
 "
 `;
 
-exports[`lambda instrument execute prints which functions failed to instrument without aborting when at least one function was instrumented correctly 1`] = `
+exports[`lambda > instrument > execute > prints which functions failed to instrument without aborting when at least one function was instrumented correctly 1`] = `
 "
 🐶 Instrumenting Lambda function
 
@@ -870,7 +870,7 @@ TagResource -> arn:aws:lambda:us-east-2:123456789012:function:lambda-2-us-east-2
 "
 `;
 
-exports[`lambda instrument execute when not provided it does not set DD_ENV, DD_SERVICE, and DD_VERSION tags in interactive mode 1`] = `
+exports[`lambda > instrument > execute > when not provided it does not set DD_ENV, DD_SERVICE, and DD_VERSION tags in interactive mode 1`] = `
 "
 🐶 Instrumenting Lambda function
 [!] No AWS credentials found, let's set them up! Or you can re-run the command and supply the AWS credentials in the same way when you invoke the AWS CLI.
@@ -918,7 +918,7 @@ TagResource -> arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world
 "
 `;
 
-exports[`lambda instrument execute when provided it sets DD_ENV, DD_SERVICE, and DD_VERSION environment variables in interactive mode 1`] = `
+exports[`lambda > instrument > execute > when provided it sets DD_ENV, DD_SERVICE, and DD_VERSION environment variables in interactive mode 1`] = `
 "
 🐶 Instrumenting Lambda function
 [!] No AWS credentials found, let's set them up! Or you can re-run the command and supply the AWS credentials in the same way when you invoke the AWS CLI.

@@ -1,4 +1,4 @@
-jest.mock('../../loggroup')
+vi.mock('../../loggroup')
 
 import type {FunctionConfiguration as LFunctionConfiguration} from '@aws-sdk/client-lambda'
 
@@ -34,7 +34,7 @@ describe('instrument', () => {
     beforeEach(() => {
       cloudWatchLogsClientMock.reset()
       lambdaClientMock.reset()
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
 
       mockLambdaClientCommands(lambdaClientMock)
@@ -277,10 +277,10 @@ describe('instrument', () => {
         },
       })
 
-      const stdoutSpy = jest.spyOn(process.stdout, 'write').mockImplementation(() => true)
-      const stderrSpy = jest.spyOn(process.stderr, 'write').mockImplementation(() => true)
+      const stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+      const stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
       const consoleSpies = (['log', 'warn', 'error', 'info', 'debug'] as const).map((method) =>
-        jest.spyOn(console, method).mockImplementation(() => undefined)
+        vi.spyOn(console, method).mockImplementation(() => undefined)
       )
       try {
         const result = await getInstrumentedFunctionConfig(
@@ -315,7 +315,7 @@ describe('instrument', () => {
     const OLD_ENV = process.env
     beforeEach(() => {
       lambdaClientMock.reset()
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
 
       mockLambdaClientCommands(lambdaClientMock)
@@ -434,7 +434,7 @@ describe('instrument', () => {
     const OLD_ENV = process.env
     beforeEach(() => {
       lambdaClientMock.reset()
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
 
       mockLambdaClientCommands(lambdaClientMock)

@@ -5,7 +5,7 @@ import {getBundleName, sanitizeReleaseVersion} from '../utils'
 describe('react-native utils', () => {
   describe('getBundleName', () => {
     beforeEach(() => {
-      jest.spyOn(fs, 'createReadStream').mockImplementation(() => undefined as any)
+      vi.spyOn(fs, 'createReadStream').mockImplementation(() => undefined as any)
     })
 
     test('should extract the bundle name from the file ==', () => {

@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`gate execute evaluation errors on gate evaluation request should fail when gate evaluation request fails with 400 1`] = `
+exports[`gate > execute > evaluation errors > on gate evaluation request > should fail when gate evaluation request fails with 400 1`] = `
 "Starting deployment gate evaluation with parameters:
 	Service: test-service
 	Environment: prod
@@ -15,7 +15,7 @@ Deployment gate evaluation failed due to a non-retryable error: Request failed w
 "
 `;
 
-exports[`gate execute evaluation errors on gate evaluation request should fail when gate evaluation request fails with 500 and fail-on-error is true 1`] = `
+exports[`gate > execute > evaluation errors > on gate evaluation request > should fail when gate evaluation request fails with 500 and fail-on-error is true 1`] = `
 "Starting deployment gate evaluation with parameters:
 	Service: test-service
 	Environment: prod
@@ -39,7 +39,7 @@ Unexpected error happened, exiting with status 1 (fail) because --fail-on-error 
 "
 `;
 
-exports[`gate execute evaluation errors on gate evaluation request should pass when gate evaluation request fails with 500 1`] = `
+exports[`gate > execute > evaluation errors > on gate evaluation request > should pass when gate evaluation request fails with 500 1`] = `
 "Starting deployment gate evaluation with parameters:
 	Service: test-service
 	Environment: prod
@@ -64,7 +64,7 @@ You can override this behavior by setting --fail-on-error to true
 "
 `;
 
-exports[`gate execute evaluation errors on gate evaluation result pass with a 404 error 1`] = `
+exports[`gate > execute > evaluation errors > on gate evaluation result > pass with a 404 error 1`] = `
 "Starting deployment gate evaluation with parameters:
 	Service: test-service
 	Environment: prod
@@ -86,7 +86,7 @@ You can override this behavior by setting --fail-on-error to true
 "
 `;
 
-exports[`gate execute evaluation errors on gate evaluation result pass with a 500 error 1`] = `
+exports[`gate > execute > evaluation errors > on gate evaluation result > pass with a 500 error 1`] = `
 "Starting deployment gate evaluation with parameters:
 	Service: test-service
 	Environment: prod
@@ -112,7 +112,7 @@ You can override this behavior by setting --fail-on-error to true
 "
 `;
 
-exports[`gate execute evaluation errors on gate evaluation result should fail with 404 error when fail-on-error is true 1`] = `
+exports[`gate > execute > evaluation errors > on gate evaluation result > should fail with 404 error when fail-on-error is true 1`] = `
 "Starting deployment gate evaluation with parameters:
 	Service: test-service
 	Environment: prod
@@ -133,7 +133,7 @@ Unexpected error happened, exiting with status 1 (fail) because --fail-on-error 
 "
 `;
 
-exports[`gate execute evaluation errors on gate evaluation result should fail with 500 error when fail-on-error is true 1`] = `
+exports[`gate > execute > evaluation errors > on gate evaluation result > should fail with 500 error when fail-on-error is true 1`] = `
 "Starting deployment gate evaluation with parameters:
 	Service: test-service
 	Environment: prod
@@ -154,7 +154,7 @@ Unexpected error happened, exiting with status 1 (fail) because --fail-on-error 
 "
 `;
 
-exports[`gate execute evaluation errors on gate evaluation result should not fail when gate evaluation result is invalid 1`] = `
+exports[`gate > execute > evaluation errors > on gate evaluation result > should not fail when gate evaluation result is invalid 1`] = `
 "Starting deployment gate evaluation with parameters:
 	Service: test-service
 	Environment: prod
@@ -180,7 +180,7 @@ Unknown gate evaluation status: unexpected
 "
 `;
 
-exports[`gate execute evaluation errors on gate evaluation result should retry when gate evaluation result returns 404 1`] = `
+exports[`gate > execute > evaluation errors > on gate evaluation result > should retry when gate evaluation result returns 404 1`] = `
 "Starting deployment gate evaluation with parameters:
 	Service: test-service
 	Environment: prod
@@ -211,7 +211,7 @@ Error polling for gate evaluation results: 404 Not Found
 "
 `;
 
-exports[`gate execute successful evaluation should fail when gate evaluation fails 1`] = `
+exports[`gate > execute > successful evaluation > should fail when gate evaluation fails 1`] = `
 "Starting deployment gate evaluation with parameters:
 	Service: test-service
 	Environment: prod
@@ -242,7 +242,7 @@ Waiting for gate evaluation results...
 "
 `;
 
-exports[`gate execute successful evaluation should pass when gate evaluation passes after multiple in_progress calls 1`] = `
+exports[`gate > execute > successful evaluation > should pass when gate evaluation passes after multiple in_progress calls 1`] = `
 "Starting deployment gate evaluation with parameters:
 	Service: test-service
 	Environment: prod
@@ -273,7 +273,7 @@ Waiting for gate evaluation results...
 "
 `;
 
-exports[`gate execute successful evaluation should succeed when gate evaluation passes on first poll 1`] = `
+exports[`gate > execute > successful evaluation > should succeed when gate evaluation passes on first poll 1`] = `
 "Starting deployment gate evaluation with parameters:
 	Service: test-service
 	Environment: prod
@@ -297,7 +297,7 @@ Waiting for gate evaluation results...
 "
 `;
 
-exports[`gate execute successful evaluation should succeed when requests fail but succeed on retry 1`] = `
+exports[`gate > execute > successful evaluation > should succeed when requests fail but succeed on retry 1`] = `
 "Starting deployment gate evaluation with parameters:
 	Service: test-service
 	Environment: prod

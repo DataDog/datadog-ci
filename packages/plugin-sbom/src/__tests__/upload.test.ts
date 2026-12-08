@@ -128,12 +128,12 @@ describe('execute', () => {
 
     afterEach(() => {
       process.env = originalEnv
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     test('should explain that an API key alone is not enough', async () => {
       process.env.DD_API_KEY = 'intake-api-key'
-      const httpRequestSpy = jest.spyOn(requestModule, 'httpRequest')
+      const httpRequestSpy = vi.spyOn(requestModule, 'httpRequest')
 
       const context = createSimpleMockContext()
       const command = createCommand(SbomUploadCommand, context)
@@ -153,7 +153,7 @@ describe('execute', () => {
 
     test('should upload with only an access token, sent as a bearer token', async () => {
       process.env.DD_ACCESS_TOKEN = 'access-token'
-      const httpRequestSpy = jest
+      const httpRequestSpy = vi
         .spyOn(requestModule, 'httpRequest')
         .mockResolvedValue({config: {}, data: {}, headers: {}, status: 200, statusText: 'OK'})
 

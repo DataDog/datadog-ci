@@ -5,9 +5,9 @@ import type {AddressInfo} from 'net'
 
 import {EnvHttpProxyAgent} from 'undici'
 
-jest.mock('../request', () => ({
-  ...jest.requireActual('../request'),
-  httpRequest: jest.fn(),
+vi.mock('../request', async () => ({
+  ...(await vi.importActual('../request')),
+  httpRequest: vi.fn(),
 }))
 
 import * as requestModule from '../request'
@@ -19,7 +19,7 @@ import {MOCK_DATADOG_API_KEY} from './testing-tools'
 
 describe('utils', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('pick', () => {
@@ -81,7 +81,7 @@ describe('utils', () => {
 
   describe('getRequestBuilder', () => {
     let capturedConfig: RequestConfig | undefined
-    const mockedHttpRequest = jest.mocked(requestModule.httpRequest)
+    const mockedHttpRequest = vi.mocked(requestModule.httpRequest)
     beforeEach(() => {
       capturedConfig = undefined
       mockedHttpRequest.mockImplementation(async (config: RequestConfig) => {
@@ -271,10 +271,10 @@ describe('utils', () => {
   //   1. Direct HTTP connections work correctly (target is reachable)
   //   2. The proxy dispatcher is configured and passed through correctly (via unit tests above)
   describe('Proxy configuration', () => {
-    const mockedHttpRequest = jest.mocked(requestModule.httpRequest)
-    beforeEach(() => {
+    const mockedHttpRequest = vi.mocked(requestModule.httpRequest)
+    beforeEach(async () => {
       // Restore real implementation so integration tests hit actual servers
-      mockedHttpRequest.mockImplementation(jest.requireActual('../request').httpRequest)
+      mockedHttpRequest.mockImplementation((await vi.importActual<typeof requestModule>('../request')).httpRequest)
       delete process.env.HTTP_PROXY
     })
 
@@ -293,7 +293,7 @@ describe('utils', () => {
     })
 
     const setupTargetServer = async () => {
-      const spyTargetServer = jest.fn()
+      const spyTargetServer = vi.fn()
       const targetHttpServer = http.createServer((_, res) => {
         spyTargetServer()
         res.end('response from target http server')

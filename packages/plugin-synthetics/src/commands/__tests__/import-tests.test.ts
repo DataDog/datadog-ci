@@ -8,13 +8,13 @@ import {PluginCommand as ImportTestsCommand} from '../import-tests'
 describe('import-tests', () => {
   beforeEach(() => {
     process.env = {}
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('resolveConfig', () => {
     test('resolves accessToken with the precedence config file < ENV < CLI', async () => {
       const resolveAccessToken = async (env: NodeJS.ProcessEnv, cliAccessToken?: string) => {
-        jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
+        vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
           ...baseConfig,
           accessToken: 'config_file_access_token',
         }))
@@ -117,7 +117,7 @@ describe('import-tests', () => {
     })
 
     test('override from config file < ENV < CLI', async () => {
-      jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
+      vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
         ...baseConfig,
         apiKey: 'api_key_config_file',
         appKey: 'app_key_config_file',

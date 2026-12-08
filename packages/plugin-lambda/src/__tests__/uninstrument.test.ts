@@ -1,18 +1,37 @@
-jest.mock('fs', () => ({
-  ...jest.createMockFromModule<typeof fs>('fs'),
-  promises: {
-    readFile: jest.fn().mockResolvedValue(''),
-  },
+import type {Mock} from 'vitest'
+vi.mock('fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof fs>()
+  const automocked = Object.fromEntries(
+    Object.entries(actual).map(([key, value]) => [key, typeof value === 'function' ? vi.fn() : value])
+  )
+  const fsMock = {...automocked, promises: {readFile: vi.fn().mockResolvedValue('')}}
+
+  return {...fsMock, default: fsMock}
+})
+vi.mock('@aws-sdk/credential-providers', async () => ({
+  ...(await vi.importActual('@aws-sdk/credential-providers')),
+  fromIni: vi.fn(),
+  fromNodeProviderChain: vi.fn(),
 }))
-jest.mock('@aws-sdk/credential-providers', () => ({
-  ...jest.requireActual('@aws-sdk/credential-providers'),
-  fromIni: jest.fn(),
-  fromNodeProviderChain: jest.fn(),
-}))
-jest.mock('../prompt')
-jest.mock('../renderers/instrument-uninstrument-renderer')
-jest.mock('@datadog/datadog-ci-base/helpers/prompt')
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
+vi.mock('../prompt')
+vi.mock('../renderers/instrument-uninstrument-renderer', async (importOriginal) => {
+  const makeMockSpinner = () => () => ({
+    fail: vi.fn(),
+    start: vi.fn(),
+    succeed: vi.fn(),
+    warn: vi.fn(),
+  })
+
+  return {
+    ...(await importOriginal<Record<string, unknown>>()),
+    fetchingFunctionsConfigSpinner: makeMockSpinner(),
+    fetchingFunctionsSpinner: makeMockSpinner(),
+    updatingFunctionsConfigFromRegionSpinner: makeMockSpinner(),
+    updatingFunctionsSpinner: makeMockSpinner(),
+  }
+})
+vi.mock('@datadog/datadog-ci-base/helpers/prompt')
+vi.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
 
 import * as fs from 'fs'
 
@@ -37,7 +56,7 @@ import {
   DD_LLMOBS_ML_APP_ENV_VAR,
 } from '@datadog/datadog-ci-base/helpers/serverless/constants'
 import {mockClient} from 'aws-sdk-client-mock'
-import 'aws-sdk-client-mock-jest'
+import 'aws-sdk-client-mock-jest/vitest'
 
 import {PluginCommand as UninstrumentCommand} from '../commands/uninstrument'
 import {
@@ -65,7 +84,7 @@ describe('lambda', () => {
   const lambdaClientMock = mockClient(LambdaClient)
 
   beforeEach(() => {
-    ;(fromNodeProviderChain as jest.Mock).mockReturnValue(jest.fn().mockResolvedValue(mockAwsCredentials))
+    ;(fromNodeProviderChain as Mock).mockReturnValue(vi.fn().mockResolvedValue(mockAwsCredentials))
   })
 
   describe('uninstrument', () => {
@@ -74,7 +93,7 @@ describe('lambda', () => {
       beforeEach(() => {
         lambdaClientMock.reset()
         mockLambdaClientCommands(lambdaClientMock)
-        jest.resetModules()
+        vi.resetModules()
         process.env = {}
       })
       afterAll(() => {
@@ -325,7 +344,7 @@ describe('lambda', () => {
 
       test('uninstrument multiple functions interactively', async () => {
         ;(fs.readFile as any).mockImplementation((a: any, b: any, callback: any) => callback({code: 'ENOENT'}))
-        ;(fromNodeProviderChain as jest.Mock).mockReturnValue(jest.fn().mockResolvedValue(undefined))
+        ;(fromNodeProviderChain as Mock).mockReturnValue(vi.fn().mockResolvedValue(undefined))
         mockLambdaConfigurations(lambdaClientMock, {
           'arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world': {
             config: {
@@ -421,7 +440,7 @@ describe('lambda', () => {
 
       test('uninstrument multiple specified functions interactively', async () => {
         ;(fs.readFile as any).mockImplementation((a: any, b: any, callback: any) => callback({code: 'ENOENT'}))
-        ;(fromNodeProviderChain as jest.Mock).mockReturnValue(jest.fn().mockResolvedValue(undefined))
+        ;(fromNodeProviderChain as Mock).mockReturnValue(vi.fn().mockResolvedValue(undefined))
         mockLambdaConfigurations(lambdaClientMock, {
           'arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world': {
             config: {
@@ -523,7 +542,7 @@ describe('lambda', () => {
 
       test('aborts if a problem occurs while setting the AWS credentials interactively', async () => {
         ;(fs.readFile as any).mockImplementation((a: any, b: any, callback: any) => callback({code: 'ENOENT'}))
-        ;(fromNodeProviderChain as jest.Mock).mockReturnValue(jest.fn().mockResolvedValue(undefined))
+        ;(fromNodeProviderChain as Mock).mockReturnValue(vi.fn().mockResolvedValue(undefined))
         ;(requestAWSCredentials as any).mockImplementation(() => Promise.reject('Unexpected error'))
         const {code, context} = await runCLI(['-i'])
         expect(code).toBe(1)

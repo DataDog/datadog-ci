@@ -2,15 +2,16 @@ import fs from 'fs'
 
 import type {SpanTags} from '../interfaces'
 import type {BaseContext} from 'clipanion'
+import type {Mocked, MockedFunction} from 'vitest'
 
 import upath from 'upath'
 
-jest.mock('../glob', () => {
-  const actual = jest.requireActual('../glob')
+vi.mock('../glob', async () => {
+  const actual = await vi.importActual('../glob')
 
   return {
     ...actual,
-    globSync: jest.fn<string[], [string]>(() => []),
+    globSync: vi.fn<(pattern: string) => string[]>(() => []),
   }
 })
 
@@ -46,7 +47,7 @@ import {getUserCISpanTags, getUserGitSpanTags} from '../user-provided-git'
 
 import {createMockContext} from './testing-tools'
 
-const mockedGlobSync = globSync as jest.MockedFunction<typeof globSync>
+const mockedGlobSync = globSync as MockedFunction<typeof globSync>
 
 // Synthetic hosted-runner diag dirs used to exercise the glob-expansion path.
 // The real patterns live in githubWellKnownDiagnosticDirPatternsUnix/Win; these
@@ -556,7 +557,7 @@ describe('isInteractive', () => {
 })
 
 describe('getGithubJobDisplayNameFromLogs', () => {
-  const mockedFs = fs as jest.Mocked<typeof fs>
+  const mockedFs = fs as Mocked<typeof fs>
 
   beforeEach(() => {
     process.env = {
@@ -576,7 +577,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     })
   })
   afterEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   const getNotFoundFsError = (): Error => {
@@ -635,7 +636,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
   const sampleJobDisplayName = 'build-and-test'
 
   const mockReaddirSync = (targetDir: fs.PathLike, logFileName: string) => {
-    jest.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
       if (String(pathToRead) === String(targetDir)) {
         return [mockLogFileDirent(logFileName)]
       }
@@ -648,7 +649,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     const logContent = sampleLogContent(sampleJobDisplayName)
 
     mockReaddirSync(targetDir, sampleLogFileName)
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
     const jobName = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -662,7 +663,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     const logContent = sampleLogContent(sampleJobDisplayName)
 
     mockReaddirSync(targetDir, sampleLogFileName)
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
     const jobName = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -676,7 +677,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     const logContent = sampleLogContent(sampleJobDisplayName)
 
     mockReaddirSync(targetDir, sampleLogFileName)
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
     const jobName = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -691,7 +692,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     const logContent = sampleLogContent(sampleJobDisplayName)
 
     mockReaddirSync(targetDir, sampleLogFileName)
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
     const jobName = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -706,7 +707,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     const logContent = sampleLogContent(sampleJobDisplayName)
 
     mockReaddirSync(targetDir, sampleLogFileName)
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
     const jobName = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -720,7 +721,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     const logContent = sampleLogContent(sampleJobDisplayName)
 
     mockReaddirSync(targetDir, sampleLogFileName)
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
     const jobName = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -732,7 +733,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     process.env.RUNNER_TEMP = '/home/runner/_work/_temp'
     process.env.HOME = '/home/runner'
 
-    jest.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
       if (String(pathToRead) === '/home/runner/_diag') {
         return []
       }
@@ -751,7 +752,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     const logContent = sampleLogContent(sampleJobDisplayName)
 
     mockReaddirSync(targetDir, sampleLogFileName)
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
     const jobName = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -766,7 +767,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     const logContent = sampleLogContent(sampleJobDisplayName)
 
     mockReaddirSync(targetDir, sampleLogFileName)
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
     const jobName = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -780,12 +781,12 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     const logContent2 = 'nor here'
     const logContent3 = sampleLogContent('my job name')
 
-    jest.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
       return [mockLogFileDirent('Worker_1.log'), mockLogFileDirent('Worker_2.log'), mockLogFileDirent('Worker_3.log')]
     })
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent1)
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent2)
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent3)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent1)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent2)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent3)
 
     const jobName = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -793,7 +794,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
   })
 
   test('no diagnostic log directories found', () => {
-    jest.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
       throw getNotFoundFsError()
     })
 
@@ -805,7 +806,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
   })
 
   test('no worker log files found in any directory', () => {
-    jest.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
       return [mockLogFileDirent('random_file_1'), mockLogFileDirent('random_file_2')]
     })
 
@@ -850,7 +851,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       })
 
       mockReaddirSync(derivedDiagDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
     })
 
     test('and read the GitHub job display name from logs', () => {
@@ -864,7 +865,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     const logContent = 'This log does not have the job display name.'
 
     mockReaddirSync(targetDir, sampleLogFileName)
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
     const context = createMockContext() as BaseContext
     const jobName = getGithubJobNameFromLogs(context)
@@ -877,7 +878,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     const accessDeniedError = new Error('access denied')
     Object.assign(accessDeniedError, {code: 'EACCES'})
 
-    jest.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
       throw accessDeniedError
     })
 
@@ -891,7 +892,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
   test('other unexpected errors', () => {
     const err = Error('some error')
 
-    jest.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
       throw err
     })
 
@@ -902,7 +903,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     expect(context.stderr.toString()).toContain('error reading GitHub diagnostic log files: some error')
 
     const stringErr = 'hello error'
-    jest.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
       // eslint-disable-next-line @typescript-eslint/only-throw-error
       throw stringErr
     })
@@ -920,7 +921,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -933,7 +934,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -946,7 +947,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -961,7 +962,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -974,7 +975,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -987,7 +988,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -1002,7 +1003,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -1015,7 +1016,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -1030,7 +1031,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -1043,7 +1044,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -1058,7 +1059,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -1071,7 +1072,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -1084,7 +1085,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -1097,7 +1098,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -1110,7 +1111,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -1125,7 +1126,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -1138,7 +1139,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -1153,7 +1154,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       const logContent = sampleLogContent(jobName)
 
       mockReaddirSync(targetDir, sampleLogFileName)
-      jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
       const result = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -1187,9 +1188,9 @@ describe('getGithubJobDisplayNameFromLogs', () => {
 
       const targetDir = HOSTED_SAAS_DIAG_DIR_UNIX
       mockReaddirSync(targetDir, 'Worker_20251014-083000.log')
-      jest
-        .spyOn(fs, 'readFileSync')
-        .mockReturnValue(sampleLogContentWithOrchestrationId('correct-job-name', orchestrationId))
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(
+        sampleLogContentWithOrchestrationId('correct-job-name', orchestrationId)
+      )
 
       const jobName = getGithubJobNameFromLogs(createMockContext() as BaseContext)
 
@@ -1207,7 +1208,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
 
       const targetDir = HOSTED_SAAS_DIAG_DIR_UNIX
 
-      jest.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
+      vi.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
         if (String(pathToRead) === String(targetDir)) {
           return [
             mockLogFileDirent('Worker_20251014-083000.log'), // previous job (older timestamp)
@@ -1217,7 +1218,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
         throw getNotFoundFsError()
       })
 
-      jest.spyOn(fs, 'readFileSync').mockImplementation((filePath: any) => {
+      vi.spyOn(fs, 'readFileSync').mockImplementation((filePath: any) => {
         const filePathStr = String(filePath)
         if (filePathStr.includes('Worker_20251014-083000.log')) {
           return sampleLogContent('previous-job-name')
@@ -1248,7 +1249,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
 
       const targetDir = HOSTED_SAAS_DIAG_DIR_UNIX
 
-      jest.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
+      vi.spyOn(fs, 'readdirSync').mockImplementation((pathToRead) => {
         if (String(pathToRead) === String(targetDir)) {
           return [
             mockLogFileDirent('Worker_20251014-083000.log'), // previous job (older timestamp)
@@ -1258,7 +1259,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
         throw getNotFoundFsError()
       })
 
-      jest.spyOn(fs, 'readFileSync').mockImplementation((filePath: any) => {
+      vi.spyOn(fs, 'readFileSync').mockImplementation((filePath: any) => {
         const filePathStr = String(filePath)
         // Neither log contains system.orchestrationId
         if (filePathStr.includes('Worker_20251014-083000.log')) {
@@ -1310,7 +1311,7 @@ describe('getGithubStepInfoFromLogs', () => {
     `[2025-09-15 10:14:00Z INFO Worker] Job message:\n${JSON.stringify(jobMessage)}`
 
   const mockDiagDir = (logContent: string) => {
-    jest.spyOn(fs, 'readdirSync').mockReturnValue([
+    vi.spyOn(fs, 'readdirSync').mockReturnValue([
       {
         name: 'Worker_1.log' as any,
         isFile: () => true,
@@ -1324,11 +1325,11 @@ describe('getGithubStepInfoFromLogs', () => {
         path: '',
       },
     ])
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
   }
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('returns step info when GITHUB_ACTION matches a contextName', () => {
@@ -1612,7 +1613,7 @@ describe('processLevels', () => {
   }
 
   const mockWorkerLog = (orchestrationId?: string) => {
-    const readdirSpy = jest.spyOn(fs, 'readdirSync').mockReturnValue([
+    const readdirSpy = vi.spyOn(fs, 'readdirSync').mockReturnValue([
       {
         name: 'Worker_1.log' as any,
         isFile: () => true,
@@ -1627,7 +1628,7 @@ describe('processLevels', () => {
       },
     ])
     const orchestrationLine = orchestrationId ? `"system.orchestrationId": "${orchestrationId}"\n` : ''
-    const readFileSpy = jest.spyOn(fs, 'readFileSync').mockReturnValue(
+    const readFileSpy = vi.spyOn(fs, 'readFileSync').mockReturnValue(
       `[2025-09-15 10:14:00Z INFO Worker] ${orchestrationLine}Job message:\n${JSON.stringify({
         jobDisplayName: 'real job name',
         steps: [{contextName: '__checkout'}, {contextName: '__run'}],
@@ -1638,7 +1639,7 @@ describe('processLevels', () => {
   }
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('locates and reads the GitHub diagnostic logs once across levels', async () => {
@@ -1659,7 +1660,7 @@ describe('processLevels', () => {
   test('rethrows a fatal level error (annotated with the level) after sending earlier levels', async () => {
     // Force `step` enrichment to fail regardless of the host machine's filesystem layout
     // (real GitHub Actions runners may have Worker_*.log files under the well-known fallback dirs).
-    jest.spyOn(fs, 'readdirSync').mockImplementation(() => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
       const error = new Error('ENOENT') as NodeJS.ErrnoException
       error.code = 'ENOENT'
       throw error

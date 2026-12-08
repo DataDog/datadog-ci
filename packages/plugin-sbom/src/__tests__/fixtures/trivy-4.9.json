@@ -9219,10 +9219,7 @@
     },
     {
       "ref": "pkg:cocoapods/DatadogSDKCrashReporting@1.12.1",
-      "dependsOn": [
-        "pkg:cocoapods/DatadogSDK@1.12.1",
-        "pkg:cocoapods/PLCrashReporter@1.11.0"
-      ]
+      "dependsOn": ["pkg:cocoapods/DatadogSDK@1.12.1", "pkg:cocoapods/PLCrashReporter@1.11.0"]
     },
     {
       "ref": "pkg:cocoapods/DatadogSDKReactNative@1.1.4",
@@ -9284,22 +9281,15 @@
     },
     {
       "ref": "pkg:cocoapods/Flipper-RSocket@1.4.3",
-      "dependsOn": [
-        "pkg:cocoapods/Flipper-Folly@2.6.10"
-      ]
+      "dependsOn": ["pkg:cocoapods/Flipper-Folly@2.6.10"]
     },
     {
       "ref": "pkg:cocoapods/Flipper@0.125.0",
-      "dependsOn": [
-        "pkg:cocoapods/Flipper-Folly@2.6.10",
-        "pkg:cocoapods/Flipper-RSocket@1.4.3"
-      ]
+      "dependsOn": ["pkg:cocoapods/Flipper-Folly@2.6.10", "pkg:cocoapods/Flipper-RSocket@1.4.3"]
     },
     {
       "ref": "pkg:cocoapods/FlipperKit@0.125.0",
-      "dependsOn": [
-        "pkg:cocoapods/FlipperKit@0.125.0#Core"
-      ]
+      "dependsOn": ["pkg:cocoapods/FlipperKit@0.125.0#Core"]
     },
     {
       "ref": "pkg:cocoapods/FlipperKit@0.125.0#Core",
@@ -9314,15 +9304,11 @@
     },
     {
       "ref": "pkg:cocoapods/FlipperKit@0.125.0#CppBridge",
-      "dependsOn": [
-        "pkg:cocoapods/Flipper@0.125.0"
-      ]
+      "dependsOn": ["pkg:cocoapods/Flipper@0.125.0"]
     },
     {
       "ref": "pkg:cocoapods/FlipperKit@0.125.0#FBCxxFollyDynamicConvert",
-      "dependsOn": [
-        "pkg:cocoapods/Flipper-Folly@2.6.10"
-      ]
+      "dependsOn": ["pkg:cocoapods/Flipper-Folly@2.6.10"]
     },
     {
       "ref": "pkg:cocoapods/FlipperKit@0.125.0#FBDefines",
@@ -9330,10 +9316,7 @@
     },
     {
       "ref": "pkg:cocoapods/FlipperKit@0.125.0#FKPortForwarding",
-      "dependsOn": [
-        "pkg:cocoapods/CocoaAsyncSocket@7.6.5",
-        "pkg:cocoapods/Flipper-PeerTalk@0.0.4"
-      ]
+      "dependsOn": ["pkg:cocoapods/CocoaAsyncSocket@7.6.5", "pkg:cocoapods/Flipper-PeerTalk@0.0.4"]
     },
     {
       "ref": "pkg:cocoapods/FlipperKit@0.125.0#FlipperKitHighlightOverlay",
@@ -9373,28 +9356,19 @@
     },
     {
       "ref": "pkg:cocoapods/FlipperKit@0.125.0#FlipperKitNetworkPlugin",
-      "dependsOn": [
-        "pkg:cocoapods/FlipperKit@0.125.0#Core"
-      ]
+      "dependsOn": ["pkg:cocoapods/FlipperKit@0.125.0#Core"]
     },
     {
       "ref": "pkg:cocoapods/FlipperKit@0.125.0#FlipperKitReactPlugin",
-      "dependsOn": [
-        "pkg:cocoapods/FlipperKit@0.125.0#Core"
-      ]
+      "dependsOn": ["pkg:cocoapods/FlipperKit@0.125.0#Core"]
     },
     {
       "ref": "pkg:cocoapods/FlipperKit@0.125.0#FlipperKitUserDefaultsPlugin",
-      "dependsOn": [
-        "pkg:cocoapods/FlipperKit@0.125.0#Core"
-      ]
+      "dependsOn": ["pkg:cocoapods/FlipperKit@0.125.0#Core"]
     },
     {
       "ref": "pkg:cocoapods/FlipperKit@0.125.0#SKIOSNetworkPlugin",
-      "dependsOn": [
-        "pkg:cocoapods/FlipperKit@0.125.0#Core",
-        "pkg:cocoapods/FlipperKit@0.125.0#FlipperKitNetworkPlugin"
-      ]
+      "dependsOn": ["pkg:cocoapods/FlipperKit@0.125.0#Core", "pkg:cocoapods/FlipperKit@0.125.0#FlipperKitNetworkPlugin"]
     },
     {
       "ref": "pkg:cocoapods/OpenSSL-Universal@1.1.1100",
@@ -9655,9 +9629,7 @@
     },
     {
       "ref": "pkg:cocoapods/React-RCTActionSheet@0.70.4",
-      "dependsOn": [
-        "pkg:cocoapods/React-Core@0.70.4#RCTActionSheetHeaders"
-      ]
+      "dependsOn": ["pkg:cocoapods/React-Core@0.70.4#RCTActionSheetHeaders"]
     },
     {
       "ref": "pkg:cocoapods/React-RCTAnimation@0.70.4",
@@ -9727,9 +9699,7 @@
     },
     {
       "ref": "pkg:cocoapods/React-RCTText@0.70.4",
-      "dependsOn": [
-        "pkg:cocoapods/React-Core@0.70.4#RCTTextHeaders"
-      ]
+      "dependsOn": ["pkg:cocoapods/React-Core@0.70.4#RCTTextHeaders"]
     },
     {
       "ref": "pkg:cocoapods/React-RCTVibration@0.70.4",
@@ -9743,10 +9713,7 @@
     },
     {
       "ref": "pkg:cocoapods/React-bridging@0.70.4",
-      "dependsOn": [
-        "pkg:cocoapods/RCT-Folly@2021.07.22.00",
-        "pkg:cocoapods/React-jsi@0.70.4"
-      ]
+      "dependsOn": ["pkg:cocoapods/RCT-Folly@2021.07.22.00", "pkg:cocoapods/React-jsi@0.70.4"]
     },
     {
       "ref": "pkg:cocoapods/React-callinvoker@0.70.4",
@@ -9818,9 +9785,7 @@
     },
     {
       "ref": "pkg:cocoapods/React-logger@0.70.4",
-      "dependsOn": [
-        "pkg:cocoapods/glog@0.3.5"
-      ]
+      "dependsOn": ["pkg:cocoapods/glog@0.3.5"]
     },
     {
       "ref": "pkg:cocoapods/React-perflogger@0.70.4",
@@ -9828,9 +9793,7 @@
     },
     {
       "ref": "pkg:cocoapods/React-runtimeexecutor@0.70.4",
-      "dependsOn": [
-        "pkg:cocoapods/React-jsi@0.70.4"
-      ]
+      "dependsOn": ["pkg:cocoapods/React-jsi@0.70.4"]
     },
     {
       "ref": "pkg:cocoapods/React@0.70.4",
@@ -9874,9 +9837,7 @@
     },
     {
       "ref": "pkg:cocoapods/YogaKit@1.18.1",
-      "dependsOn": [
-        "pkg:cocoapods/Yoga@1.14.0"
-      ]
+      "dependsOn": ["pkg:cocoapods/Yoga@1.14.0"]
     },
     {
       "ref": "pkg:cocoapods/boost@1.76.0",
@@ -9900,17 +9861,11 @@
     },
     {
       "ref": "pkg:npm/%40aws-crypto/crc32@3.0.0",
-      "dependsOn": [
-        "pkg:npm/%40aws-crypto/util@3.0.0",
-        "pkg:npm/%40aws-sdk/types@3.391.0",
-        "pkg:npm/tslib@1.14.1"
-      ]
+      "dependsOn": ["pkg:npm/%40aws-crypto/util@3.0.0", "pkg:npm/%40aws-sdk/types@3.391.0", "pkg:npm/tslib@1.14.1"]
     },
     {
       "ref": "pkg:npm/%40aws-crypto/ie11-detection@3.0.0",
-      "dependsOn": [
-        "pkg:npm/tslib@1.14.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@1.14.1"]
     },
     {
       "ref": "pkg:npm/%40aws-crypto/sha256-browser@3.0.0",
@@ -9927,17 +9882,11 @@
     },
     {
       "ref": "pkg:npm/%40aws-crypto/sha256-js@3.0.0",
-      "dependsOn": [
-        "pkg:npm/%40aws-crypto/util@3.0.0",
-        "pkg:npm/%40aws-sdk/types@3.391.0",
-        "pkg:npm/tslib@1.14.1"
-      ]
+      "dependsOn": ["pkg:npm/%40aws-crypto/util@3.0.0", "pkg:npm/%40aws-sdk/types@3.391.0", "pkg:npm/tslib@1.14.1"]
     },
     {
       "ref": "pkg:npm/%40aws-crypto/supports-web-crypto@3.0.0",
-      "dependsOn": [
-        "pkg:npm/tslib@1.14.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@1.14.1"]
     },
     {
       "ref": "pkg:npm/%40aws-crypto/util@3.0.0",
@@ -10264,10 +10213,7 @@
     },
     {
       "ref": "pkg:npm/%40aws-sdk/core@3.451.0",
-      "dependsOn": [
-        "pkg:npm/%40smithy/smithy-client@2.1.15",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/smithy-client@2.1.15", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40aws-sdk/credential-provider-cognito-identity@3.454.0",
@@ -10396,11 +10342,7 @@
     },
     {
       "ref": "pkg:npm/%40aws-sdk/middleware-logger@3.451.0",
-      "dependsOn": [
-        "pkg:npm/%40aws-sdk/types@3.451.0",
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40aws-sdk/types@3.451.0", "pkg:npm/%40smithy/types@2.5.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40aws-sdk/middleware-recursion-detection@3.451.0",
@@ -10496,31 +10438,19 @@
     },
     {
       "ref": "pkg:npm/%40aws-sdk/types@3.391.0",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.2.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.2.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40aws-sdk/types@3.451.0",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.5.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40aws-sdk/util-endpoints@3.451.0",
-      "dependsOn": [
-        "pkg:npm/%40aws-sdk/types@3.451.0",
-        "pkg:npm/%40smithy/util-endpoints@1.0.4",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40aws-sdk/types@3.451.0", "pkg:npm/%40smithy/util-endpoints@1.0.4", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40aws-sdk/util-locate-window@3.310.0",
-      "dependsOn": [
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40aws-sdk/util-user-agent-browser@3.451.0",
@@ -10542,9 +10472,7 @@
     },
     {
       "ref": "pkg:npm/%40aws-sdk/util-utf8-browser@3.259.0",
-      "dependsOn": [
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40google-cloud/common@5.0.1",
@@ -10582,10 +10510,7 @@
     },
     {
       "ref": "pkg:npm/%40google-cloud/paginator@5.0.0",
-      "dependsOn": [
-        "pkg:npm/arrify@2.0.1",
-        "pkg:npm/extend@3.0.2"
-      ]
+      "dependsOn": ["pkg:npm/arrify@2.0.1", "pkg:npm/extend@3.0.2"]
     },
     {
       "ref": "pkg:npm/%40google-cloud/projectify@4.0.0",
@@ -10597,16 +10522,11 @@
     },
     {
       "ref": "pkg:npm/%40google-cloud/run@1.0.2",
-      "dependsOn": [
-        "pkg:npm/google-gax@4.0.5"
-      ]
+      "dependsOn": ["pkg:npm/google-gax@4.0.5"]
     },
     {
       "ref": "pkg:npm/%40grpc/grpc-js@1.9.11",
-      "dependsOn": [
-        "pkg:npm/%40grpc/proto-loader@0.7.10",
-        "pkg:npm/%40types/node@20.5.0"
-      ]
+      "dependsOn": ["pkg:npm/%40grpc/proto-loader@0.7.10", "pkg:npm/%40types/node@20.5.0"]
     },
     {
       "ref": "pkg:npm/%40grpc/proto-loader@0.7.10",
@@ -10640,9 +10560,7 @@
     },
     {
       "ref": "pkg:npm/%40kwsites/file-exists@1.1.1",
-      "dependsOn": [
-        "pkg:npm/debug@4.3.4"
-      ]
+      "dependsOn": ["pkg:npm/debug@4.3.4"]
     },
     {
       "ref": "pkg:npm/%40kwsites/promise-deferred@1.1.1",
@@ -10650,9 +10568,7 @@
     },
     {
       "ref": "pkg:npm/%40npmcli/fs@3.1.0",
-      "dependsOn": [
-        "pkg:npm/semver@7.5.4"
-      ]
+      "dependsOn": ["pkg:npm/semver@7.5.4"]
     },
     {
       "ref": "pkg:npm/%40pkgjs/parseargs@0.11.0",
@@ -10676,10 +10592,7 @@
     },
     {
       "ref": "pkg:npm/%40protobufjs/fetch@1.1.0",
-      "dependsOn": [
-        "pkg:npm/%40protobufjs/aspromise@1.1.2",
-        "pkg:npm/%40protobufjs/inquire@1.1.0"
-      ]
+      "dependsOn": ["pkg:npm/%40protobufjs/aspromise@1.1.2", "pkg:npm/%40protobufjs/inquire@1.1.0"]
     },
     {
       "ref": "pkg:npm/%40protobufjs/float@1.0.2",
@@ -10703,10 +10616,7 @@
     },
     {
       "ref": "pkg:npm/%40smithy/abort-controller@2.0.13",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.5.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/config-resolver@2.0.18",
@@ -10766,10 +10676,7 @@
     },
     {
       "ref": "pkg:npm/%40smithy/eventstream-serde-config-resolver@2.0.13",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.5.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/eventstream-serde-node@2.0.13",
@@ -10808,24 +10715,15 @@
     },
     {
       "ref": "pkg:npm/%40smithy/invalid-dependency@2.0.13",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.5.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/is-array-buffer@2.0.0",
-      "dependsOn": [
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/middleware-content-length@2.0.15",
-      "dependsOn": [
-        "pkg:npm/%40smithy/protocol-http@3.0.9",
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/protocol-http@3.0.9", "pkg:npm/%40smithy/types@2.5.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/middleware-endpoint@2.2.0",
@@ -10854,17 +10752,11 @@
     },
     {
       "ref": "pkg:npm/%40smithy/middleware-serde@2.0.13",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.5.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/middleware-stack@2.0.7",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.5.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/node-config-provider@2.0.3",
@@ -10896,80 +10788,47 @@
     },
     {
       "ref": "pkg:npm/%40smithy/property-provider@2.0.12",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.3.5",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.3.5", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/property-provider@2.0.14",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.5.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/property-provider@2.0.3",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.2.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.2.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/protocol-http@3.0.9",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.5.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/querystring-builder@2.0.13",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/%40smithy/util-uri-escape@2.0.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.5.0", "pkg:npm/%40smithy/util-uri-escape@2.0.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/querystring-parser@2.0.13",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.5.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/querystring-parser@2.0.3",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.2.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.2.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/service-error-classification@2.0.6",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.5.0"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.5.0"]
     },
     {
       "ref": "pkg:npm/%40smithy/shared-ini-file-loader@2.0.3",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.2.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.2.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/shared-ini-file-loader@2.2.0",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.3.5",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.3.5", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/shared-ini-file-loader@2.2.4",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.5.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/signature-v4@2.0.3",
@@ -10995,21 +10854,15 @@
     },
     {
       "ref": "pkg:npm/%40smithy/types@2.2.0",
-      "dependsOn": [
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/types@2.3.5",
-      "dependsOn": [
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/types@2.5.0",
-      "dependsOn": [
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/url-parser@2.0.13",
@@ -11029,35 +10882,23 @@
     },
     {
       "ref": "pkg:npm/%40smithy/util-base64@2.0.1",
-      "dependsOn": [
-        "pkg:npm/%40smithy/util-buffer-from@2.0.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/util-buffer-from@2.0.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/util-body-length-browser@2.0.0",
-      "dependsOn": [
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/util-body-length-node@2.1.0",
-      "dependsOn": [
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/util-buffer-from@2.0.0",
-      "dependsOn": [
-        "pkg:npm/%40smithy/is-array-buffer@2.0.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/is-array-buffer@2.0.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/util-config-provider@2.0.0",
-      "dependsOn": [
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/util-defaults-mode-browser@2.0.19",
@@ -11091,22 +10932,15 @@
     },
     {
       "ref": "pkg:npm/%40smithy/util-hex-encoding@2.0.0",
-      "dependsOn": [
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/util-middleware@2.0.0",
-      "dependsOn": [
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/util-middleware@2.0.6",
-      "dependsOn": [
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/types@2.5.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/util-retry@2.0.6",
@@ -11131,31 +10965,19 @@
     },
     {
       "ref": "pkg:npm/%40smithy/util-uri-escape@2.0.0",
-      "dependsOn": [
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/util-utf8@2.0.0",
-      "dependsOn": [
-        "pkg:npm/%40smithy/util-buffer-from@2.0.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/util-buffer-from@2.0.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/util-utf8@2.0.2",
-      "dependsOn": [
-        "pkg:npm/%40smithy/util-buffer-from@2.0.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/util-buffer-from@2.0.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40smithy/util-waiter@2.0.13",
-      "dependsOn": [
-        "pkg:npm/%40smithy/abort-controller@2.0.13",
-        "pkg:npm/%40smithy/types@2.5.0",
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/%40smithy/abort-controller@2.0.13", "pkg:npm/%40smithy/types@2.5.0", "pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/%40tootallnate/once@2.0.0",
@@ -11204,40 +11026,27 @@
     },
     {
       "ref": "pkg:npm/abort-controller@3.0.0",
-      "dependsOn": [
-        "pkg:npm/event-target-shim@5.0.1"
-      ]
+      "dependsOn": ["pkg:npm/event-target-shim@5.0.1"]
     },
     {
       "ref": "pkg:npm/agent-base@6.0.2",
-      "dependsOn": [
-        "pkg:npm/debug@4.3.4"
-      ]
+      "dependsOn": ["pkg:npm/debug@4.3.4"]
     },
     {
       "ref": "pkg:npm/agent-base@7.1.0",
-      "dependsOn": [
-        "pkg:npm/debug@4.3.4"
-      ]
+      "dependsOn": ["pkg:npm/debug@4.3.4"]
     },
     {
       "ref": "pkg:npm/agentkeepalive@4.5.0",
-      "dependsOn": [
-        "pkg:npm/humanize-ms@1.2.1"
-      ]
+      "dependsOn": ["pkg:npm/humanize-ms@1.2.1"]
     },
     {
       "ref": "pkg:npm/aggregate-error@3.1.0",
-      "dependsOn": [
-        "pkg:npm/clean-stack@2.2.0",
-        "pkg:npm/indent-string@4.0.0"
-      ]
+      "dependsOn": ["pkg:npm/clean-stack@2.2.0", "pkg:npm/indent-string@4.0.0"]
     },
     {
       "ref": "pkg:npm/ajv-formats@2.1.1",
-      "dependsOn": [
-        "pkg:npm/ajv@8.12.0"
-      ]
+      "dependsOn": ["pkg:npm/ajv@8.12.0"]
     },
     {
       "ref": "pkg:npm/ajv@8.12.0",
@@ -11250,9 +11059,7 @@
     },
     {
       "ref": "pkg:npm/ansi-escapes@4.3.2",
-      "dependsOn": [
-        "pkg:npm/type-fest@0.21.3"
-      ]
+      "dependsOn": ["pkg:npm/type-fest@0.21.3"]
     },
     {
       "ref": "pkg:npm/ansi-regex@5.0.1",
@@ -11264,9 +11071,7 @@
     },
     {
       "ref": "pkg:npm/ansi-styles@4.3.0",
-      "dependsOn": [
-        "pkg:npm/color-convert@2.0.1"
-      ]
+      "dependsOn": ["pkg:npm/color-convert@2.0.1"]
     },
     {
       "ref": "pkg:npm/ansi-styles@6.2.1",
@@ -11278,16 +11083,11 @@
     },
     {
       "ref": "pkg:npm/are-we-there-yet@3.0.1",
-      "dependsOn": [
-        "pkg:npm/delegates@1.0.0",
-        "pkg:npm/readable-stream@3.6.2"
-      ]
+      "dependsOn": ["pkg:npm/delegates@1.0.0", "pkg:npm/readable-stream@3.6.2"]
     },
     {
       "ref": "pkg:npm/argparse@1.0.10",
-      "dependsOn": [
-        "pkg:npm/sprintf-js@1.0.3"
-      ]
+      "dependsOn": ["pkg:npm/sprintf-js@1.0.3"]
     },
     {
       "ref": "pkg:npm/arrify@2.0.1",
@@ -11295,9 +11095,7 @@
     },
     {
       "ref": "pkg:npm/asn1@0.2.6",
-      "dependsOn": [
-        "pkg:npm/safer-buffer@2.1.2"
-      ]
+      "dependsOn": ["pkg:npm/safer-buffer@2.1.2"]
     },
     {
       "ref": "pkg:npm/assert-plus@1.0.0",
@@ -11305,15 +11103,11 @@
     },
     {
       "ref": "pkg:npm/ast-types@0.13.4",
-      "dependsOn": [
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/async-retry@1.3.1",
-      "dependsOn": [
-        "pkg:npm/retry@0.12.0"
-      ]
+      "dependsOn": ["pkg:npm/retry@0.12.0"]
     },
     {
       "ref": "pkg:npm/asynckit@0.4.0",
@@ -11321,11 +11115,7 @@
     },
     {
       "ref": "pkg:npm/axios@1.6.5",
-      "dependsOn": [
-        "pkg:npm/follow-redirects@1.15.4",
-        "pkg:npm/form-data@4.0.0",
-        "pkg:npm/proxy-from-env@1.1.0"
-      ]
+      "dependsOn": ["pkg:npm/follow-redirects@1.15.4", "pkg:npm/form-data@4.0.0", "pkg:npm/proxy-from-env@1.1.0"]
     },
     {
       "ref": "pkg:npm/balanced-match@1.0.2",
@@ -11341,9 +11131,7 @@
     },
     {
       "ref": "pkg:npm/bcrypt-pbkdf@1.0.2",
-      "dependsOn": [
-        "pkg:npm/tweetnacl@0.14.5"
-      ]
+      "dependsOn": ["pkg:npm/tweetnacl@0.14.5"]
     },
     {
       "ref": "pkg:npm/bignumber.js@9.1.1",
@@ -11351,11 +11139,7 @@
     },
     {
       "ref": "pkg:npm/bl@4.1.0",
-      "dependsOn": [
-        "pkg:npm/buffer@5.7.1",
-        "pkg:npm/inherits@2.0.4",
-        "pkg:npm/readable-stream@3.6.2"
-      ]
+      "dependsOn": ["pkg:npm/buffer@5.7.1", "pkg:npm/inherits@2.0.4", "pkg:npm/readable-stream@3.6.2"]
     },
     {
       "ref": "pkg:npm/bowser@2.11.0",
@@ -11363,16 +11147,11 @@
     },
     {
       "ref": "pkg:npm/brace-expansion@1.1.11",
-      "dependsOn": [
-        "pkg:npm/balanced-match@1.0.2",
-        "pkg:npm/concat-map@0.0.1"
-      ]
+      "dependsOn": ["pkg:npm/balanced-match@1.0.2", "pkg:npm/concat-map@0.0.1"]
     },
     {
       "ref": "pkg:npm/brace-expansion@2.0.1",
-      "dependsOn": [
-        "pkg:npm/balanced-match@1.0.2"
-      ]
+      "dependsOn": ["pkg:npm/balanced-match@1.0.2"]
     },
     {
       "ref": "pkg:npm/buffer-equal-constant-time@1.0.1",
@@ -11380,10 +11159,7 @@
     },
     {
       "ref": "pkg:npm/buffer@5.7.1",
-      "dependsOn": [
-        "pkg:npm/base64-js@1.5.1",
-        "pkg:npm/ieee754@1.2.1"
-      ]
+      "dependsOn": ["pkg:npm/base64-js@1.5.1", "pkg:npm/ieee754@1.2.1"]
     },
     {
       "ref": "pkg:npm/buildcheck@0.0.6",
@@ -11408,17 +11184,11 @@
     },
     {
       "ref": "pkg:npm/chalk@3.0.0",
-      "dependsOn": [
-        "pkg:npm/ansi-styles@4.3.0",
-        "pkg:npm/supports-color@7.2.0"
-      ]
+      "dependsOn": ["pkg:npm/ansi-styles@4.3.0", "pkg:npm/supports-color@7.2.0"]
     },
     {
       "ref": "pkg:npm/chalk@4.1.2",
-      "dependsOn": [
-        "pkg:npm/ansi-styles@4.3.0",
-        "pkg:npm/supports-color@7.2.0"
-      ]
+      "dependsOn": ["pkg:npm/ansi-styles@4.3.0", "pkg:npm/supports-color@7.2.0"]
     },
     {
       "ref": "pkg:npm/chardet@0.7.0",
@@ -11434,9 +11204,7 @@
     },
     {
       "ref": "pkg:npm/cli-cursor@3.1.0",
-      "dependsOn": [
-        "pkg:npm/restore-cursor@3.1.0"
-      ]
+      "dependsOn": ["pkg:npm/restore-cursor@3.1.0"]
     },
     {
       "ref": "pkg:npm/cli-spinners@2.9.0",
@@ -11448,9 +11216,7 @@
     },
     {
       "ref": "pkg:npm/clipanion@3.2.1",
-      "dependsOn": [
-        "pkg:npm/typanion@3.14.0"
-      ]
+      "dependsOn": ["pkg:npm/typanion@3.14.0"]
     },
     {
       "ref": "pkg:npm/cliui@8.0.1",
@@ -11462,9 +11228,7 @@
     },
     {
       "ref": "pkg:npm/color-convert@2.0.1",
-      "dependsOn": [
-        "pkg:npm/color-name@1.1.4"
-      ]
+      "dependsOn": ["pkg:npm/color-name@1.1.4"]
     },
     {
       "ref": "pkg:npm/color-name@1.1.4",
@@ -11476,9 +11240,7 @@
     },
     {
       "ref": "pkg:npm/combined-stream@1.0.8",
-      "dependsOn": [
-        "pkg:npm/delayed-stream@1.0.0"
-      ]
+      "dependsOn": ["pkg:npm/delayed-stream@1.0.0"]
     },
     {
       "ref": "pkg:npm/concat-map@0.0.1",
@@ -11494,25 +11256,15 @@
     },
     {
       "ref": "pkg:npm/cpu-features@0.0.9",
-      "dependsOn": [
-        "pkg:npm/buildcheck@0.0.6",
-        "pkg:npm/nan@2.17.0",
-        "pkg:npm/node-gyp@9.4.0"
-      ]
+      "dependsOn": ["pkg:npm/buildcheck@0.0.6", "pkg:npm/nan@2.17.0", "pkg:npm/node-gyp@9.4.0"]
     },
     {
       "ref": "pkg:npm/cross-spawn@7.0.3",
-      "dependsOn": [
-        "pkg:npm/path-key@3.1.1",
-        "pkg:npm/shebang-command@2.0.0",
-        "pkg:npm/which@2.0.2"
-      ]
+      "dependsOn": ["pkg:npm/path-key@3.1.1", "pkg:npm/shebang-command@2.0.0", "pkg:npm/which@2.0.2"]
     },
     {
       "ref": "pkg:npm/dashdash@1.14.1",
-      "dependsOn": [
-        "pkg:npm/assert-plus@1.0.0"
-      ]
+      "dependsOn": ["pkg:npm/assert-plus@1.0.0"]
     },
     {
       "ref": "pkg:npm/data-uri-to-buffer@5.0.1",
@@ -11520,22 +11272,15 @@
     },
     {
       "ref": "pkg:npm/datadog-metrics@0.9.3",
-      "dependsOn": [
-        "pkg:npm/debug@3.1.0",
-        "pkg:npm/dogapi@2.8.4"
-      ]
+      "dependsOn": ["pkg:npm/debug@3.1.0", "pkg:npm/dogapi@2.8.4"]
     },
     {
       "ref": "pkg:npm/debug@3.1.0",
-      "dependsOn": [
-        "pkg:npm/ms@2.0.0"
-      ]
+      "dependsOn": ["pkg:npm/ms@2.0.0"]
     },
     {
       "ref": "pkg:npm/debug@4.3.4",
-      "dependsOn": [
-        "pkg:npm/ms@2.1.2"
-      ]
+      "dependsOn": ["pkg:npm/ms@2.1.2"]
     },
     {
       "ref": "pkg:npm/deep-extend@0.6.0",
@@ -11547,17 +11292,11 @@
     },
     {
       "ref": "pkg:npm/defaults@1.0.4",
-      "dependsOn": [
-        "pkg:npm/clone@1.0.4"
-      ]
+      "dependsOn": ["pkg:npm/clone@1.0.4"]
     },
     {
       "ref": "pkg:npm/degenerator@5.0.1",
-      "dependsOn": [
-        "pkg:npm/ast-types@0.13.4",
-        "pkg:npm/escodegen@2.1.0",
-        "pkg:npm/esprima@4.0.1"
-      ]
+      "dependsOn": ["pkg:npm/ast-types@0.13.4", "pkg:npm/escodegen@2.1.0", "pkg:npm/esprima@4.0.1"]
     },
     {
       "ref": "pkg:npm/delayed-stream@1.0.0",
@@ -11579,9 +11318,7 @@
     },
     {
       "ref": "pkg:npm/dot-prop@6.0.1",
-      "dependsOn": [
-        "pkg:npm/is-obj@2.0.0"
-      ]
+      "dependsOn": ["pkg:npm/is-obj@2.0.0"]
     },
     {
       "ref": "pkg:npm/duplexify@4.1.2",
@@ -11598,16 +11335,11 @@
     },
     {
       "ref": "pkg:npm/ecc-jsbn@0.1.2",
-      "dependsOn": [
-        "pkg:npm/jsbn@0.1.1",
-        "pkg:npm/safer-buffer@2.1.2"
-      ]
+      "dependsOn": ["pkg:npm/jsbn@0.1.1", "pkg:npm/safer-buffer@2.1.2"]
     },
     {
       "ref": "pkg:npm/ecdsa-sig-formatter@1.0.11",
-      "dependsOn": [
-        "pkg:npm/safe-buffer@5.2.1"
-      ]
+      "dependsOn": ["pkg:npm/safe-buffer@5.2.1"]
     },
     {
       "ref": "pkg:npm/ee-first@1.1.1",
@@ -11623,15 +11355,11 @@
     },
     {
       "ref": "pkg:npm/encoding@0.1.13",
-      "dependsOn": [
-        "pkg:npm/iconv-lite@0.6.3"
-      ]
+      "dependsOn": ["pkg:npm/iconv-lite@0.6.3"]
     },
     {
       "ref": "pkg:npm/end-of-stream@1.4.4",
-      "dependsOn": [
-        "pkg:npm/once@1.4.0"
-      ]
+      "dependsOn": ["pkg:npm/once@1.4.0"]
     },
     {
       "ref": "pkg:npm/ent@2.2.0",
@@ -11680,9 +11408,7 @@
     },
     {
       "ref": "pkg:npm/eventid@2.0.1",
-      "dependsOn": [
-        "pkg:npm/uuid@8.3.2"
-      ]
+      "dependsOn": ["pkg:npm/uuid@8.3.2"]
     },
     {
       "ref": "pkg:npm/exponential-backoff@3.1.1",
@@ -11694,11 +11420,7 @@
     },
     {
       "ref": "pkg:npm/external-editor@3.1.0",
-      "dependsOn": [
-        "pkg:npm/chardet@0.7.0",
-        "pkg:npm/iconv-lite@0.4.24",
-        "pkg:npm/tmp@0.0.33"
-      ]
+      "dependsOn": ["pkg:npm/chardet@0.7.0", "pkg:npm/iconv-lite@0.4.24", "pkg:npm/tmp@0.0.33"]
     },
     {
       "ref": "pkg:npm/fast-deep-equal@3.1.3",
@@ -11710,21 +11432,15 @@
     },
     {
       "ref": "pkg:npm/fast-xml-parser@4.2.5",
-      "dependsOn": [
-        "pkg:npm/strnum@1.0.5"
-      ]
+      "dependsOn": ["pkg:npm/strnum@1.0.5"]
     },
     {
       "ref": "pkg:npm/fast-xml-parser@4.2.7",
-      "dependsOn": [
-        "pkg:npm/strnum@1.0.5"
-      ]
+      "dependsOn": ["pkg:npm/strnum@1.0.5"]
     },
     {
       "ref": "pkg:npm/figures@3.2.0",
-      "dependsOn": [
-        "pkg:npm/escape-string-regexp@1.0.5"
-      ]
+      "dependsOn": ["pkg:npm/escape-string-regexp@1.0.5"]
     },
     {
       "ref": "pkg:npm/follow-redirects@1.15.4",
@@ -11732,46 +11448,27 @@
     },
     {
       "ref": "pkg:npm/foreground-child@3.1.1",
-      "dependsOn": [
-        "pkg:npm/cross-spawn@7.0.3",
-        "pkg:npm/signal-exit@4.1.0"
-      ]
+      "dependsOn": ["pkg:npm/cross-spawn@7.0.3", "pkg:npm/signal-exit@4.1.0"]
     },
     {
       "ref": "pkg:npm/form-data@2.5.1",
-      "dependsOn": [
-        "pkg:npm/asynckit@0.4.0",
-        "pkg:npm/combined-stream@1.0.8",
-        "pkg:npm/mime-types@2.1.35"
-      ]
+      "dependsOn": ["pkg:npm/asynckit@0.4.0", "pkg:npm/combined-stream@1.0.8", "pkg:npm/mime-types@2.1.35"]
     },
     {
       "ref": "pkg:npm/form-data@4.0.0",
-      "dependsOn": [
-        "pkg:npm/asynckit@0.4.0",
-        "pkg:npm/combined-stream@1.0.8",
-        "pkg:npm/mime-types@2.1.35"
-      ]
+      "dependsOn": ["pkg:npm/asynckit@0.4.0", "pkg:npm/combined-stream@1.0.8", "pkg:npm/mime-types@2.1.35"]
     },
     {
       "ref": "pkg:npm/fs-extra@8.1.0",
-      "dependsOn": [
-        "pkg:npm/graceful-fs@4.2.11",
-        "pkg:npm/jsonfile@4.0.0",
-        "pkg:npm/universalify@0.1.2"
-      ]
+      "dependsOn": ["pkg:npm/graceful-fs@4.2.11", "pkg:npm/jsonfile@4.0.0", "pkg:npm/universalify@0.1.2"]
     },
     {
       "ref": "pkg:npm/fs-minipass@2.1.0",
-      "dependsOn": [
-        "pkg:npm/minipass@3.3.6"
-      ]
+      "dependsOn": ["pkg:npm/minipass@3.3.6"]
     },
     {
       "ref": "pkg:npm/fs-minipass@3.0.3",
-      "dependsOn": [
-        "pkg:npm/minipass@7.0.3"
-      ]
+      "dependsOn": ["pkg:npm/minipass@7.0.3"]
     },
     {
       "ref": "pkg:npm/fs.realpath@1.0.0",
@@ -11794,33 +11491,19 @@
     },
     {
       "ref": "pkg:npm/gaxios@5.1.3",
-      "dependsOn": [
-        "pkg:npm/extend@3.0.2",
-        "pkg:npm/is-stream@2.0.1",
-        "pkg:npm/node-fetch@2.6.12"
-      ]
+      "dependsOn": ["pkg:npm/extend@3.0.2", "pkg:npm/is-stream@2.0.1", "pkg:npm/node-fetch@2.6.12"]
     },
     {
       "ref": "pkg:npm/gaxios@6.1.1",
-      "dependsOn": [
-        "pkg:npm/extend@3.0.2",
-        "pkg:npm/is-stream@2.0.1",
-        "pkg:npm/node-fetch@2.6.12"
-      ]
+      "dependsOn": ["pkg:npm/extend@3.0.2", "pkg:npm/is-stream@2.0.1", "pkg:npm/node-fetch@2.6.12"]
     },
     {
       "ref": "pkg:npm/gcp-metadata@5.3.0",
-      "dependsOn": [
-        "pkg:npm/gaxios@5.1.3",
-        "pkg:npm/json-bigint@1.0.0"
-      ]
+      "dependsOn": ["pkg:npm/gaxios@5.1.3", "pkg:npm/json-bigint@1.0.0"]
     },
     {
       "ref": "pkg:npm/gcp-metadata@6.1.0",
-      "dependsOn": [
-        "pkg:npm/gaxios@6.1.1",
-        "pkg:npm/json-bigint@1.0.0"
-      ]
+      "dependsOn": ["pkg:npm/gaxios@6.1.1", "pkg:npm/json-bigint@1.0.0"]
     },
     {
       "ref": "pkg:npm/get-caller-file@2.0.5",
@@ -11837,9 +11520,7 @@
     },
     {
       "ref": "pkg:npm/getpass@0.1.7",
-      "dependsOn": [
-        "pkg:npm/assert-plus@1.0.0"
-      ]
+      "dependsOn": ["pkg:npm/assert-plus@1.0.0"]
     },
     {
       "ref": "pkg:npm/glob@10.3.3",
@@ -11916,9 +11597,7 @@
     },
     {
       "ref": "pkg:npm/google-p12-pem@4.0.1",
-      "dependsOn": [
-        "pkg:npm/node-forge@1.3.1"
-      ]
+      "dependsOn": ["pkg:npm/node-forge@1.3.1"]
     },
     {
       "ref": "pkg:npm/graceful-fs@4.2.11",
@@ -11926,18 +11605,11 @@
     },
     {
       "ref": "pkg:npm/gtoken@6.1.2",
-      "dependsOn": [
-        "pkg:npm/gaxios@5.1.3",
-        "pkg:npm/google-p12-pem@4.0.1",
-        "pkg:npm/jws@4.0.0"
-      ]
+      "dependsOn": ["pkg:npm/gaxios@5.1.3", "pkg:npm/google-p12-pem@4.0.1", "pkg:npm/jws@4.0.0"]
     },
     {
       "ref": "pkg:npm/gtoken@7.0.1",
-      "dependsOn": [
-        "pkg:npm/gaxios@6.1.1",
-        "pkg:npm/jws@4.0.0"
-      ]
+      "dependsOn": ["pkg:npm/gaxios@6.1.1", "pkg:npm/jws@4.0.0"]
     },
     {
       "ref": "pkg:npm/has-flag@4.0.0",
@@ -11953,36 +11625,23 @@
     },
     {
       "ref": "pkg:npm/http-proxy-agent@5.0.0",
-      "dependsOn": [
-        "pkg:npm/%40tootallnate/once@2.0.0",
-        "pkg:npm/agent-base@6.0.2",
-        "pkg:npm/debug@4.3.4"
-      ]
+      "dependsOn": ["pkg:npm/%40tootallnate/once@2.0.0", "pkg:npm/agent-base@6.0.2", "pkg:npm/debug@4.3.4"]
     },
     {
       "ref": "pkg:npm/http-proxy-agent@7.0.0",
-      "dependsOn": [
-        "pkg:npm/agent-base@7.1.0",
-        "pkg:npm/debug@4.3.4"
-      ]
+      "dependsOn": ["pkg:npm/agent-base@7.1.0", "pkg:npm/debug@4.3.4"]
     },
     {
       "ref": "pkg:npm/humanize-ms@1.2.1",
-      "dependsOn": [
-        "pkg:npm/ms@2.1.3"
-      ]
+      "dependsOn": ["pkg:npm/ms@2.1.3"]
     },
     {
       "ref": "pkg:npm/iconv-lite@0.4.24",
-      "dependsOn": [
-        "pkg:npm/safer-buffer@2.1.2"
-      ]
+      "dependsOn": ["pkg:npm/safer-buffer@2.1.2"]
     },
     {
       "ref": "pkg:npm/iconv-lite@0.6.3",
-      "dependsOn": [
-        "pkg:npm/safer-buffer@2.1.2"
-      ]
+      "dependsOn": ["pkg:npm/safer-buffer@2.1.2"]
     },
     {
       "ref": "pkg:npm/ieee754@1.2.1",
@@ -12002,10 +11661,7 @@
     },
     {
       "ref": "pkg:npm/inflight@1.0.6",
-      "dependsOn": [
-        "pkg:npm/once@1.4.0",
-        "pkg:npm/wrappy@1.0.2"
-      ]
+      "dependsOn": ["pkg:npm/once@1.4.0", "pkg:npm/wrappy@1.0.2"]
     },
     {
       "ref": "pkg:npm/inherits@2.0.4",
@@ -12081,17 +11737,11 @@
     },
     {
       "ref": "pkg:npm/jackspeak@2.2.3",
-      "dependsOn": [
-        "pkg:npm/%40isaacs/cliui@8.0.2",
-        "pkg:npm/%40pkgjs/parseargs@0.11.0"
-      ]
+      "dependsOn": ["pkg:npm/%40isaacs/cliui@8.0.2", "pkg:npm/%40pkgjs/parseargs@0.11.0"]
     },
     {
       "ref": "pkg:npm/js-yaml@3.13.1",
-      "dependsOn": [
-        "pkg:npm/argparse@1.0.10",
-        "pkg:npm/esprima@4.0.1"
-      ]
+      "dependsOn": ["pkg:npm/argparse@1.0.10", "pkg:npm/esprima@4.0.1"]
     },
     {
       "ref": "pkg:npm/jsbn@0.1.1",
@@ -12099,9 +11749,7 @@
     },
     {
       "ref": "pkg:npm/json-bigint@1.0.0",
-      "dependsOn": [
-        "pkg:npm/bignumber.js@9.1.1"
-      ]
+      "dependsOn": ["pkg:npm/bignumber.js@9.1.1"]
     },
     {
       "ref": "pkg:npm/json-schema-traverse@1.0.0",
@@ -12109,9 +11757,7 @@
     },
     {
       "ref": "pkg:npm/jsonfile@4.0.0",
-      "dependsOn": [
-        "pkg:npm/graceful-fs@4.2.11"
-      ]
+      "dependsOn": ["pkg:npm/graceful-fs@4.2.11"]
     },
     {
       "ref": "pkg:npm/jszip@3.10.1",
@@ -12132,16 +11778,11 @@
     },
     {
       "ref": "pkg:npm/jws@4.0.0",
-      "dependsOn": [
-        "pkg:npm/jwa@2.0.0",
-        "pkg:npm/safe-buffer@5.2.1"
-      ]
+      "dependsOn": ["pkg:npm/jwa@2.0.0", "pkg:npm/safe-buffer@5.2.1"]
     },
     {
       "ref": "pkg:npm/lie@3.3.0",
-      "dependsOn": [
-        "pkg:npm/immediate@3.0.6"
-      ]
+      "dependsOn": ["pkg:npm/immediate@3.0.6"]
     },
     {
       "ref": "pkg:npm/lodash.camelcase@4.3.0",
@@ -12153,10 +11794,7 @@
     },
     {
       "ref": "pkg:npm/log-symbols@4.1.0",
-      "dependsOn": [
-        "pkg:npm/chalk@4.1.2",
-        "pkg:npm/is-unicode-supported@0.1.0"
-      ]
+      "dependsOn": ["pkg:npm/chalk@4.1.2", "pkg:npm/is-unicode-supported@0.1.0"]
     },
     {
       "ref": "pkg:npm/long@4.0.0",
@@ -12172,9 +11810,7 @@
     },
     {
       "ref": "pkg:npm/lru-cache@6.0.0",
-      "dependsOn": [
-        "pkg:npm/yallist@4.0.0"
-      ]
+      "dependsOn": ["pkg:npm/yallist@4.0.0"]
     },
     {
       "ref": "pkg:npm/lru-cache@7.18.3",
@@ -12205,9 +11841,7 @@
     },
     {
       "ref": "pkg:npm/mime-types@2.1.35",
-      "dependsOn": [
-        "pkg:npm/mime-db@1.52.0"
-      ]
+      "dependsOn": ["pkg:npm/mime-db@1.52.0"]
     },
     {
       "ref": "pkg:npm/mimic-fn@2.1.0",
@@ -12215,15 +11849,11 @@
     },
     {
       "ref": "pkg:npm/minimatch@3.1.2",
-      "dependsOn": [
-        "pkg:npm/brace-expansion@1.1.11"
-      ]
+      "dependsOn": ["pkg:npm/brace-expansion@1.1.11"]
     },
     {
       "ref": "pkg:npm/minimatch@9.0.3",
-      "dependsOn": [
-        "pkg:npm/brace-expansion@2.0.1"
-      ]
+      "dependsOn": ["pkg:npm/brace-expansion@2.0.1"]
     },
     {
       "ref": "pkg:npm/minimist@1.2.8",
@@ -12231,9 +11861,7 @@
     },
     {
       "ref": "pkg:npm/minipass-collect@1.0.2",
-      "dependsOn": [
-        "pkg:npm/minipass@3.3.6"
-      ]
+      "dependsOn": ["pkg:npm/minipass@3.3.6"]
     },
     {
       "ref": "pkg:npm/minipass-fetch@3.0.4",
@@ -12246,27 +11874,19 @@
     },
     {
       "ref": "pkg:npm/minipass-flush@1.0.5",
-      "dependsOn": [
-        "pkg:npm/minipass@3.3.6"
-      ]
+      "dependsOn": ["pkg:npm/minipass@3.3.6"]
     },
     {
       "ref": "pkg:npm/minipass-pipeline@1.2.4",
-      "dependsOn": [
-        "pkg:npm/minipass@3.3.6"
-      ]
+      "dependsOn": ["pkg:npm/minipass@3.3.6"]
     },
     {
       "ref": "pkg:npm/minipass-sized@1.0.3",
-      "dependsOn": [
-        "pkg:npm/minipass@3.3.6"
-      ]
+      "dependsOn": ["pkg:npm/minipass@3.3.6"]
     },
     {
       "ref": "pkg:npm/minipass@3.3.6",
-      "dependsOn": [
-        "pkg:npm/yallist@4.0.0"
-      ]
+      "dependsOn": ["pkg:npm/yallist@4.0.0"]
     },
     {
       "ref": "pkg:npm/minipass@5.0.0",
@@ -12278,10 +11898,7 @@
     },
     {
       "ref": "pkg:npm/minizlib@2.1.2",
-      "dependsOn": [
-        "pkg:npm/minipass@3.3.6",
-        "pkg:npm/yallist@4.0.0"
-      ]
+      "dependsOn": ["pkg:npm/minipass@3.3.6", "pkg:npm/yallist@4.0.0"]
     },
     {
       "ref": "pkg:npm/mkdirp@1.0.4",
@@ -12305,15 +11922,11 @@
     },
     {
       "ref": "pkg:npm/nan@2.17.0",
-      "dependsOn": [
-        "pkg:npm/node-gyp@9.4.0"
-      ]
+      "dependsOn": ["pkg:npm/node-gyp@9.4.0"]
     },
     {
       "ref": "pkg:npm/nan@2.18.0",
-      "dependsOn": [
-        "pkg:npm/node-gyp@9.4.0"
-      ]
+      "dependsOn": ["pkg:npm/node-gyp@9.4.0"]
     },
     {
       "ref": "pkg:npm/negotiator@0.6.3",
@@ -12325,9 +11938,7 @@
     },
     {
       "ref": "pkg:npm/node-fetch@2.6.12",
-      "dependsOn": [
-        "pkg:npm/whatwg-url@5.0.0"
-      ]
+      "dependsOn": ["pkg:npm/whatwg-url@5.0.0"]
     },
     {
       "ref": "pkg:npm/node-forge@1.3.1",
@@ -12351,9 +11962,7 @@
     },
     {
       "ref": "pkg:npm/nopt@6.0.0",
-      "dependsOn": [
-        "pkg:npm/abbrev@1.1.1"
-      ]
+      "dependsOn": ["pkg:npm/abbrev@1.1.1"]
     },
     {
       "ref": "pkg:npm/npmlog@6.0.2",
@@ -12370,21 +11979,15 @@
     },
     {
       "ref": "pkg:npm/on-finished@2.4.1",
-      "dependsOn": [
-        "pkg:npm/ee-first@1.1.1"
-      ]
+      "dependsOn": ["pkg:npm/ee-first@1.1.1"]
     },
     {
       "ref": "pkg:npm/once@1.4.0",
-      "dependsOn": [
-        "pkg:npm/wrappy@1.0.2"
-      ]
+      "dependsOn": ["pkg:npm/wrappy@1.0.2"]
     },
     {
       "ref": "pkg:npm/onetime@5.1.2",
-      "dependsOn": [
-        "pkg:npm/mimic-fn@2.1.0"
-      ]
+      "dependsOn": ["pkg:npm/mimic-fn@2.1.0"]
     },
     {
       "ref": "pkg:npm/ora@5.4.1",
@@ -12405,9 +12008,7 @@
     },
     {
       "ref": "pkg:npm/p-map@4.0.0",
-      "dependsOn": [
-        "pkg:npm/aggregate-error@3.1.0"
-      ]
+      "dependsOn": ["pkg:npm/aggregate-error@3.1.0"]
     },
     {
       "ref": "pkg:npm/pac-proxy-agent@7.0.0",
@@ -12423,11 +12024,7 @@
     },
     {
       "ref": "pkg:npm/pac-resolver@7.0.0",
-      "dependsOn": [
-        "pkg:npm/degenerator@5.0.1",
-        "pkg:npm/ip@1.1.8",
-        "pkg:npm/netmask@2.0.2"
-      ]
+      "dependsOn": ["pkg:npm/degenerator@5.0.1", "pkg:npm/ip@1.1.8", "pkg:npm/netmask@2.0.2"]
     },
     {
       "ref": "pkg:npm/pako@1.0.11",
@@ -12443,10 +12040,7 @@
     },
     {
       "ref": "pkg:npm/path-scurry@1.10.1",
-      "dependsOn": [
-        "pkg:npm/lru-cache@10.0.1",
-        "pkg:npm/minipass@7.0.3"
-      ]
+      "dependsOn": ["pkg:npm/lru-cache@10.0.1", "pkg:npm/minipass@7.0.3"]
     },
     {
       "ref": "pkg:npm/process-nextick-args@2.0.1",
@@ -12454,16 +12048,11 @@
     },
     {
       "ref": "pkg:npm/promise-retry@2.0.1",
-      "dependsOn": [
-        "pkg:npm/err-code@2.0.3",
-        "pkg:npm/retry@0.12.0"
-      ]
+      "dependsOn": ["pkg:npm/err-code@2.0.3", "pkg:npm/retry@0.12.0"]
     },
     {
       "ref": "pkg:npm/proto3-json-serializer@2.0.0",
-      "dependsOn": [
-        "pkg:npm/protobufjs@7.2.4"
-      ]
+      "dependsOn": ["pkg:npm/protobufjs@7.2.4"]
     },
     {
       "ref": "pkg:npm/protobufjs@7.2.4",
@@ -12517,18 +12106,11 @@
     },
     {
       "ref": "pkg:npm/pump@3.0.0",
-      "dependsOn": [
-        "pkg:npm/end-of-stream@1.4.4",
-        "pkg:npm/once@1.4.0"
-      ]
+      "dependsOn": ["pkg:npm/end-of-stream@1.4.4", "pkg:npm/once@1.4.0"]
     },
     {
       "ref": "pkg:npm/pumpify@2.0.1",
-      "dependsOn": [
-        "pkg:npm/duplexify@4.1.2",
-        "pkg:npm/inherits@2.0.4",
-        "pkg:npm/pump@3.0.0"
-      ]
+      "dependsOn": ["pkg:npm/duplexify@4.1.2", "pkg:npm/inherits@2.0.4", "pkg:npm/pump@3.0.0"]
     },
     {
       "ref": "pkg:npm/punycode@2.3.0",
@@ -12536,11 +12118,7 @@
     },
     {
       "ref": "pkg:npm/rc@1.2.8",
-      "dependsOn": [
-        "pkg:npm/deep-extend@0.6.0",
-        "pkg:npm/minimist@1.2.8",
-        "pkg:npm/strip-json-comments@2.0.1"
-      ]
+      "dependsOn": ["pkg:npm/deep-extend@0.6.0", "pkg:npm/minimist@1.2.8", "pkg:npm/strip-json-comments@2.0.1"]
     },
     {
       "ref": "pkg:npm/readable-stream@2.3.8",
@@ -12556,11 +12134,7 @@
     },
     {
       "ref": "pkg:npm/readable-stream@3.6.2",
-      "dependsOn": [
-        "pkg:npm/inherits@2.0.4",
-        "pkg:npm/string_decoder@1.3.0",
-        "pkg:npm/util-deprecate@1.0.2"
-      ]
+      "dependsOn": ["pkg:npm/inherits@2.0.4", "pkg:npm/string_decoder@1.3.0", "pkg:npm/util-deprecate@1.0.2"]
     },
     {
       "ref": "pkg:npm/require-directory@2.1.1",
@@ -12572,10 +12146,7 @@
     },
     {
       "ref": "pkg:npm/restore-cursor@3.1.0",
-      "dependsOn": [
-        "pkg:npm/onetime@5.1.2",
-        "pkg:npm/signal-exit@3.0.7"
-      ]
+      "dependsOn": ["pkg:npm/onetime@5.1.2", "pkg:npm/signal-exit@3.0.7"]
     },
     {
       "ref": "pkg:npm/retry-request@7.0.1",
@@ -12592,9 +12163,7 @@
     },
     {
       "ref": "pkg:npm/rimraf@3.0.2",
-      "dependsOn": [
-        "pkg:npm/glob@7.2.3"
-      ]
+      "dependsOn": ["pkg:npm/glob@7.2.3"]
     },
     {
       "ref": "pkg:npm/run-async@2.4.1",
@@ -12602,15 +12171,11 @@
     },
     {
       "ref": "pkg:npm/rxjs@6.6.7",
-      "dependsOn": [
-        "pkg:npm/tslib@1.14.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@1.14.1"]
     },
     {
       "ref": "pkg:npm/rxjs@7.8.1",
-      "dependsOn": [
-        "pkg:npm/tslib@2.6.1"
-      ]
+      "dependsOn": ["pkg:npm/tslib@2.6.1"]
     },
     {
       "ref": "pkg:npm/safe-buffer@5.1.2",
@@ -12630,9 +12195,7 @@
     },
     {
       "ref": "pkg:npm/semver@7.5.4",
-      "dependsOn": [
-        "pkg:npm/lru-cache@6.0.0"
-      ]
+      "dependsOn": ["pkg:npm/lru-cache@6.0.0"]
     },
     {
       "ref": "pkg:npm/set-blocking@2.0.0",
@@ -12644,9 +12207,7 @@
     },
     {
       "ref": "pkg:npm/shebang-command@2.0.0",
-      "dependsOn": [
-        "pkg:npm/shebang-regex@3.0.0"
-      ]
+      "dependsOn": ["pkg:npm/shebang-regex@3.0.0"]
     },
     {
       "ref": "pkg:npm/shebang-regex@3.0.0",
@@ -12674,26 +12235,15 @@
     },
     {
       "ref": "pkg:npm/socks-proxy-agent@7.0.0",
-      "dependsOn": [
-        "pkg:npm/agent-base@6.0.2",
-        "pkg:npm/debug@4.3.4",
-        "pkg:npm/socks@2.7.1"
-      ]
+      "dependsOn": ["pkg:npm/agent-base@6.0.2", "pkg:npm/debug@4.3.4", "pkg:npm/socks@2.7.1"]
     },
     {
       "ref": "pkg:npm/socks-proxy-agent@8.0.1",
-      "dependsOn": [
-        "pkg:npm/agent-base@7.1.0",
-        "pkg:npm/debug@4.3.4",
-        "pkg:npm/socks@2.7.1"
-      ]
+      "dependsOn": ["pkg:npm/agent-base@7.1.0", "pkg:npm/debug@4.3.4", "pkg:npm/socks@2.7.1"]
     },
     {
       "ref": "pkg:npm/socks@2.7.1",
-      "dependsOn": [
-        "pkg:npm/ip@2.0.0",
-        "pkg:npm/smart-buffer@4.2.0"
-      ]
+      "dependsOn": ["pkg:npm/ip@2.0.0", "pkg:npm/smart-buffer@4.2.0"]
     },
     {
       "ref": "pkg:npm/source-map@0.6.1",
@@ -12705,11 +12255,7 @@
     },
     {
       "ref": "pkg:npm/ssh2-streams@0.4.10",
-      "dependsOn": [
-        "pkg:npm/asn1@0.2.6",
-        "pkg:npm/bcrypt-pbkdf@1.0.2",
-        "pkg:npm/streamsearch@0.1.2"
-      ]
+      "dependsOn": ["pkg:npm/asn1@0.2.6", "pkg:npm/bcrypt-pbkdf@1.0.2", "pkg:npm/streamsearch@0.1.2"]
     },
     {
       "ref": "pkg:npm/ssh2@1.15.0",
@@ -12736,15 +12282,11 @@
     },
     {
       "ref": "pkg:npm/ssri@10.0.5",
-      "dependsOn": [
-        "pkg:npm/minipass@7.0.3"
-      ]
+      "dependsOn": ["pkg:npm/minipass@7.0.3"]
     },
     {
       "ref": "pkg:npm/stream-events@1.0.5",
-      "dependsOn": [
-        "pkg:npm/stubs@3.0.0"
-      ]
+      "dependsOn": ["pkg:npm/stubs@3.0.0"]
     },
     {
       "ref": "pkg:npm/stream-shift@1.0.1",
@@ -12756,42 +12298,27 @@
     },
     {
       "ref": "pkg:npm/string-width-cjs@4.2.3",
-      "dependsOn": [
-        "pkg:npm/emoji-regex@8.0.0",
-        "pkg:npm/is-fullwidth-code-point@3.0.0"
-      ]
+      "dependsOn": ["pkg:npm/emoji-regex@8.0.0", "pkg:npm/is-fullwidth-code-point@3.0.0"]
     },
     {
       "ref": "pkg:npm/string-width@5.1.2",
-      "dependsOn": [
-        "pkg:npm/eastasianwidth@0.2.0",
-        "pkg:npm/emoji-regex@9.2.2",
-        "pkg:npm/strip-ansi@7.1.0"
-      ]
+      "dependsOn": ["pkg:npm/eastasianwidth@0.2.0", "pkg:npm/emoji-regex@9.2.2", "pkg:npm/strip-ansi@7.1.0"]
     },
     {
       "ref": "pkg:npm/string_decoder@1.1.1",
-      "dependsOn": [
-        "pkg:npm/safe-buffer@5.1.2"
-      ]
+      "dependsOn": ["pkg:npm/safe-buffer@5.1.2"]
     },
     {
       "ref": "pkg:npm/string_decoder@1.3.0",
-      "dependsOn": [
-        "pkg:npm/safe-buffer@5.2.1"
-      ]
+      "dependsOn": ["pkg:npm/safe-buffer@5.2.1"]
     },
     {
       "ref": "pkg:npm/strip-ansi-cjs@6.0.1",
-      "dependsOn": [
-        "pkg:npm/ansi-regex@5.0.1"
-      ]
+      "dependsOn": ["pkg:npm/ansi-regex@5.0.1"]
     },
     {
       "ref": "pkg:npm/strip-ansi@7.1.0",
-      "dependsOn": [
-        "pkg:npm/ansi-regex@6.0.1"
-      ]
+      "dependsOn": ["pkg:npm/ansi-regex@6.0.1"]
     },
     {
       "ref": "pkg:npm/strip-json-comments@2.0.1",
@@ -12807,16 +12334,11 @@
     },
     {
       "ref": "pkg:npm/supports-color@7.2.0",
-      "dependsOn": [
-        "pkg:npm/has-flag@4.0.0"
-      ]
+      "dependsOn": ["pkg:npm/has-flag@4.0.0"]
     },
     {
       "ref": "pkg:npm/supports-hyperlinks@2.3.0",
-      "dependsOn": [
-        "pkg:npm/has-flag@4.0.0",
-        "pkg:npm/supports-color@7.2.0"
-      ]
+      "dependsOn": ["pkg:npm/has-flag@4.0.0", "pkg:npm/supports-color@7.2.0"]
     },
     {
       "ref": "pkg:npm/tar@6.1.15",
@@ -12840,10 +12362,7 @@
     },
     {
       "ref": "pkg:npm/terminal-link@2.1.1",
-      "dependsOn": [
-        "pkg:npm/ansi-escapes@4.3.2",
-        "pkg:npm/supports-hyperlinks@2.3.0"
-      ]
+      "dependsOn": ["pkg:npm/ansi-escapes@4.3.2", "pkg:npm/supports-hyperlinks@2.3.0"]
     },
     {
       "ref": "pkg:npm/through@2.3.8",
@@ -12855,9 +12374,7 @@
     },
     {
       "ref": "pkg:npm/tmp@0.0.33",
-      "dependsOn": [
-        "pkg:npm/os-tmpdir@1.0.2"
-      ]
+      "dependsOn": ["pkg:npm/os-tmpdir@1.0.2"]
     },
     {
       "ref": "pkg:npm/tr46@0.0.3",
@@ -12885,15 +12402,11 @@
     },
     {
       "ref": "pkg:npm/unique-filename@3.0.0",
-      "dependsOn": [
-        "pkg:npm/unique-slug@4.0.0"
-      ]
+      "dependsOn": ["pkg:npm/unique-slug@4.0.0"]
     },
     {
       "ref": "pkg:npm/unique-slug@4.0.0",
-      "dependsOn": [
-        "pkg:npm/imurmurhash@0.1.4"
-      ]
+      "dependsOn": ["pkg:npm/imurmurhash@0.1.4"]
     },
     {
       "ref": "pkg:npm/universalify@0.1.2",
@@ -12901,9 +12414,7 @@
     },
     {
       "ref": "pkg:npm/uri-js@4.4.1",
-      "dependsOn": [
-        "pkg:npm/punycode@2.3.0"
-      ]
+      "dependsOn": ["pkg:npm/punycode@2.3.0"]
     },
     {
       "ref": "pkg:npm/util-deprecate@1.0.2",
@@ -12919,9 +12430,7 @@
     },
     {
       "ref": "pkg:npm/wcwidth@1.0.1",
-      "dependsOn": [
-        "pkg:npm/defaults@1.0.4"
-      ]
+      "dependsOn": ["pkg:npm/defaults@1.0.4"]
     },
     {
       "ref": "pkg:npm/webidl-conversions@3.0.1",
@@ -12929,16 +12438,11 @@
     },
     {
       "ref": "pkg:npm/whatwg-url@5.0.0",
-      "dependsOn": [
-        "pkg:npm/tr46@0.0.3",
-        "pkg:npm/webidl-conversions@3.0.1"
-      ]
+      "dependsOn": ["pkg:npm/tr46@0.0.3", "pkg:npm/webidl-conversions@3.0.1"]
     },
     {
       "ref": "pkg:npm/which@2.0.2",
-      "dependsOn": [
-        "pkg:npm/isexe@2.0.0"
-      ]
+      "dependsOn": ["pkg:npm/isexe@2.0.0"]
     },
     {
       "ref": "pkg:npm/wide-align@1.1.5",
@@ -12946,23 +12450,15 @@
     },
     {
       "ref": "pkg:npm/wrap-ansi-cjs@7.0.0",
-      "dependsOn": [
-        "pkg:npm/ansi-styles@4.3.0"
-      ]
+      "dependsOn": ["pkg:npm/ansi-styles@4.3.0"]
     },
     {
       "ref": "pkg:npm/wrap-ansi@6.2.0",
-      "dependsOn": [
-        "pkg:npm/ansi-styles@4.3.0"
-      ]
+      "dependsOn": ["pkg:npm/ansi-styles@4.3.0"]
     },
     {
       "ref": "pkg:npm/wrap-ansi@8.1.0",
-      "dependsOn": [
-        "pkg:npm/ansi-styles@6.2.1",
-        "pkg:npm/string-width@5.1.2",
-        "pkg:npm/strip-ansi@7.1.0"
-      ]
+      "dependsOn": ["pkg:npm/ansi-styles@6.2.1", "pkg:npm/string-width@5.1.2", "pkg:npm/strip-ansi@7.1.0"]
     },
     {
       "ref": "pkg:npm/wrappy@1.0.2",
@@ -12974,10 +12470,7 @@
     },
     {
       "ref": "pkg:npm/xml2js@0.5.0",
-      "dependsOn": [
-        "pkg:npm/sax@1.2.4",
-        "pkg:npm/xmlbuilder@11.0.1"
-      ]
+      "dependsOn": ["pkg:npm/sax@1.2.4", "pkg:npm/xmlbuilder@11.0.1"]
     },
     {
       "ref": "pkg:npm/xmlbuilder@11.0.1",

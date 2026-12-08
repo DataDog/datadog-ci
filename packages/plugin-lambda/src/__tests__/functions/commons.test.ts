@@ -1,11 +1,29 @@
-jest.mock('fs', () => ({
-  ...jest.createMockFromModule<typeof fs>('fs'),
-  promises: {
-    readFile: jest.fn().mockResolvedValue(''),
-  },
-}))
-jest.mock('@aws-sdk/credential-providers')
-jest.mock('../../renderers/instrument-uninstrument-renderer')
+vi.mock('fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof fs>()
+  const automocked = Object.fromEntries(
+    Object.entries(actual).map(([key, value]) => [key, typeof value === 'function' ? vi.fn() : value])
+  )
+  const fsMock = {...automocked, promises: {readFile: vi.fn().mockResolvedValue('')}}
+
+  return {...fsMock, default: fsMock}
+})
+vi.mock('@aws-sdk/credential-providers')
+vi.mock('../../renderers/instrument-uninstrument-renderer', async (importOriginal) => {
+  const makeMockSpinner = () => () => ({
+    fail: vi.fn(),
+    start: vi.fn(),
+    succeed: vi.fn(),
+    warn: vi.fn(),
+  })
+
+  return {
+    ...(await importOriginal<Record<string, unknown>>()),
+    fetchingFunctionsConfigSpinner: makeMockSpinner(),
+    fetchingFunctionsSpinner: makeMockSpinner(),
+    updatingFunctionsConfigFromRegionSpinner: makeMockSpinner(),
+    updatingFunctionsSpinner: makeMockSpinner(),
+  }
+})
 
 import * as fs from 'fs'
 
@@ -16,7 +34,7 @@ import {CloudWatchLogsClient} from '@aws-sdk/client-cloudwatch-logs'
 import {Architecture, LambdaClient, Runtime, UpdateFunctionConfigurationCommand} from '@aws-sdk/client-lambda'
 import {fromNodeProviderChain} from '@aws-sdk/credential-providers'
 import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
-import 'aws-sdk-client-mock-jest'
+import 'aws-sdk-client-mock-jest/vitest'
 import {
   API_KEY_ENV_VAR,
   CI_API_KEY_ENV_VAR,
@@ -215,7 +233,7 @@ describe('commons', () => {
     const OLD_ENV = process.env
 
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
     })
     afterEach(() => {
@@ -259,7 +277,7 @@ describe('commons', () => {
   describe('isMissingDatadogEnvVars', () => {
     const OLD_ENV = process.env
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
     })
     afterAll(() => {
@@ -316,7 +334,7 @@ describe('commons', () => {
   describe('isMissingAnyDatadogApiKeyEnvVar', () => {
     const OLD_ENV = process.env
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
     })
     afterAll(() => {
@@ -351,7 +369,7 @@ describe('commons', () => {
   describe('getLayerArn', () => {
     const OLD_ENV = process.env
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
     })
     afterAll(() => {
@@ -528,7 +546,7 @@ describe('commons', () => {
   describe('getLayerNameWithVersion', () => {
     const OLD_ENV = process.env
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
     })
     afterAll(() => {
@@ -600,7 +618,7 @@ describe('commons', () => {
     beforeEach(() => {
       cloudWatchLogsClientMock.reset()
       lambdaClientMock.reset()
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
     })
     afterAll(() => {
@@ -657,14 +675,14 @@ describe('commons', () => {
     beforeEach(() => {
       cloudWatchLogsClientMock.reset()
       lambdaClientMock.reset()
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
     })
     afterAll(() => {
       process.env = OLD_ENV
     })
 
-    const stdout = {write: (_: any) => jest.fn()}
+    const stdout = {write: (_: any) => vi.fn()}
     const getConfigs = (lambdaClient: any) => [
       {
         lambdaClient,

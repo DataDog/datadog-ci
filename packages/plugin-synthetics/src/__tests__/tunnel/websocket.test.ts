@@ -31,7 +31,7 @@ describe('Proxy configuration', () => {
       // Here it is dangerous to create a config file since it would create a link between
       // the proxy port in the getSyntheticsProxy file and the config file.
       // Instead we mock the util function that is called in the command.
-      jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async (config) => ({
+      vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async (config) => ({
         ...(config as Record<string, unknown>),
         apiKey: '123',
         appKey: '123',
@@ -40,8 +40,8 @@ describe('Proxy configuration', () => {
         tunnel: true,
       }))
 
-      const command = createCommand(RunTestsCommand, {stdout: {write: jest.fn()}} as any)
-      jest.spyOn(utils, 'getDatadogHost').mockImplementation(() => 'http://datadoghq.com/')
+      const command = createCommand(RunTestsCommand, {stdout: {write: vi.fn()}} as any)
+      vi.spyOn(utils, 'getDatadogHost').mockImplementation(() => 'http://datadoghq.com/')
 
       const exitCode = await command.execute()
       expect(exitCode).toBe(0)
@@ -69,9 +69,9 @@ describe('Proxy configuration', () => {
     process.env.HTTP_PROXY = `http://127.0.0.1:${proxyOpts.port}`
 
     try {
-      const command = createCommand(RunTestsCommand, {stdout: {write: jest.fn()}} as any)
+      const command = createCommand(RunTestsCommand, {stdout: {write: vi.fn()}} as any)
       command['configPath'] = 'src/__tests__/config-fixtures/config-with-tunnel-no-proxy.json'
-      jest.spyOn(utils, 'getDatadogHost').mockImplementation(() => 'http://datadoghq.com/')
+      vi.spyOn(utils, 'getDatadogHost').mockImplementation(() => 'http://datadoghq.com/')
 
       const exitCode = await command.execute()
       expect(exitCode).toBe(0)

@@ -1,4 +1,4 @@
-jest.mock('../../loggroup')
+vi.mock('../../loggroup')
 
 import type {InstrumentationSettings} from '../../interfaces'
 
@@ -16,7 +16,7 @@ describe('instrument', () => {
   describe('calculateUpdateRequest', () => {
     const OLD_ENV = process.env
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
     })
     afterAll(() => {
@@ -93,24 +93,20 @@ describe('instrument', () => {
       const region = 'sa-east-1'
 
       const updateRequest = await calculateUpdateRequest(config, settings, region, runtime)
-      expect(updateRequest).toMatchInlineSnapshot(`
-        {
-          "Environment": {
-            "Variables": {
-              "DD_FLUSH_TO_LOG": "false",
-              "DD_LAMBDA_HANDLER": "index.handler",
-              "DD_MERGE_XRAY_TRACES": "false",
-              "DD_SITE": "datadoghq.com",
-              "DD_TRACE_ENABLED": "false",
-            },
+      expect(updateRequest).toStrictEqual({
+        Environment: {
+          Variables: {
+            DD_FLUSH_TO_LOG: 'false',
+            DD_LAMBDA_HANDLER: 'index.handler',
+            DD_MERGE_XRAY_TRACES: 'false',
+            DD_SITE: 'datadoghq.com',
+            DD_TRACE_ENABLED: 'false',
           },
-          "FunctionName": "arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world",
-          "Handler": "datadog_lambda.handler.handler",
-          "Layers": [
-            "arn:aws:lambda:sa-east-1:123456789012:layer:${layer}:71",
-          ],
-        }
-      `)
+        },
+        FunctionName: 'arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world',
+        Handler: 'datadog_lambda.handler.handler',
+        Layers: [`arn:aws:lambda:sa-east-1:123456789012:layer:${layer}:71`],
+      })
     })
 
     test.each([
@@ -142,24 +138,20 @@ describe('instrument', () => {
         const region = 'sa-east-1'
 
         const updateRequest = await calculateUpdateRequest(config, settings, region, runtime)
-        expect(updateRequest).toMatchInlineSnapshot(`
-        {
-          "Environment": {
-            "Variables": {
-              "DD_FLUSH_TO_LOG": "false",
-              "DD_LAMBDA_HANDLER": "handler.hello",
-              "DD_MERGE_XRAY_TRACES": "false",
-              "DD_SITE": "datadoghq.com",
-              "DD_TRACE_ENABLED": "false",
+        expect(updateRequest).toStrictEqual({
+          Environment: {
+            Variables: {
+              DD_FLUSH_TO_LOG: 'false',
+              DD_LAMBDA_HANDLER: 'handler.hello',
+              DD_MERGE_XRAY_TRACES: 'false',
+              DD_SITE: 'datadoghq.com',
+              DD_TRACE_ENABLED: 'false',
             },
           },
-          "FunctionName": "arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world",
-          "Handler": "datadog_lambda.handler.handler",
-          "Layers": [
-            "arn:aws:lambda:sa-east-1:123456789012:layer:${layer}:11",
-          ],
-        }
-      `)
+          FunctionName: 'arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world',
+          Handler: 'datadog_lambda.handler.handler',
+          Layers: [`arn:aws:lambda:sa-east-1:123456789012:layer:${layer}:11`],
+        })
       }
     )
 
@@ -780,7 +772,7 @@ describe('instrument', () => {
       })
 
       test.each([30, 31])('resolves latest layer version %s before selecting AppSec mode', async (layerVersion) => {
-        const latestVersion = jest
+        const latestVersion = vi
           .spyOn(commons, 'getLatestLayerVersion')
           .mockImplementation((layer) => (layer === 'extension' ? 103 : layerVersion))
         try {

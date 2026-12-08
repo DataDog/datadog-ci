@@ -35,7 +35,7 @@ import {
   windowsTaskDefinition,
 } from './fixtures'
 
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
+vi.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
 
 const agentContainerOf = (containers: ContainerDefinition[] | undefined) =>
   containers?.find((container) => container.name === AGENT_CONTAINER_NAME)

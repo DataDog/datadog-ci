@@ -56,7 +56,7 @@ describe('awsCommands test', () => {
     mockedStepFunctionsClient.reset()
     mockedCloudWatchLogsClient.reset()
     mockedIamClient.reset()
-    jest.resetModules()
+    vi.resetModules()
     process.env = {}
 
     mockedContext = createMockContext()

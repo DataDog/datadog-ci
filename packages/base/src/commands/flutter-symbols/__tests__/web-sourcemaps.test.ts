@@ -10,28 +10,28 @@ import upath from 'upath'
 
 import {FlutterSymbolsUploadCommand} from '../upload'
 
-const mockUpload = jest.fn<Promise<UploadStatus>, [MultipartPayload]>()
+const mockUpload = vi.fn<(payload: MultipartPayload) => Promise<UploadStatus>>()
 
-jest.mock('@datadog/datadog-ci-base/helpers/upload', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/upload'),
-  upload: jest.fn(() => mockUpload),
+vi.mock('@datadog/datadog-ci-base/helpers/upload', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/upload')),
+  upload: vi.fn(() => mockUpload),
 }))
 
-jest.mock('@datadog/datadog-ci-base/helpers/metrics', () => ({
-  getMetricsLogger: jest.fn(async () => ({
-    flush: jest.fn(),
-    logger: {increment: jest.fn(), gauge: jest.fn()},
+vi.mock('@datadog/datadog-ci-base/helpers/metrics', async () => ({
+  getMetricsLogger: vi.fn(async () => ({
+    flush: vi.fn(),
+    logger: {increment: vi.fn(), gauge: vi.fn()},
   })),
 }))
 
-jest.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'),
-  getRepositoryData: jest.fn(),
-  newSimpleGit: jest.fn(async () => ({})),
+vi.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data')),
+  getRepositoryData: vi.fn(),
+  newSimpleGit: vi.fn(async () => ({})),
 }))
 
-jest.mock('@datadog/datadog-ci-base/commands/git-metadata/git', () => ({
-  newSimpleGit: jest.fn(async () => ({})),
+vi.mock('@datadog/datadog-ci-base/commands/git-metadata/git', () => ({
+  newSimpleGit: vi.fn(async () => ({})),
 }))
 
 const getMetadata = (payload: MultipartPayload) =>
@@ -65,7 +65,7 @@ describe('Flutter web sourcemap subcommands', () => {
     fs.writeFileSync('build/web/main.dart.js.map', sourceMap)
     fs.writeFileSync('build/web/nested/main.dart.wasm.map', sourceMap)
     mockUpload.mockReset().mockResolvedValue(UploadStatus.Success)
-    jest.mocked(getRepositoryData).mockReset()
+    vi.mocked(getRepositoryData).mockReset()
   })
 
   afterEach(() => {
@@ -149,7 +149,7 @@ describe('Flutter web sourcemap subcommands', () => {
       remote: 'https://github.com/example/app',
       trackedFilesMatcher: new TrackedFilesMatcher(['lib/main.dart']),
     }
-    jest.mocked(getRepositoryData).mockResolvedValueOnce(repositoryData)
+    vi.mocked(getRepositoryData).mockResolvedValueOnce(repositoryData)
 
     const {code} = await runCLI(['--web-sourcemaps', '--repository-url', 'https://github.com/example/app'])
 
@@ -166,7 +166,7 @@ describe('Flutter web sourcemap subcommands', () => {
   })
 
   test('does not retry Git discovery after it fails in the parent command', async () => {
-    jest.mocked(getRepositoryData).mockRejectedValueOnce(new Error('not a repository'))
+    vi.mocked(getRepositoryData).mockRejectedValueOnce(new Error('not a repository'))
 
     const {code} = await runCLI(['--web-sourcemaps'])
 

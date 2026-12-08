@@ -36,12 +36,12 @@
     "plugin:create": "bin/create-plugin.sh",
     "publish:cli": "yarn workspace @datadog/datadog-ci npm publish",
     "publish:deps": "yarn workspaces foreach --all --no-private --exclude packages/datadog-ci --topological --parallel --jobs unlimited --verbose npm publish",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest --colors",
-    "test:debug": "node --experimental-vm-modules --inspect-brk node_modules/jest/bin/jest --colors --runInBand",
+    "test": "vitest run",
+    "test:debug": "vitest run --inspect-brk --no-file-parallelism",
     "test:dsyms": "yarn test packages/datadog-ci/src/commands/dsyms",
     "test:helpers": "yarn test packages/datadog-ci/src/helpers",
     "test:serverless": "yarn test packages/base/src/helpers/serverless packages/plugin-aas packages/plugin-container-app packages/plugin-lambda packages/plugin-cloud-run packages/plugin-stepfunctions",
-    "test:windows": "yarn test --config ./jest.config-windows.mjs",
+    "test:windows": "vitest run --exclude '**/react-native/**' --exclude '**/dsyms/**'",
     "tsc:build": "tsc --build --verbose",
     "version:all": "yarn loop-packages version ${0} --immediate"
   },
@@ -74,7 +74,8 @@
     "tsdown": "0.21.7",
     "tsrs": "7.1.0-beta.tsrs3",
     "tsx": "4.20.6",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
   },
   "dependenciesMeta": {
     "cpu-features": {

@@ -16,12 +16,12 @@ describe('Completed CI Visibility spans', () => {
   })
   afterEach(() => {
     data.cleanup()
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('preserves supplied timing, command, annotations, and context until an explicit flush', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
-    jest.spyOn(Date, 'now').mockReturnValue(endTimeMs + 60_000)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    vi.spyOn(Date, 'now').mockReturnValue(endTimeMs + 60_000)
     const recorder = createRecorder({env: data.env})
     const tags = {'build.mode': 'release'}
     const measures = {'output.bytes': 42}
@@ -59,7 +59,7 @@ describe('Completed CI Visibility spans', () => {
   })
 
   test('accepts zero duration and defaults the command to the span name', async () => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test-key'}})
     recorder.recordSpan({name: 'Restore cache', startTimeMs, endTimeMs: startTimeMs})
     expect(await recorder.flush()).toEqual({sent: 1, failed: 0, skipped: 0})
@@ -82,7 +82,7 @@ describe('Completed CI Visibility spans', () => {
     {options: {error: {code: 'E_COMPILE'}}, exitCode: 1, errorMessage: "{ code: 'E_COMPILE' }"},
     {options: {exitCode: 0, error: new Error('ignored')}, exitCode: 0, errorMessage: ''},
   ])('records an explicit outcome: $errorMessage ($exitCode)', async ({options, exitCode, errorMessage}) => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test-key'}})
     recorder.recordSpan({name: 'Compile', startTimeMs, endTimeMs, ...options})
     expect(await recorder.flush()).toEqual({sent: 1, failed: 0, skipped: 0})
@@ -105,8 +105,8 @@ describe('Completed CI Visibility spans', () => {
     {command: ''},
     {command: 42},
   ])('skips invalid completed spans without throwing: %p', async (invalid) => {
-    const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
-    const onWarning = jest.fn()
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const onWarning = vi.fn()
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test-key'}, onWarning})
     const options = {name: 'Compile', startTimeMs, endTimeMs, ...invalid} as unknown as RecordSpanOptions
     expect(() => recorder.recordSpan(options)).not.toThrow()
@@ -118,8 +118,8 @@ describe('Completed CI Visibility spans', () => {
   test.each([{}, {GITHUB_ACTIONS: 'true', DD_CI_VISIBILITY_ENABLED: 'false'}])(
     'does not record or warn when reporting is disabled: %p',
     async (env) => {
-      const send = jest.spyOn(request, 'httpRequest').mockResolvedValue(202)
-      const onWarning = jest.fn()
+      const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
+      const onWarning = vi.fn()
       const recorder = createRecorder({
         env: {...data.env, GITHUB_ACTIONS: undefined, DD_API_KEY: 'test-key', ...env},
         onWarning,

@@ -1,9 +1,17 @@
-import fs, {mkdirSync, renameSync, writeFileSync} from 'node:fs'
+import fs, {mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
+
+import type * as nodeFs from 'node:fs'
 
 import {createGithubContext, diagnosticRoots} from '../github'
 
 import {fixture} from './helpers'
+
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof nodeFs>()
+
+  return {...actual, readdirSync: vi.fn(actual.readdirSync), readFileSync: vi.fn(actual.readFileSync)}
+})
 
 describe('GitHub context', () => {
   let data: ReturnType<typeof fixture>
@@ -12,7 +20,7 @@ describe('GitHub context', () => {
   })
   afterEach(() => {
     data.cleanup()
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('discovers job identity and steps, caching log contents', () => {
@@ -41,8 +49,8 @@ describe('GitHub context', () => {
   test('stops reading historical logs after finding the current job', () => {
     data.writeLog('Worker_20251231.log', 'Old job')
     data.env.HOME = join(data.root, 'other-home')
-    const list = jest.spyOn(fs, 'readdirSync')
-    const read = jest.spyOn(fs, 'readFileSync')
+    const list = vi.mocked(readdirSync)
+    const read = vi.mocked(readFileSync)
     const capture = createGithubContext(data.env)
     expect(capture().ciEnv.DD_GITHUB_JOB_NAME).toBe('Build')
     expect(capture().ciEnv.DD_GITHUB_JOB_NAME).toBe('Build')
@@ -64,7 +72,7 @@ describe('GitHub context', () => {
       HOME: data.root,
       ACTIONS_ORCHESTRATION_ID: 'plan.build.default',
     })
-    const read = jest.spyOn(fs, 'readFileSync')
+    const read = vi.mocked(readFileSync)
     expect(createGithubContext(data.env)()).toMatchObject({
       ciEnv: {DD_GITHUB_JOB_NAME: 'Build (linux)', DD_GITHUB_STEP_INDEX: '1'},
       tags: {'ci.job.id': '200'},
@@ -81,7 +89,7 @@ describe('GitHub context', () => {
     data.writeLog('Worker_20260102.log', 'Other job', 'plan.other.matrix')
     writeFileSync(join(data.diagnostic, 'Worker_20260103.log'), 'Partial worker log')
     data.env.ACTIONS_ORCHESTRATION_ID = 'plan.build.default'
-    const read = jest.spyOn(fs, 'readFileSync')
+    const read = vi.mocked(readFileSync)
     expect(createGithubContext(data.env)().ciEnv.DD_GITHUB_JOB_NAME).toBe('Build')
     expect(read.mock.calls.map(([file]) => file)).toEqual([
       join(data.diagnostic, 'Worker_20260103.log'),

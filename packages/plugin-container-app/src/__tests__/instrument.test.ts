@@ -1,37 +1,46 @@
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
-
-const validateApiKey = jest.fn()
-jest.mock('@datadog/datadog-ci-base/helpers/apikey', () => ({
-  newApiKeyValidator: jest.fn().mockImplementation(() => ({
-    validateApiKey,
-  })),
+const {validateApiKey, handleSourceCodeIntegration, getToken, updateTags, containerAppsOperations} = vi.hoisted(() => ({
+  validateApiKey: vi.fn(),
+  handleSourceCodeIntegration: vi.fn(),
+  getToken: vi.fn(),
+  updateTags: vi.fn().mockResolvedValue({}),
+  containerAppsOperations: {
+    get: vi.fn(),
+    beginUpdateAndWait: vi.fn(),
+    listSecrets: vi.fn(),
+  },
 }))
 
-const handleSourceCodeIntegration = jest.fn()
-jest.mock('@datadog/datadog-ci-base/helpers/serverless/source-code-integration', () => ({
+vi.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
+
+vi.mock('@datadog/datadog-ci-base/helpers/apikey', () => ({
+  // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+  newApiKeyValidator: vi.fn().mockImplementation(function () {
+    return {
+      validateApiKey,
+    }
+  }),
+}))
+
+vi.mock('@datadog/datadog-ci-base/helpers/serverless/source-code-integration', () => ({
   handleSourceCodeIntegration,
 }))
 
-const getToken = jest.fn()
-
-jest.mock('@azure/identity', () => ({
-  DefaultAzureCredential: jest.fn().mockImplementation(() => ({
-    getToken,
-  })),
+vi.mock('@azure/identity', () => ({
+  // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+  DefaultAzureCredential: vi.fn().mockImplementation(function () {
+    return {
+      getToken,
+    }
+  }),
 }))
 
-const containerAppsOperations = {
-  get: jest.fn(),
-  beginUpdateAndWait: jest.fn(),
-  listSecrets: jest.fn(),
-}
-
-const updateTags = jest.fn().mockResolvedValue({})
-
-jest.mock('@azure/arm-resources', () => ({
-  ResourceManagementClient: jest.fn().mockImplementation(() => ({
-    tagsOperations: {beginCreateOrUpdateAtScopeAndWait: updateTags},
-  })),
+vi.mock('@azure/arm-resources', () => ({
+  // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+  ResourceManagementClient: vi.fn().mockImplementation(function () {
+    return {
+      tagsOperations: {beginCreateOrUpdateAtScopeAndWait: updateTags},
+    }
+  }),
 }))
 
 import type {ContainerApp} from '@azure/arm-appcontainers'
@@ -55,11 +64,14 @@ import {
   NULL_SUBSCRIPTION_ID,
 } from './common'
 
-jest.mock('@azure/arm-appcontainers', () => ({
-  ContainerAppsAPIClient: jest.fn().mockImplementation(() => ({
-    subscriptionId: NULL_SUBSCRIPTION_ID,
-    containerApps: containerAppsOperations,
-  })),
+vi.mock('@azure/arm-appcontainers', () => ({
+  // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+  ContainerAppsAPIClient: vi.fn().mockImplementation(function () {
+    return {
+      subscriptionId: NULL_SUBSCRIPTION_ID,
+      containerApps: containerAppsOperations,
+    }
+  }),
 }))
 
 const DEFAULT_CONFIG_WITH_DEFAULT_SERVICE = {
@@ -72,7 +84,7 @@ describe('container-app instrument', () => {
 
   describe('execute', () => {
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       getToken.mockClear().mockResolvedValue({token: 'token'})
       containerAppsOperations.get.mockReset().mockResolvedValue(DEFAULT_CONTAINER_APP)
       containerAppsOperations.beginUpdateAndWait.mockReset().mockResolvedValue({})
@@ -936,12 +948,12 @@ Ensure you copied the value and not the Key ID.
     beforeEach(() => {
       command = new InstrumentCommand()
       // no-dd-sa:typescript-best-practices/no-unsafe-assignment
-      command.context = {stdout: {write: jest.fn()}} as any
+      command.context = {stdout: {write: vi.fn()}} as any
       command.dryRun = false
 
       client = new ContainerAppsAPIClient(new DefaultAzureCredential(), NULL_SUBSCRIPTION_ID)
 
-      jest.resetModules()
+      vi.resetModules()
       getToken.mockClear().mockResolvedValue({token: 'token'})
       containerAppsOperations.get.mockReset().mockResolvedValue(DEFAULT_CONTAINER_APP)
       containerAppsOperations.beginUpdateAndWait.mockReset().mockResolvedValue({})
@@ -1466,7 +1478,7 @@ Ensure you copied the value and not the Key ID.
 
   describe('snapshot tests', () => {
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       getToken.mockClear().mockResolvedValue({token: 'token'})
       containerAppsOperations.get.mockReset().mockResolvedValue(DEFAULT_CONTAINER_APP)
       containerAppsOperations.beginUpdateAndWait.mockReset().mockResolvedValue({})
@@ -1505,7 +1517,7 @@ Ensure you copied the value and not the Key ID.
 
   describe('edge cases', () => {
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       getToken.mockClear().mockResolvedValue({token: 'token'})
       containerAppsOperations.get.mockReset().mockResolvedValue(DEFAULT_CONTAINER_APP)
       containerAppsOperations.beginUpdateAndWait.mockReset().mockResolvedValue({})

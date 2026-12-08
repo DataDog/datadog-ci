@@ -57,7 +57,7 @@ jobs:
           DD_API_KEY: ${{ secrets.DATADOG_API_KEY_MAIN_ACCOUNT }}
           DD_APP_KEY: ${{ secrets.DATADOG_APP_KEY_MAIN_ACCOUNT }}
           DD_ENV: ci
-          NODE_OPTIONS: -r dd-trace/ci/init
+          NODE_OPTIONS: --import dd-trace/register.js -r dd-trace/ci/init
       - run: |
           mkdir artifacts
           # `--topological-dev` packs `@datadog/datadog-ci` after the workspaces it bundles (its devDependencies),
@@ -100,7 +100,7 @@ jobs:
           DD_API_KEY: ${{ secrets.DATADOG_API_KEY_MAIN_ACCOUNT }}
           DD_APP_KEY: ${{ secrets.DATADOG_APP_KEY_MAIN_ACCOUNT }}
           DD_ENV: ci
-          NODE_OPTIONS: -r dd-trace/ci/init
+          NODE_OPTIONS: --import dd-trace/register.js -r dd-trace/ci/init
 
   e2e-test:
     strategy:

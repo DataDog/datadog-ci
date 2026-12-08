@@ -32,7 +32,7 @@ describe('sourcemaps inject', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     fs.rmSync(directory, {recursive: true, force: true})
   })
 
@@ -95,7 +95,7 @@ describe('sourcemaps inject', () => {
   })
 
   test('reads each sourcemap only once during injection', async () => {
-    const readFileSpy = jest.spyOn(fs, 'readFileSync')
+    const readFileSpy = vi.spyOn(fs, 'readFileSync')
 
     expect((await runCLI([directory])).code).toBe(0)
 
@@ -325,7 +325,7 @@ describe('sourcemaps inject', () => {
     const originalSourcemap = fs.readFileSync(sourcemapPath, 'utf-8')
     const renameSync = fs.renameSync
     let shouldFailSourcemapPromotion = true
-    const renameSpy = jest.spyOn(fs, 'renameSync').mockImplementation((oldPath, newPath) => {
+    const renameSpy = vi.spyOn(fs, 'renameSync').mockImplementation((oldPath, newPath) => {
       if (shouldFailSourcemapPromotion && String(oldPath).endsWith('.tmp') && String(newPath) === sourcemapPath) {
         shouldFailSourcemapPromotion = false
         throw new Error('simulated sourcemap promotion failure')

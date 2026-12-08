@@ -18,8 +18,8 @@ import {DependencyLanguage} from '../types'
 
 describe('generation of payload', () => {
   beforeEach(() => {
-    jest.spyOn(console, 'debug').mockImplementation()
-    jest.spyOn(console, 'log').mockImplementation()
+    vi.spyOn(console, 'debug').mockImplementation(() => {})
+    vi.spyOn(console, 'log').mockImplementation(() => {})
   })
 
   test('should correctly work with a CycloneDX 1.4 file', async () => {

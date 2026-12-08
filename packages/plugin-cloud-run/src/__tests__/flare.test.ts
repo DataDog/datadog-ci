@@ -2,6 +2,8 @@ import fs from 'fs'
 import process from 'process'
 import stream from 'stream'
 
+import type {Mock} from 'vitest'
+
 import {
   makeRunCLI,
   MOCK_CWD,
@@ -13,12 +15,12 @@ import * as helpersPromptModule from '@datadog/datadog-ci-base/helpers/prompt'
 import {API_KEY_ENV_VAR, CI_API_KEY_ENV_VAR} from '@datadog/datadog-ci-base/helpers/serverless/constants'
 import * as helpersFlareModule from '@datadog/datadog-ci-base/helpers/serverless/flare'
 import {Logging} from '@google-cloud/logging'
+import {ServicesClient} from '@google-cloud/run'
 import {GoogleAuth} from 'google-auth-library'
 
 import * as flareModule from '../commands/flare'
 import {
   generateInsightsFile,
-  getCloudRunServiceConfig,
   getLogs,
   getRecentRevisions,
   maskConfig,
@@ -118,52 +120,59 @@ const MOCK_REVISION_NAMES = [
 ]
 
 // GCP mocks
-jest.mock('@google-cloud/logging')
-jest.mock('google-auth-library', () => {
+vi.mock('@google-cloud/logging')
+vi.mock('google-auth-library', async () => {
   return {
-    GoogleAuth: jest.fn().mockImplementation(() => ({
-      getApplicationDefault: () => Promise.resolve(),
-    })),
+    // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+    GoogleAuth: vi.fn().mockImplementation(function () {
+      return {getApplicationDefault: () => Promise.resolve()}
+    }),
   }
 })
-jest.mock('@google-cloud/run', () => {
+vi.mock('@google-cloud/run', async () => {
   return {
-    ServicesClient: jest.fn().mockImplementation(() => ({
-      servicePath: jest.fn().mockReturnValue('servicePath'),
-      getService: () => Promise.resolve([MOCK_CLOUDRUN_CONFIG]),
-    })),
-    RevisionsClient: jest.fn().mockImplementation(() => ({
-      servicePath: jest.fn().mockReturnValue('servicePath'),
-      listRevisions: jest.fn().mockReturnValue([MOCK_REVISIONS]),
-    })),
+    // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+    ServicesClient: vi.fn().mockImplementation(function () {
+      return {
+        servicePath: vi.fn().mockReturnValue('servicePath'),
+        getService: () => Promise.resolve([MOCK_CLOUDRUN_CONFIG]),
+      }
+    }),
+    // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+    RevisionsClient: vi.fn().mockImplementation(function () {
+      return {
+        servicePath: vi.fn().mockReturnValue('servicePath'),
+        listRevisions: vi.fn().mockReturnValue([MOCK_REVISIONS]),
+      }
+    }),
   }
 })
 
 // Prompt mocks
-jest.spyOn(helpersPromptModule, 'requestFilePath').mockResolvedValue('')
-jest.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValue(true)
-jest.spyOn(helpersFlareModule, 'getProjectFiles').mockResolvedValue(new Set())
-jest.spyOn(helpersFlareModule, 'validateCliVersion').mockResolvedValue()
+vi.spyOn(helpersPromptModule, 'requestFilePath').mockResolvedValue('')
+vi.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValue(true)
+vi.spyOn(helpersFlareModule, 'getProjectFiles').mockResolvedValue(new Set())
+vi.spyOn(helpersFlareModule, 'validateCliVersion').mockResolvedValue()
 
 // Misc
-jest.mock('@datadog/datadog-ci-base/helpers/request', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/request'),
-  httpRequest: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/request', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/request')),
+  httpRequest: vi.fn(),
 }))
-jest.mock('jszip')
-jest.mock('@google-cloud/logging')
-jest.useFakeTimers({now: new Date(Date.UTC(2023, 0))})
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: '1.0-mock-version'}))
+vi.mock('jszip')
+vi.mock('@google-cloud/logging')
+vi.useFakeTimers({now: new Date(Date.UTC(2023, 0))})
+vi.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: '1.0-mock-version'}))
 
 // File system mocks
-jest.spyOn(process, 'cwd').mockReturnValue(MOCK_CWD)
-jest.mock('fs')
-fs.existsSync = jest.fn().mockReturnValue(true)
-;(fs.statSync as jest.Mock).mockImplementation((path: string) => ({
+vi.spyOn(process, 'cwd').mockReturnValue(MOCK_CWD)
+vi.mock('fs')
+fs.existsSync = vi.fn().mockReturnValue(true)
+;(fs.statSync as Mock).mockImplementation((path: string) => ({
   isDirectory: () => path === MOCK_FLARE_FOLDER_PATH || path === MOCK_CWD,
 }))
-fs.readdirSync = jest.fn().mockReturnValue([])
-fs.createReadStream = jest.fn().mockReturnValue(MOCK_READ_STREAM)
+fs.readdirSync = vi.fn().mockReturnValue([])
+fs.createReadStream = vi.fn().mockReturnValue(MOCK_READ_STREAM)
 
 describe('cloud-run flare', () => {
   const runCLI = makeRunCLI(CloudRunFlareCommand, ['cloud-run', 'flare'], {
@@ -275,9 +284,10 @@ describe('cloud-run flare', () => {
 
   describe('checkAuthentication', () => {
     it('should return true when authentication is successful', async () => {
-      ;(GoogleAuth as jest.Mock).mockImplementationOnce(() => ({
-        getApplicationDefault: () => Promise.resolve(),
-      }))
+      // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+      ;(GoogleAuth as Mock).mockImplementationOnce(function () {
+        return {getApplicationDefault: () => Promise.resolve()}
+      })
 
       const result = await checkAuthentication()
       expect(result).toBeTruthy()
@@ -285,9 +295,10 @@ describe('cloud-run flare', () => {
     })
 
     it('should return false when authentication fails', async () => {
-      ;(GoogleAuth as jest.Mock).mockImplementationOnce(() => ({
-        getApplicationDefault: () => Promise.reject(),
-      }))
+      // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+      ;(GoogleAuth as Mock).mockImplementationOnce(function () {
+        return {getApplicationDefault: () => Promise.reject()}
+      })
 
       const result = await checkAuthentication()
       expect(result).toBeFalsy()
@@ -295,9 +306,10 @@ describe('cloud-run flare', () => {
     })
 
     it('prints instructions on how to authenticate when authentication fails', async () => {
-      ;(GoogleAuth as jest.Mock).mockImplementationOnce(() => ({
-        getApplicationDefault: () => Promise.reject(),
-      }))
+      // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+      ;(GoogleAuth as Mock).mockImplementationOnce(function () {
+        return {getApplicationDefault: () => Promise.reject()}
+      })
 
       const {code, context} = await runCLI(MOCK_REQUIRED_FLAGS)
       expect(code).toBe(1)
@@ -307,15 +319,19 @@ describe('cloud-run flare', () => {
   })
 
   describe('getCloudRunServiceConfig', () => {
-    const getConfigSpy = jest.spyOn(flareModule, 'getCloudRunServiceConfig')
+    const getConfigSpy = vi.spyOn(flareModule, 'getCloudRunServiceConfig')
 
     afterAll(() => {
       getConfigSpy.mockRestore()
     })
 
     it('stops and prints error when getCloudRunServiceConfig fails', async () => {
-      ;(getCloudRunServiceConfig as any).mockImplementation(() => {
-        throw new Error('MOCK ERROR: Some API error')
+      // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+      ;(ServicesClient as unknown as Mock).mockImplementationOnce(function () {
+        return {
+          servicePath: vi.fn().mockReturnValue('servicePath'),
+          getService: () => Promise.reject(new Error('MOCK ERROR: Some API error')),
+        }
       })
       const {code, context} = await runCLI(MOCK_REQUIRED_FLAGS)
       expect(code).toBe(1)
@@ -324,7 +340,6 @@ describe('cloud-run flare', () => {
     })
 
     it('prints config when running as a dry run', async () => {
-      ;(getCloudRunServiceConfig as any).mockImplementation(() => Promise.resolve(MOCK_CLOUDRUN_CONFIG))
       const {code, context} = await runCLI([...MOCK_REQUIRED_FLAGS, '-d'])
       expect(code).toBe(0)
       const output = context.stdout.toString()
@@ -353,7 +368,7 @@ describe('cloud-run flare', () => {
 
   describe('generateInsightsFile', () => {
     const insightsFilePath = 'mock/INSIGHTS.md'
-    const writeFileSpy = jest.spyOn(fsModule, 'writeFile')
+    const writeFileSpy = vi.spyOn(fsModule, 'writeFile')
 
     it('should call writeFile with correct content when isDryRun is false', () => {
       generateInsightsFile(
@@ -390,10 +405,13 @@ describe('cloud-run flare', () => {
     })
 
     it('prints a warning when generateInsightsFile() errors', async () => {
-      jest.spyOn(flareModule, 'generateInsightsFile').mockImplementationOnce(() => {
-        throw new Error('Some error')
+      const insightsWriteSpy = vi.spyOn(fsModule, 'writeFile').mockImplementation((filePath: string) => {
+        if (filePath.endsWith('INSIGHTS.md')) {
+          throw new Error('Some error')
+        }
       })
       const {code, context} = await runCLI(MOCK_REQUIRED_FLAGS)
+      insightsWriteSpy.mockReset()
       const output = context.stdout.toString()
       expect(code).toBe(0)
       expect(output).toMatchSnapshot()
@@ -432,7 +450,7 @@ describe('cloud-run flare', () => {
 
   describe('prompts for confirmation before sending', () => {
     it('sends when user answers prompt with yes', async () => {
-      jest.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValueOnce(true)
+      vi.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValueOnce(true)
       const {code, context} = await runCLI(MOCK_REQUIRED_FLAGS)
       expect(code).toBe(0)
       const output = context.stdout.toString()
@@ -442,7 +460,7 @@ describe('cloud-run flare', () => {
 
     it('does not send when user answers prompt with no', async () => {
       // The first prompt is for additional files, the second is for confirmation before sending
-      jest.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValueOnce(false).mockResolvedValueOnce(false)
+      vi.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValueOnce(false).mockResolvedValueOnce(false)
       const {code, context} = await runCLI(MOCK_REQUIRED_FLAGS)
       expect(code).toBe(0)
       const output = context.stdout.toString()
@@ -458,7 +476,7 @@ describe('cloud-run flare', () => {
       {metadata: {severity: 'INFO', timestamp: '2023-07-28 00:00:00', logName, textPayload: 'Log 2'}},
       {metadata: {severity: 'NOTICE', timestamp: '2023-07-28 01:01:01', logName, textPayload: 'Log 3'}},
     ]
-    const MOCK_GET_ENTRIES = MOCK_LOG_CLIENT.getEntries as jest.Mock
+    const MOCK_GET_ENTRIES = MOCK_LOG_CLIENT.getEntries as Mock
     MOCK_GET_ENTRIES.mockResolvedValue([mockLogs, {pageToken: undefined}])
     const expectedOrder = 'timestamp asc'
 
@@ -584,7 +602,7 @@ describe('cloud-run flare', () => {
       {severity: 'INFO', timestamp: '2023-07-28 00:00:01', logName: 'mock-logname', message: 'Test log 2'},
       {severity: 'NOTICE', timestamp: '2023-07-28 01:01:01', logName: 'mock-logname', message: 'Test log 3'},
     ]
-    const writeFileSpy = jest.spyOn(fsModule, 'writeFile')
+    const writeFileSpy = vi.spyOn(fsModule, 'writeFile')
     const mockFilePath = 'path/to/logs.csv'
 
     it('should save logs to file correctly', () => {

@@ -1,7 +1,7 @@
 import id from '../id'
 
-jest.mock('crypto', () => ({
-  ...jest.requireActual('crypto'),
+vi.mock('crypto', async () => ({
+  ...(await vi.importActual('crypto')),
   randomFillSync: (data: number[]) => {
     for (let i = 0; i < data.length; i += 8) {
       data[i] = 0xff
