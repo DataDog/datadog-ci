@@ -5,6 +5,6 @@ export const LAMBDA_LAYER_VERSIONS = {
   dotnet: 28,
   java: 31,
   node: 144,
-  python: 130,
+  python: 131,
   ruby: 31,
 } as const
