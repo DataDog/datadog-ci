@@ -1,4 +1,3 @@
-/* eslint-disable import-x/order */
 import {AuthLoginCommand} from './login'
 
 // prettier-ignore

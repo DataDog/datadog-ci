@@ -1,12 +1,11 @@
-import {Command, Option, UsageError} from 'clipanion'
-// Clipanion's public Boolean helper intentionally lets the last repeated positive/negative flag win.
-// This command needs to reject `--browser --no-browser`, so retain the parser state for this one option.
-// eslint-disable-next-line no-restricted-imports
-import {makeCommandOption} from 'clipanion/lib/advanced/options/utils'
-
+import {customAuth, seeReadme} from '@datadog/datadog-ci-base/helpers/auth'
 import {isStandaloneBinary} from '@datadog/datadog-ci-base/helpers/is-standalone-binary'
 import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
 import * as validation from '@datadog/datadog-ci-base/helpers/validation'
+import {Command, Option, UsageError} from 'clipanion'
+// Clipanion's public Boolean helper intentionally lets the last repeated positive/negative flag win.
+// This command needs to reject `--browser --no-browser`, so retain the parser state for this one option.
+import {makeCommandOption} from 'clipanion/lib/advanced/options/utils'
 
 import {BaseCommand} from '../..'
 
@@ -42,6 +41,11 @@ export class AuthLoginCommand extends BaseCommand {
       ['Log in to the EU site', 'datadog-ci auth login --site datadoghq.eu'],
     ],
   })
+
+  public static authRequirement = customAuth(
+    'This command signs you in to Datadog with your browser and stores the resulting OAuth session. ' +
+      `It does not need Datadog credentials.\n\n${seeReadme}`
+  )
 
   protected site = Option.String('--site')
   protected scopes = Option.Array('--scope')

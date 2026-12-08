@@ -22,8 +22,15 @@ const LOGIN_TIMEOUT_MS = 5 * 60 * 1000
 
 const formatError = (error: unknown): string => {
   if (isRequestError(error)) {
-    const data = error.response?.data
-    const detail = data?.errors?.[0]?.detail || data?.errors?.[0] || data?.error_description || data?.error
+    const data = error.response?.data as
+      | {errors?: ({detail?: string} | string)[]; error?: string; error_description?: string}
+      | undefined
+    const firstError = data?.errors?.[0]
+    const detail =
+      (typeof firstError === 'object' ? firstError.detail : undefined) ||
+      firstError ||
+      data?.error_description ||
+      data?.error
 
     return detail
       ? `Datadog OAuth request failed: ${String(detail)}`

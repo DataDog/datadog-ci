@@ -1,7 +1,6 @@
 import {makeRunCLI} from '../../../helpers/__tests__/testing-tools'
 import {isStandaloneBinary} from '../../../helpers/is-standalone-binary'
 import {executePluginCommand} from '../../../helpers/plugin'
-
 import {AuthLoginCommand} from '../login'
 
 jest.mock('../../../helpers/plugin', () => ({executePluginCommand: jest.fn()}))

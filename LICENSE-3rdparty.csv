@@ -13,6 +13,7 @@ Component,Origin,Licence,Copyright
 @azure/arm-appservice,import,MIT,Copyright (c) Microsoft Corporation
 @azure/arm-resources,import,MIT,Copyright (c) Microsoft Corporation
 @babel/parser,import,MIT,Copyright (C) 2012-2014 by various contributors (see AUTHORS)
+@napi-rs/keyring,import,MIT,Copyright (c) 2020 N-API for Rust
 @simple-git/argv-parser,import,MIT,Copyright (c) 2025 Steve King
 @smithy/property-provider,import,Apache-2.0,"Copyright 2018-2020 Amazon.com, Inc. or its affiliates."
 @smithy/util-retry,import,Apache-2.0,"Copyright 2019 Amazon.com, Inc. or its affiliates."
@@ -51,6 +52,7 @@ inquirer,import,MIT,Copyright (c) 2012 Simon Boudrias
 is-docker,import,MIT,Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 js-yaml,import,MIT,Copyright (C) 2011-2015 by Vitaly Puzrin
 knip,dev,ISC,Copyright 2022-2025 Lars Kappert
+open,import,MIT,Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 ora,import,MIT,Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 packageurl-js,import,MIT,Copyright (c) the purl authors
 proxy-agent,import,MIT,Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net>

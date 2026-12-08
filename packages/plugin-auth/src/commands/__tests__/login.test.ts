@@ -4,7 +4,6 @@ import {readManualCallback, startCallbackServer} from '../../callback'
 import {openBrowser, shouldOpenBrowser} from '../../environment'
 import {exchangeAuthorizationCode, getCurrentUser, registerClient} from '../../oauth'
 import {saveOAuthSession} from '../../storage'
-
 import {PluginCommand} from '../login'
 
 jest.mock('../../callback', () => ({

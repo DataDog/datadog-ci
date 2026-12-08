@@ -78,7 +78,7 @@ const loadKeyring = async (): Promise<EntryConstructor | undefined> => {
   try {
     const module = await import('@napi-rs/keyring')
 
-    return module.Entry as EntryConstructor
+    return module.Entry
   } catch {
     return undefined
   }

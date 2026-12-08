@@ -171,13 +171,14 @@ export const refreshAccessToken = async (input: {
   )
 
 export const getCurrentUser = async (site: string, accessToken: string): Promise<{email?: string; name?: string}> => {
-  const response = await httpRequest<any>({
+  type UserAttributes = {email?: string; name?: string}
+  const response = await httpRequest<{data?: {attributes?: UserAttributes}; attributes?: UserAttributes}>({
     baseURL: getApiUrl(site),
     dispatcher: getProxyDispatcher(),
     headers: {Authorization: `Bearer ${accessToken}`},
     url: datadogRoute('/api/v2/users/me'),
   })
-  const attributes = response.data?.data?.attributes || response.data?.attributes || {}
+  const attributes: UserAttributes = response.data?.data?.attributes || response.data?.attributes || {}
 
   return {email: attributes.email, name: attributes.name}
 }
