@@ -103,11 +103,11 @@
   "packageManager": "yarn@4.10.3",
   "private": true,
   "resolutions": {
+    "uuid@npm:^10.0.0": "11.1.1",
     "uuid@npm:^8.0.0": "11.1.1",
     "uuid@npm:^8.3.0": "11.1.1",
     "uuid@npm:^9.0.0": "11.1.1",
-    "uuid@npm:^9.0.1": "11.1.1",
-    "uuid@npm:^10.0.0": "11.1.1"
+    "uuid@npm:^9.0.1": "11.1.1"
   },
   "volta": {
     "node": "22.22.3",
