@@ -157,18 +157,6 @@ export const renderInstrumentInStagingFirst = () =>
 export const renderFunctionsToBeUpdated = () => `\n${renderSoftWarning('Functions to be updated:')}`
 
 /**
- * @returns a warning message reminding the user to lock versions for production.
- *
- * ```txt
- *    [Warning] At least one latest layer version is being used. Ensure to lock in versions for production applications using `--layerVersion` and `--extensionVersion`.
- * ```
- */
-export const renderEnsureToLockLayerVersionsWarning = () =>
-  `\t${renderWarning(
-    'At least one latest layer version is being used. Ensure to lock in versions for production applications using `--layerVersion` and `--extensionVersion`.'
-  )}`
-
-/**
  * @returns a message indicating to configure AWS region.
  *
  * ```txt
