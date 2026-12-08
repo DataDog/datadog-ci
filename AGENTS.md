@@ -64,6 +64,7 @@ After making changes, always verify by running:
 CI requires at least one label from [`.github/workflows/pr-required-labels.yml`](.github/workflows/pr-required-labels.yml) on every PR (`gh pr edit --add-label <labels>`). Add a label for both the scope and the type of the PR:
 - Look up the product scope label for the changed paths in [`.github/CODEOWNERS`](.github/CODEOWNERS) (each section header lists `(label: <name>)`, such as `synthetics` or `serverless`), or use `datadog-ci` for repo-wide changes.
 - Type is usually one of `bug`, `enhancement`, `chores`, `documentation`, `dependencies`, or `release`.
+- A PR that only changes dependencies (version bumps, `resolutions`, `yarn.lock`) always uses `dependencies` as its type, even when it fixes a vulnerability or the linked issue is labeled `bug`.
 
 ## Per domain info
 
