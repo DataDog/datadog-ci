@@ -92,7 +92,9 @@ describe('upload', () => {
 
       await upload(mockRequest)(
         {
-          content: new Map([['file', {type: 'file', path: `${__dirname}/upload-fixtures/file.txt`, options: {}}]]),
+          content: new Map([
+            ['file', {type: 'file', path: `${import.meta.dirname}/upload-fixtures/file.txt`, options: {}}],
+          ]),
         },
         {
           onError: errorCallback,

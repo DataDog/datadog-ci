@@ -93,7 +93,7 @@ export class GitMetadataUploadCommand extends BaseCommand {
       return 1
     }
 
-    const metricsLogger = await getMetricsLogger({
+    const metricsLogger = getMetricsLogger({
       apiKey: this.config.apiKey,
       datadogSite,
       defaultTags: [`cli_version:${this.cliVersion}`],

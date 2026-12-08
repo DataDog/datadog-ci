@@ -1,3 +1,4 @@
+/// <reference path="../untyped-modules.d.ts" />
 import {timingSafeEqual} from 'crypto'
 import {Socket} from 'net'
 import {pipeline} from 'stream'
@@ -13,7 +14,10 @@ import type {
 import type {Duplex} from 'stream'
 import type {Config as MultiplexerConfig} from 'yamux-js'
 
-import {Server as SSHServer} from 'ssh2'
+import createDebug from 'debug'
+import ssh2 from 'ssh2'
+import SSH_CONSTANTS from 'ssh2/lib/protocol/constants.js'
+import kex from 'ssh2/lib/protocol/kex.js'
 import {Server as Multiplexer} from 'yamux-js'
 
 import {isAllowedHost} from './allowed-domains'
@@ -23,12 +27,10 @@ import {WebSocket} from './websocket'
 /**
  * Use `DEBUG=synthetics:tunnel` to enable debug logs.
  */
-// eslint-disable-next-line @typescript-eslint/no-var-requires, @typescript-eslint/no-unsafe-call
-const debug = require('debug')('synthetics:tunnel') as (arg: string) => void
-// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-var-requires -- SW-1310
-const SSH_CONSTANTS = require('ssh2/lib/protocol/constants')
-// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-var-requires -- SW-1310
-const {KexInit} = require('ssh2/lib/protocol/kex')
+const debug = createDebug('synthetics:tunnel')
+
+const {Server: SSHServer} = ssh2
+const {KexInit} = kex
 
 export interface TunnelInfo {
   host: string

@@ -40,10 +40,12 @@ vi.mock('@datadog/datadog-ci-plugin-synthetics', () => ({
 }))
 
 vi.mock('@datadog/datadog-ci-base/package.json', () => ({
-  peerDependencies: {
-    '@datadog/datadog-ci-plugin-test': '1.0.0',
-    '@datadog/datadog-ci-plugin-another': '1.0.0',
-    '@datadog/datadog-ci-plugin-synthetics': '1.0.0',
+  default: {
+    peerDependencies: {
+      '@datadog/datadog-ci-plugin-test': '1.0.0',
+      '@datadog/datadog-ci-plugin-another': '1.0.0',
+      '@datadog/datadog-ci-plugin-synthetics': '1.0.0',
+    },
   },
 }))
 

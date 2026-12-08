@@ -4,11 +4,11 @@ import path from 'node:path'
 import chalk from 'chalk'
 // eslint-disable-next-line no-restricted-imports
 import {glob} from 'glob'
-import {build} from 'tsdown'
 
 import {
   REPO_ROOT,
   assertBundlesParse,
+  buildJsAndDts,
   createOutExtensions,
   createOutputOptions,
   createQuickjsWasmInlining,
@@ -101,7 +101,9 @@ try {
   const buildOptions = {
     cwd: packageDir,
     outDir: path.join(packageDir, 'dist'),
-    format: ['cjs'],
+    format: ['esm'],
+    // Bundled CommonJS dependencies use `__dirname` and `__filename`.
+    shims: true,
     target: 'node22',
     platform: 'node',
     clean: false,
@@ -116,7 +118,7 @@ try {
     plugins: [createQuickjsWasmInlining()],
   }
 
-  const mainBundles = await build({
+  const mainBundles = await buildJsAndDts({
     ...buildOptions,
     entry: {
       bundle: temporaryEntryPath,
@@ -138,7 +140,7 @@ try {
 
   const extraBundles = []
   for (const {outputName, sourcePath} of extraBundleEntries) {
-    const entryBundles = await build({
+    const entryBundles = await buildJsAndDts({
       ...buildOptions,
       deps: extraBuildDeps,
       outputOptions: createOutputOptions(),
@@ -156,7 +158,7 @@ try {
     commandWrapperPaths.map((commandWrapperPath, index) =>
       writeFile(
         commandWrapperPath,
-        `"use strict"\nmodule.exports = require("../bundle.js").commands["${commands[index]}"]\n`
+        `import {commands} from "../bundle.js"\nexport const {PluginCommand} = commands[${JSON.stringify(commands[index])}]\n`
       )
     )
   )

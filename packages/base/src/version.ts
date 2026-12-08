@@ -1,12 +1,12 @@
 import type {Logger} from './helpers/logger'
 
-import {version} from '@datadog/datadog-ci-base/package.json'
+import packageJson from '@datadog/datadog-ci-base/package.json' with {type: 'json'}
 import chalk from 'chalk'
 
 import {SKIP_VERSION_BANNER_ENV_VAR} from './constants'
 import {toBoolean} from './helpers/env'
 
-export const cliVersion = version
+export const cliVersion = packageJson.version
 
 /**
  * Logs the version in all commands, except version commands. Routed through the

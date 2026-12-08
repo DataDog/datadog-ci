@@ -55,7 +55,7 @@ const mockedGlobSync = globSync as MockedFunction<typeof globSync>
 const HOSTED_SAAS_DIAG_DIR_UNIX = '/home/runner/actions-runner/cached/2.334.0/_diag'
 const HOSTED_SAAS_DIAG_DIR_WIN = 'C:/actions-runner/cached/2.334.0/_diag'
 
-const CI_PROVIDERS = fs.readdirSync(upath.join(__dirname, 'ci-env'))
+const CI_PROVIDERS = fs.readdirSync(upath.join(import.meta.dirname, 'ci-env'))
 
 const ddMetadataToSpanTags = (ddMetadata: {[key: string]: string}): SpanTags => {
   const spanTags: SpanTags = {}
@@ -123,7 +123,7 @@ describe('getCIMetadata', () => {
   })
 
   describe.each(CI_PROVIDERS)('%s', (ciProvider) => {
-    const assertions = require(upath.join(__dirname, 'ci-env', ciProvider)) as [
+    const assertions = JSON.parse(fs.readFileSync(upath.join(import.meta.dirname, 'ci-env', ciProvider), 'utf8')) as [
       {[key: string]: string},
       {[tag: string]: string},
     ][]
@@ -189,7 +189,7 @@ describe('getCIMetadata', () => {
 
     const expectedMetadata = ddMetadataToSpanTags(DD_METADATA)
 
-    const assertions = require(upath.join(__dirname, 'ci-env', ciProvider)) as [
+    const assertions = JSON.parse(fs.readFileSync(upath.join(import.meta.dirname, 'ci-env', ciProvider), 'utf8')) as [
       {[key: string]: string},
       {[tag: string]: string},
     ][]
@@ -223,7 +223,7 @@ describe('ci spec', () => {
   })
 
   CI_PROVIDERS.forEach((ciProvider) => {
-    const assertions = require(upath.join(__dirname, 'ci-env', ciProvider)) as [
+    const assertions = JSON.parse(fs.readFileSync(upath.join(import.meta.dirname, 'ci-env', ciProvider), 'utf8')) as [
       {[key: string]: string},
       {[key: string]: string},
     ][]
@@ -240,7 +240,7 @@ describe('ci spec', () => {
         it('can read pull request data from GitHub Actions', () => {
           process.env = env
           process.env.GITHUB_BASE_REF = 'datadog:main'
-          process.env.GITHUB_EVENT_PATH = upath.join(__dirname, 'ci-fixtures', 'github_event_payload.json')
+          process.env.GITHUB_EVENT_PATH = upath.join(import.meta.dirname, 'ci-fixtures', 'github_event_payload.json')
           const {
             [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
             [GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA]: pullRequestBaseBranchHeadSha,
@@ -264,7 +264,11 @@ describe('ci spec', () => {
         it('does not crash if GITHUB_EVENT_PATH is not a valid JSON file', () => {
           process.env = env
           process.env.GITHUB_BASE_REF = 'datadog:main'
-          process.env.GITHUB_EVENT_PATH = upath.join(__dirname, 'fixtures', 'github_event_payload_malformed.json')
+          process.env.GITHUB_EVENT_PATH = upath.join(
+            import.meta.dirname,
+            'fixtures',
+            'github_event_payload_malformed.json'
+          )
           const {
             [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
             [GIT_PULL_REQUEST_BASE_BRANCH_SHA]: pullRequestBaseBranchSha,
@@ -279,7 +283,7 @@ describe('ci spec', () => {
         it('does not crash if GITHUB_EVENT_PATH is not a file', () => {
           process.env = env
           process.env.GITHUB_BASE_REF = 'datadog:main'
-          process.env.GITHUB_EVENT_PATH = upath.join(__dirname, 'fixtures', 'does_not_exist.json')
+          process.env.GITHUB_EVENT_PATH = upath.join(import.meta.dirname, 'fixtures', 'does_not_exist.json')
           const {
             [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
             [GIT_PULL_REQUEST_BASE_BRANCH_SHA]: pullRequestBaseBranchSha,

@@ -1,3 +1,4 @@
+/// <reference path="../untyped-modules.d.ts" />
 import type {
   Assertion,
   BaseResult,
@@ -25,12 +26,11 @@ import type {
 
 import {toBoolean, toNumber} from '@datadog/datadog-ci-base/helpers/env'
 import {pick} from '@datadog/datadog-ci-base/helpers/utils'
+import levenshtein from 'fast-levenshtein'
 
 import {ExecutionRule} from '../interfaces'
 
 import {getStrictestExecutionRule, isResultSkippedBySelectiveRerun} from './public'
-
-const levenshtein = require('fast-levenshtein')
 
 export type RecursivePartial<T> = {
   [P in keyof T]?: RecursivePartial<T[P]>

@@ -17,6 +17,7 @@
     "url": "https://github.com/DataDog/datadog-ci.git",
     "directory": "packages/plugin-junit"
   },
+  "type": "module",
   "main": "dist/bundle.js",
   "types": "dist/bundle.d.ts",
   "exports": {

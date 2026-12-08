@@ -214,7 +214,7 @@ export class WasmSourcemapsUploadCommand extends BaseCommand<CommandContext & {r
   }
 
   private async performUpload(): Promise<UploadStatus[]> {
-    const metricsLogger = await this.getMetricsLogger()
+    const metricsLogger = this.getMetricsLogger()
     const apiKeyValidator = newApiKeyValidator({
       apiKey: this.config.apiKey,
       datadogSite: this.config.datadogSite,
@@ -280,7 +280,7 @@ export class WasmSourcemapsUploadCommand extends BaseCommand<CommandContext & {r
     }
   }
 
-  private getMetricsLogger(): Promise<MetricsLogger> {
+  private getMetricsLogger(): MetricsLogger {
     return getMetricsLogger({
       apiKey: this.config.apiKey,
       datadogSite: this.config.datadogSite,

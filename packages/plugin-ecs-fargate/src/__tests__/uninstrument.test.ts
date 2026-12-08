@@ -232,7 +232,7 @@ describe('ecs-fargate uninstrument', () => {
     test('reads the task definitions from the configuration file', async () => {
       const runWithConfig = makeRunCLI(PluginCommand, ['ecs-fargate', 'uninstrument', '-r', MOCK_REGION])
 
-      const {code} = await runWithConfig(['--config', `${__dirname}/config/datadog-ci.json`])
+      const {code} = await runWithConfig(['--config', `${import.meta.dirname}/config/datadog-ci.json`])
 
       expect(code).toBe(0)
       expect(ecsMock.commandCalls(DescribeTaskDefinitionCommand)[0].args[0].input).toMatchObject({
@@ -241,7 +241,7 @@ describe('ecs-fargate uninstrument', () => {
     })
 
     test('reports a configuration file it cannot read', async () => {
-      const {code, context} = await runCLI(['--config', `${__dirname}/config/does-not-exist.json`])
+      const {code, context} = await runCLI(['--config', `${import.meta.dirname}/config/does-not-exist.json`])
 
       expect(code).toBe(1)
       expect(context.stdout.toString()).toContain('Could not read the configuration file: Config file not found')

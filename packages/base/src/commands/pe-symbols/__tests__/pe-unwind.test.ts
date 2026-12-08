@@ -327,7 +327,7 @@ describe('reduced PE extraction', () => {
   })
 
   test('reduces a real x64 DLL', () => {
-    const input = fs.readFileSync(`${__dirname}/fixtures/exports_with_pdb_64.dll`)
+    const input = fs.readFileSync(`${import.meta.dirname}/fixtures/exports_with_pdb_64.dll`)
     const expected = extract(input)
     expect(expected.functions).toBeGreaterThan(0)
     setDataDirectoryCount(input, 15)
@@ -468,7 +468,7 @@ describe('reduced ARM64 PE extraction', () => {
 
   test('reduces a real ARM64 DLL and drops its exception handler', () => {
     // Built from fixtures/exports_with_pdb_arm64.c; see the build command there.
-    const input = fs.readFileSync(`${__dirname}/fixtures/exports_with_pdb_arm64.dll`)
+    const input = fs.readFileSync(`${import.meta.dirname}/fixtures/exports_with_pdb_arm64.dll`)
     const {data: output, functions, architecture} = extract(input)
 
     expect(architecture).toBe('arm64')

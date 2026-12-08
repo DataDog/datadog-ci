@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 
+import {realpathSync} from 'node:fs'
+import {isSea} from 'node:sea'
+import {fileURLToPath} from 'node:url'
+
 import type {CommandContext} from '@datadog/datadog-ci-base'
-import type {PluginSubModule} from '@datadog/datadog-ci-base/helpers/plugin'
 
 import {BaseCommand} from '@datadog/datadog-ci-base'
 import {commands as commandDeclarations} from '@datadog/datadog-ci-base/cli'
 import {CliWithAuthHelp} from '@datadog/datadog-ci-base/helpers/auth'
 import {Logger, LogLevel} from '@datadog/datadog-ci-base/helpers/logger'
 import {cliVersion, printVersion} from '@datadog/datadog-ci-base/version'
-import packageJson from '@datadog/datadog-ci/package.json'
+import packageJson from '@datadog/datadog-ci/package.json' with {type: 'json'}
 import {Builtins} from 'clipanion'
 
 export * as gitMetadata from '@datadog/datadog-ci-base/commands/git-metadata/library'
@@ -49,22 +52,27 @@ Object.entries(commandDeclarations).forEach(([scope, commands]) => {
   commands.forEach((command) => cli.register(command))
 })
 
-// `__getInjectedPlugins` is injected by tsdown.
-// SEA has all plugins, while the NPM bundle has only the builtin ones.
-// In development mode, read from package.json devDependencies.
-// eslint-disable-next-line @typescript-eslint-js/naming-convention
-declare const __getInjectedPlugins:
-  | (() => {
-      injectedPluginSubmodules?: Record<string, Record<string, PluginSubModule>>
-    })
-  | undefined
+const builtinPlugins = Object.keys(packageJson.devDependencies).filter((plugin) =>
+  plugin.startsWith('@datadog/datadog-ci-plugin-')
+)
 
-const builtinPlugins =
-  typeof __getInjectedPlugins !== 'undefined'
-    ? Object.keys(__getInjectedPlugins().injectedPluginSubmodules ?? {}).map((s) => `@datadog/datadog-ci-plugin-${s}`)
-    : Object.keys(packageJson.devDependencies).filter((plugin) => plugin.startsWith('@datadog/datadog-ci-plugin-'))
+// Standalone binaries always run the CLI. Otherwise, only run it when this file is the entry point, not when it's imported.
+// `process.argv[1]` can be a symlink (such as `node_modules/.bin/datadog-ci`) or a non-file token (such as `-` for stdin).
+const isEntryPoint = () => {
+  if (isSea() || 'pkg' in process) {
+    return true
+  }
+  if (!process.argv[1]) {
+    return false
+  }
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
 
-if (require.main === module) {
+if (isEntryPoint()) {
   const context = {
     stderr: process.stderr,
     stdin: process.stdin,

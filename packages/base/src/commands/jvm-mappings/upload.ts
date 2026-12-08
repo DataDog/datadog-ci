@@ -196,7 +196,7 @@ export class JvmMappingsUploadCommand extends BaseCommand {
       return UploadStatus.Success
     }
 
-    const metricsLogger = await getMetricsLogger({
+    const metricsLogger = getMetricsLogger({
       apiKey: this.config.apiKey,
       datadogSite: this.config.datadogSite,
       defaultTags: [`cli_version:${this.cliVersion}`, 'platform:jvm'],

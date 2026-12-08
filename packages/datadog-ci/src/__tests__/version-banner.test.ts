@@ -1,18 +1,19 @@
 import {spawnSync} from 'child_process'
+import {createRequire} from 'module'
 
 import {cliVersion} from '../cli'
 
 // Integration-style guard for the bug class this addresses: the auto version banner
 // must never land on stdout, or it corrupts captured/piped output like
 // `VAR=$(datadog-ci trace -- cmd)`. The banner is emitted in cli.ts under
-// `require.main === module`, which in-process `cli.run()` tests don't exercise — so we
+// `isEntryPoint()`, which in-process `cli.run()` tests don't exercise — so we
 // spawn the real entry point and read stdout/stderr as separate streams (no shell, to
 // avoid redirection quirks like zsh MULTIOS duplicating a stream).
 
-// Derived from `__dirname` (handles both path separators) to avoid a `path`/`upath` import.
-const REPO_ROOT = __dirname.replace(/[\\/]packages[\\/]datadog-ci[\\/]src[\\/]__tests__$/, '')
+// Derived from `import.meta.dirname` (handles both path separators) to avoid a `path`/`upath` import.
+const REPO_ROOT = import.meta.dirname.replace(/[\\/]packages[\\/]datadog-ci[\\/]src[\\/]__tests__$/, '')
 const CLI_ENTRY = 'packages/datadog-ci/src/cli.ts' // resolved relative to REPO_ROOT (the spawn cwd)
-const TSX_CLI = require.resolve('tsx/cli')
+const TSX_CLI = createRequire(import.meta.url).resolve('tsx/cli')
 
 const BANNER = /datadog-ci v\d/
 

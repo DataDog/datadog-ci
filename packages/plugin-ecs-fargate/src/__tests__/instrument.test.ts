@@ -344,7 +344,7 @@ describe('ecs-fargate instrument', () => {
         '--api-key-secret-arn',
         MOCK_API_KEY_SECRET_ARN,
         '--config',
-        `${__dirname}/config/datadog-ci.json`,
+        `${import.meta.dirname}/config/datadog-ci.json`,
       ])
 
       expect(code).toBe(0)
@@ -368,7 +368,7 @@ describe('ecs-fargate instrument', () => {
         '--api-key-secret-arn',
         MOCK_API_KEY_SECRET_ARN,
         '--config',
-        `${__dirname}/config/datadog-ci.json`,
+        `${import.meta.dirname}/config/datadog-ci.json`,
         '--service',
         'from-cli',
       ])
@@ -388,7 +388,7 @@ describe('ecs-fargate instrument', () => {
         '--api-key-secret-arn',
         MOCK_API_KEY_SECRET_ARN,
         '--config',
-        `${__dirname}/config/datadog-ci.json`,
+        `${import.meta.dirname}/config/datadog-ci.json`,
       ])
 
       expect(code).toBe(0)
@@ -400,7 +400,7 @@ describe('ecs-fargate instrument', () => {
         '--api-key-secret-arn',
         MOCK_API_KEY_SECRET_ARN,
         '--config',
-        `${__dirname}/config/does-not-exist.json`,
+        `${import.meta.dirname}/config/does-not-exist.json`,
       ])
 
       expect(code).toBe(1)

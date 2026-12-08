@@ -137,7 +137,7 @@ export class SourcemapsUploadCommand extends BaseCommand<SourcemapsUploadContext
       loggerTags.push(`version:${this.releaseVersion}`)
       loggerTags.push(`service:${this.service}`)
     }
-    const metricsLogger = await getMetricsLogger({
+    const metricsLogger = getMetricsLogger({
       datadogSite: getDatadogSiteFromEnv(),
       defaultTags: loggerTags,
       prefix: 'datadog.ci.sourcemaps.',

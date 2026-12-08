@@ -19,6 +19,7 @@
   "engines": {
     "node": ">=22.18.0"
   },
+  "type": "module",
   "bin": "dist/bundle.js",
   "main": "dist/bundle.js",
   "types": "dist/bundle.d.ts",
