@@ -120,7 +120,7 @@ export class PluginCommand extends FooBarCommand {
 }
 ```
 
-Unit tests in a given folder go in a `__tests__/` subfolder. Run them with `yarn test`; Jest picks up all `*.test.ts` files in the repo.
+Unit tests in a given folder go in a `__tests__/` subfolder. Run them with `yarn test`; Vitest picks up all `*.test.ts` files in the repo.
 
 #### Beta command
 

@@ -68,7 +68,7 @@ describe('Git repository environment', () => {
         }
         vi.spyOn(process, 'cwd').mockReturnValue(cwd)
 
-        // Native spawning otherwise inherits Node's environment rather than Jest's isolated process.env.
+        // Native spawning otherwise inherits Node's environment rather than Vitest's isolated process.env.
         const spawn = childProcess.spawn
         vi.spyOn(childProcess, 'spawn').mockImplementation((command, args, options) =>
           spawn(command, args, {...options, env: options?.env ?? process.env})
