@@ -4300,12 +4300,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/node@npm:*, @types/node@npm:20.19.37, @types/node@npm:>=13.7.0":
+"@types/node@npm:*, @types/node@npm:>=13.7.0":
   version: 20.19.37
   resolution: "@types/node@npm:20.19.37"
   dependencies:
     undici-types: "npm:~6.21.0"
   checksum: 10/7e0d561d0d980109a0b64c6f797584a69d706421f18c0b24850206a15a4286443e676032abfa438590f25e4dfc3561ffc8d7f5c0c90edf08b705f6f9c35febba
+  languageName: node
+  linkType: hard
+
+"@types/node@npm:22.20.7":
+  version: 22.20.7
+  resolution: "@types/node@npm:22.20.7"
+  dependencies:
+    undici-types: "npm:~6.21.0"
+  checksum: 10/e10901e63a8d07687e28d333a9c9025c4a45021ce6ac1462107d9330de06cb19232f6c9206fa416fe535ed6e331664b3a584793d81fe3021911df00337044a86
   languageName: node
   linkType: hard
 
@@ -5736,7 +5745,7 @@ __metadata:
   dependencies:
     "@datadog/datadog-api-client": "npm:1.64.0"
     "@stylistic/eslint-plugin": "npm:5.3.1"
-    "@types/node": "npm:20.19.37"
+    "@types/node": "npm:22.20.7"
     "@typescript-eslint/eslint-plugin": "npm:8.42.0"
     "@typescript-eslint/parser": "npm:8.42.0"
     "@yao-pkg/pkg": "npm:6.19.0"
