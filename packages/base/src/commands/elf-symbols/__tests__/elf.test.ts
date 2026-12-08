@@ -878,7 +878,8 @@ describe('elf', () => {
 
     beforeAll(async () => {
       tmpDirectory = await createUniqueTmpDirectory()
-      vi.spyOn(elfModule, 'getSupportedBfdTargetsCached').mockResolvedValue(['elf64-x86-64'])
+      vi.spyOn(utils, 'execute').mockResolvedValueOnce({stdout: 'supported targets: elf64-x86-64', stderr: ''})
+      await elfModule.getSupportedBfdTargetsCached()
     })
 
     const checkCopyDebugInfo = async (elfFile: string) => {
