@@ -46,11 +46,11 @@ import {
 } from '../fixtures'
 
 /**
- * A good amount of these tests rely on Jest snapshot assertions.
+ * A good amount of these tests rely on Vitest snapshot assertions.
  * If you make some changes in the output of the default reporter, chances are you
  * will also have to update the snapshots from `./__snapshots__/default.test.ts.snap`.
  * To do that, you can run the following command: `yarn test --updateSnapshot reporters/default.test.ts`.
- * More information on https://jestjs.io/docs/snapshot-testing.
+ * More information on https://vitest.dev/guide/snapshot.html.
  */
 
 describe('Default reporter', () => {

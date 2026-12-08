@@ -1,6 +1,6 @@
 import {Console} from 'node:console'
 
-// Write progress as it happens rather than letting Jest attach it to each completed test.
+// Write progress as it happens rather than letting Vitest attach it to each completed test.
 const console = new Console({stdout: process.stdout, stderr: process.stderr})
 
 for (const method of ['debug', 'error', 'info', 'log', 'warn'] as const) {

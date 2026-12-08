@@ -23,8 +23,8 @@ From `packages/base/src/helpers/__tests__/testing-tools.ts`:
 
 ## Patterns
 
-- Use `jest.spyOn()` for mocking, restore in `afterEach` or use `jest.restoreAllMocks()`
-- Use `jest.mock()` for module-level mocks when needed
+- Use `vi.spyOn()` for mocking, restore in `afterEach` or use `vi.restoreAllMocks()`
+- Use `vi.mock()` for module-level mocks when needed
 - Table-driven tests with `describe.each` / `test.each` where appropriate
 - Check both stdout output and exit code
 - For commands that make HTTP requests, mock the request layer (e.g., `fetch`)
@@ -34,5 +34,5 @@ From `packages/base/src/helpers/__tests__/testing-tools.ts`:
 ```sh
 yarn test                    # all tests
 yarn test <path>             # specific package or file
-yarn test --testPathPattern  # regex match
+yarn test -t <pattern>       # test name regex match
 ```

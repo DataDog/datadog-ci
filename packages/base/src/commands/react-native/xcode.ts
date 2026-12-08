@@ -15,7 +15,7 @@ import {ReactNativeUploadCommand} from './upload'
 import {getReactNativeVersion} from './utils'
 
 /**
- * Because jest cannot mock require.resolve, reactNativePath cannot
+ * Because Vitest cannot mock require.resolve, reactNativePath cannot
  * be unit tested. If you make any change to it, make sure to test
  * it with a real project.
  */
@@ -42,7 +42,7 @@ const getReactNativePath = () => {
 }
 
 /**
- * Because jest cannot mock require.resolve, datadogReactNativePath cannot
+ * Because Vitest cannot mock require.resolve, datadogReactNativePath cannot
  * be unit tested. If you make any change to it, make sure to test
  * it with a real project.
  */

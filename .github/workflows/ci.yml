@@ -130,7 +130,7 @@ jobs:
         with:
           sparse-checkout: |
             e2e/
-            jest.config-e2e.js
+            vitest.config-e2e.mts
           sparse-checkout-cone-mode: false
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
@@ -164,10 +164,7 @@ jobs:
               "@datadog/datadog-ci-plugin-stepfunctions": "./artifacts/@datadog-datadog-ci-plugin-stepfunctions-${{ matrix.version }}.tgz",
               "@datadog/datadog-ci-plugin-synthetics": "./artifacts/@datadog-datadog-ci-plugin-synthetics-${{ matrix.version }}.tgz",
               "@datadog/datadog-ci-plugin-terraform": "./artifacts/@datadog-datadog-ci-plugin-terraform-${{ matrix.version }}.tgz",
-              "@types/jest": "29.5.14",
-              "jest": "29.6.2",
-              "ts-jest": "29.1.1",
-              "typescript": "5.1.6",
+              "vitest": "4.1.12",
               "@datadog/datadog-api-client": "^1.0.0"
             }
           }' > package.json
@@ -206,7 +203,7 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_ARN_E2E }}
           aws-region: eu-central-1
       - name: Run e2e tests
-        # The serverless suites (Node 26 only) mostly wait on cloud deployments, and Jest's default of CPU cores - 1
+        # The serverless suites (Node 26 only) mostly wait on cloud deployments, and Vitest's default worker count
         # (3 workers here) would queue them. Use one worker per running serverless test file, plus one for the rest,
         # when that's more. Don't go higher: extra workers just compete for CPU and memory.
         run: |
@@ -218,7 +215,7 @@ jobs:
           done
           max_workers=
           [ "$workers" -le $(( $(nproc) - 1 )) ] || max_workers=--maxWorkers=$workers
-          yarn jest --config jest.config-e2e.js --colors $max_workers
+          yarn vitest run --config vitest.config-e2e.mts $max_workers
         env:
           DATADOG_API_KEY: ${{ secrets.DATADOG_API_KEY_E2E }}
           DATADOG_APP_KEY: ${{ secrets.DATADOG_APP_KEY_E2E }}
@@ -277,7 +274,7 @@ jobs:
         with:
           sparse-checkout: |
             e2e/
-            jest.config-e2e.js
+            vitest.config-e2e.mts
           sparse-checkout-cone-mode: false
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
@@ -311,10 +308,7 @@ jobs:
               "@datadog/datadog-ci-plugin-stepfunctions": "./artifacts/@datadog-datadog-ci-plugin-stepfunctions-26.tgz",
               "@datadog/datadog-ci-plugin-synthetics": "./artifacts/@datadog-datadog-ci-plugin-synthetics-26.tgz",
               "@datadog/datadog-ci-plugin-terraform": "./artifacts/@datadog-datadog-ci-plugin-terraform-26.tgz",
-              "@types/jest": "29.5.14",
-              "jest": "29.6.2",
-              "ts-jest": "29.1.1",
-              "typescript": "5.1.6",
+              "vitest": "4.1.12",
               "@datadog/datadog-api-client": "^1.0.0"
             }
           }' > package.json
@@ -335,7 +329,7 @@ jobs:
           # UUID of the Synthetics E2E Testing Org: an identifier, not a secret.
           org_uuid: 3f39202f-00cc-11ea-a77b-83137c3778b3
       - name: Run e2e tests
-        run: yarn jest --config jest.config-e2e.js --colors
+        run: yarn vitest run --config vitest.config-e2e.mts
         env:
           # No Datadog secrets and no application key: the only Datadog credentials are the WIF API key and access token,
           # both for the Synthetics E2E Testing Org. Only the DD_* variables are set; the e2e tests that read DATADOG_*
@@ -455,7 +449,7 @@ jobs:
               - 'packages/base/src/helpers/tags.ts'
               - 'e2e/serverless/lambda/**'
               - 'e2e/serverless/helpers/**'
-              - 'jest.config-e2e.js'
+              - 'vitest.config-e2e.mts'
               - '.github/workflows/ci.yml'
 
   check-ecs-fargate-changes:
@@ -480,7 +474,7 @@ jobs:
               - 'packages/base/src/helpers/tags.ts'
               - 'e2e/serverless/ecs-fargate/**'
               - 'e2e/serverless/helpers/**'
-              - 'jest.config-e2e.js'
+              - 'vitest.config-e2e.mts'
               - '.github/workflows/ci.yml'
 
   check-version-bump-only:
@@ -526,7 +520,7 @@ jobs:
         with:
           sparse-checkout: |
             e2e/
-            jest.config-e2e.js
+            vitest.config-e2e.mts
           sparse-checkout-cone-mode: false
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
@@ -560,10 +554,7 @@ jobs:
               "@datadog/datadog-ci-plugin-stepfunctions": "./artifacts/@datadog-datadog-ci-plugin-stepfunctions-${{ matrix.version }}.tgz",
               "@datadog/datadog-ci-plugin-synthetics": "./artifacts/@datadog-datadog-ci-plugin-synthetics-${{ matrix.version }}.tgz",
               "@datadog/datadog-ci-plugin-terraform": "./artifacts/@datadog-datadog-ci-plugin-terraform-${{ matrix.version }}.tgz",
-              "@types/jest": "29.5.14",
-              "jest": "29.6.2",
-              "ts-jest": "29.1.1",
-              "typescript": "5.1.6",
+              "vitest": "4.1.12",
               "@datadog/datadog-api-client": "^1.0.0"
             }
           }' > package.json
@@ -572,7 +563,7 @@ jobs:
           yarn config set nodeLinker node-modules
           yarn install --no-immutable
       - name: Run e2e tests
-        run: yarn jest --config jest.config-e2e.js --colors
+        run: yarn vitest run --config vitest.config-e2e.mts
         env:
           DATADOG_API_KEY: ${{ secrets.DATADOG_API_KEY_E2E }}
           DATADOG_APP_KEY: ${{ secrets.DATADOG_APP_KEY_E2E }}
