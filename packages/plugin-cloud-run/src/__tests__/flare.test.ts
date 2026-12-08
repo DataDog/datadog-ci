@@ -21,7 +21,6 @@ import {GoogleAuth} from 'google-auth-library'
 import * as flareModule from '../commands/flare'
 import {
   generateInsightsFile,
-  getCloudRunServiceConfig,
   getLogs,
   getRecentRevisions,
   maskConfig,
@@ -341,7 +340,6 @@ describe('cloud-run flare', () => {
     })
 
     it('prints config when running as a dry run', async () => {
-      ;(getCloudRunServiceConfig as any).mockImplementation(() => Promise.resolve(MOCK_CLOUDRUN_CONFIG))
       const {code, context} = await runCLI([...MOCK_REQUIRED_FLAGS, '-d'])
       expect(code).toBe(0)
       const output = context.stdout.toString()
