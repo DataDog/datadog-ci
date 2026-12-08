@@ -1,5 +1,4 @@
-import type {ResultInBatch} from '../../interfaces'
-import type {Assertion} from '@datadog/datadog-ci-base/commands/synthetics/interfaces'
+import type {Assertion, ResultInBatch} from '../../interfaces'
 
 import {ExecutionRule} from '../../interfaces'
 import {
