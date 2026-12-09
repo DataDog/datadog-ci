@@ -51,7 +51,7 @@
     "@types/node": "20.19.37",
     "@typescript-eslint/eslint-plugin": "8.42.0",
     "@typescript-eslint/parser": "8.42.0",
-    "@yao-pkg/pkg": "6.19.0",
+    "@yao-pkg/pkg": "6.26.3",
     "chalk": "3.0.0",
     "dd-trace": "5.132.0",
     "eslint": "9.34.0",
