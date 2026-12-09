@@ -20,7 +20,7 @@
     "node": ">=22.18.0"
   },
   "type": "module",
-  "bin": "dist/bundle.js",
+  "bin": "dist/bin.js",
   "main": "dist/bundle.js",
   "types": "dist/bundle.d.ts",
   "exports": {
@@ -31,6 +31,7 @@
     }
   },
   "files": [
+    "dist/bin.js",
     "dist/bundle.js",
     "dist/bundle.js.map",
     "dist/bundle.js.LEGAL.txt",

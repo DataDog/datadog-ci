@@ -25,7 +25,7 @@ try {
   const bundles = await build({
     cwd: packageDir,
     entry: {
-      bundle: `${packageDir}/src/cli.ts`,
+      bundle: `${packageDir}/src/bin.ts`,
     },
     banner: {
       js: `// STANDALONE_BINARY_VERSION=${cliVersion}`,

@@ -1,3 +1,5 @@
+import {writeFile} from 'node:fs/promises'
+
 import chalk from 'chalk'
 
 import {builtinPluginCommands} from '../packages/datadog-ci/shims/plugin-commands.mjs'
@@ -18,6 +20,7 @@ import {
 const packageDir = `${REPO_ROOT}/packages/datadog-ci`
 const cliEntryPath = `${packageDir}/src/cli.ts`
 const outputPath = `${packageDir}/dist/bundle.js`
+const binOutputPath = `${packageDir}/dist/bin.js`
 
 try {
   const bundles = await buildJsAndDts({
@@ -48,7 +51,9 @@ try {
     ],
   })
 
-  assertBundlesParse([outputPath])
+  await writeFile(binOutputPath, "#!/usr/bin/env node\nimport {runCli} from './bundle.js'\nrunCli()\n", {mode: 0o755})
+
+  assertBundlesParse([outputPath, binOutputPath])
   await writeLegalFiles([outputPath], bundles)
 
   const summary = summarizeBundle(bundles)

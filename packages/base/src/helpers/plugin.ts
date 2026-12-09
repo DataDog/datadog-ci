@@ -374,7 +374,7 @@ const importPluginSubmodule = async (scope: string, command: string): Promise<Pl
   // 3. Self-contained plugin bundle fallback (published vendored bundles without submodule exports)
   try {
     const bundle = await import(url.pathToFileURL(require.resolve(pluginPackage)).href)
-    const submodule = bundle.commands?.[command]
+    const submodule = bundle.commands?.[command] ?? bundle.default?.commands?.[command]
     if (submodule) {
       debug('Loading self-contained plugin bundle')
 

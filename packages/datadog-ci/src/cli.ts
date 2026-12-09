@@ -1,9 +1,3 @@
-#!/usr/bin/env node
-
-import {realpathSync} from 'node:fs'
-import {isSea} from 'node:sea'
-import {fileURLToPath} from 'node:url'
-
 import type {CommandContext} from '@datadog/datadog-ci-base'
 
 import {BaseCommand} from '@datadog/datadog-ci-base'
@@ -22,17 +16,6 @@ export const BETA_COMMANDS = new Set(['deployment', 'elf-symbols', 'wasm-sourcem
 
 const betaCommandsEnabled =
   process.env.DD_BETA_COMMANDS_ENABLED === '1' || process.env.DD_BETA_COMMANDS_ENABLED === 'true'
-
-// Enable sourcemaps to translate stack traces
-process.setSourceMapsEnabled(true)
-
-const onError = (err: any) => {
-  console.log(err)
-  process.exitCode = 1
-}
-
-process.on('uncaughtException', onError)
-process.on('unhandledRejection', onError)
 
 // Adds an "Authentication" section to each command's detailed `--help`.
 const cli = new CliWithAuthHelp<CommandContext>({
@@ -56,23 +39,18 @@ const builtinPlugins = Object.keys(packageJson.devDependencies).filter((plugin) 
   plugin.startsWith('@datadog/datadog-ci-plugin-')
 )
 
-// Standalone binaries always run the CLI. Otherwise, only run it when this file is the entry point, not when it's imported.
-// `process.argv[1]` can be a symlink (such as `node_modules/.bin/datadog-ci`) or a non-file token (such as `-` for stdin).
-const isEntryPoint = () => {
-  if (isSea() || 'pkg' in process) {
-    return true
-  }
-  if (!process.argv[1]) {
-    return false
-  }
-  try {
-    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
-  } catch {
-    return false
-  }
-}
+export const runCli = () => {
+  // Enable sourcemaps to translate stack traces
+  process.setSourceMapsEnabled(true)
 
-if (isEntryPoint()) {
+  const onError = (err: any) => {
+    console.log(err)
+    process.exitCode = 1
+  }
+
+  process.on('uncaughtException', onError)
+  process.on('unhandledRejection', onError)
+
   const context = {
     stderr: process.stderr,
     stdin: process.stdin,
