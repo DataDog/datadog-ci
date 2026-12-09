@@ -56,6 +56,38 @@ describe('getLanguageFromComponent', () => {
     )
   })
 
+  it('detects DART from purl', () => {
+    expect(getLanguageFromComponent({name: 'http', 'bom-ref': 'pkg:pub/http', purl: 'pkg:pub/http'})).toBe(
+      DependencyLanguage.DART
+    )
+  })
+
+  it('detects ELIXIR from purl', () => {
+    expect(getLanguageFromComponent({name: 'plug', 'bom-ref': 'pkg:hex/plug', purl: 'pkg:hex/plug'})).toBe(
+      DependencyLanguage.ELIXIR
+    )
+  })
+
+  it('detects SWIFT from purl', () => {
+    expect(
+      getLanguageFromComponent({
+        name: 'swift-log',
+        'bom-ref': 'pkg:swift/github.com/apple/swift-log',
+        purl: 'pkg:swift/github.com/apple/swift-log',
+      })
+    ).toBe(DependencyLanguage.SWIFT)
+  })
+
+  it('detects YAML from a GitHub Actions purl', () => {
+    expect(
+      getLanguageFromComponent({
+        name: 'actions/checkout',
+        'bom-ref': 'pkg:githubactions/actions/checkout@v4',
+        purl: 'pkg:githubactions/actions/checkout@v4',
+      })
+    ).toBe(DependencyLanguage.YAML)
+  })
+
   it('returns undefined for unknown language', () => {
     expect(
       getLanguageFromComponent({name: 'unknown', 'bom-ref': 'pkg:foo/unknown', purl: 'pkg:foo/unknown'})

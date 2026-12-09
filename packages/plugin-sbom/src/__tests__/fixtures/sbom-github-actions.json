@@ -1,0 +1,92 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "group": "datadog",
+          "name": "datadog-sbom-generator",
+          "version": "1.19.0"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "pkg:githubactions/tj-actions/branch-names@6871f53176ad61624f978f2c5ac2ba7b8a2a2b2f",
+      "type": "library",
+      "name": "tj-actions/branch-names",
+      "version": "6871f53176ad61624f978f2c5ac2ba7b8a2a2b2f",
+      "purl": "pkg:githubactions/tj-actions/branch-names@6871f53176ad61624f978f2c5ac2ba7b8a2a2b2f",
+      "properties": [
+        {
+          "name": "datadog:is-direct",
+          "value": "true"
+        },
+        {
+          "name": "datadog:package-manager",
+          "value": "GitHubActions"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "{\"block\":{\"file_name\":\".github/workflows/ci.yml\",\"line_start\":15,\"line_end\":15,\"column_start\":9,\"column_end\":79,\"role\":\"manifest\"},\"name\":{\"file_name\":\".github/workflows/ci.yml\",\"line_start\":15,\"line_end\":15,\"column_start\":15,\"column_end\":38,\"role\":\"manifest\"},\"version\":{\"file_name\":\".github/workflows/ci.yml\",\"line_start\":15,\"line_end\":15,\"column_start\":39,\"column_end\":79,\"role\":\"manifest\"}}"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:githubactions/tj-actions/changed-files@v45.0.0",
+      "type": "library",
+      "name": "tj-actions/changed-files",
+      "version": "v45.0.0",
+      "purl": "pkg:githubactions/tj-actions/changed-files@v45.0.0",
+      "properties": [
+        {
+          "name": "datadog:is-direct",
+          "value": "true"
+        },
+        {
+          "name": "datadog:package-manager",
+          "value": "GitHubActions"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "{\"block\":{\"file_name\":\".github/workflows/ci.yml\",\"line_start\":7,\"line_end\":7,\"column_start\":9,\"column_end\":47,\"role\":\"manifest\"},\"name\":{\"file_name\":\".github/workflows/ci.yml\",\"line_start\":7,\"line_end\":7,\"column_start\":15,\"column_end\":39,\"role\":\"manifest\"},\"version\":{\"file_name\":\".github/workflows/ci.yml\",\"line_start\":7,\"line_end\":7,\"column_start\":40,\"column_end\":47,\"role\":\"manifest\"}}"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:githubactions/tj-actions/changed-files@v46.0.1",
+      "type": "library",
+      "name": "tj-actions/changed-files",
+      "version": "v46.0.1",
+      "purl": "pkg:githubactions/tj-actions/changed-files@v46.0.1",
+      "properties": [
+        {
+          "name": "datadog:is-direct",
+          "value": "true"
+        },
+        {
+          "name": "datadog:package-manager",
+          "value": "GitHubActions"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "{\"block\":{\"file_name\":\".github/workflows/ci.yml\",\"line_start\":11,\"line_end\":11,\"column_start\":9,\"column_end\":47,\"role\":\"manifest\"},\"name\":{\"file_name\":\".github/workflows/ci.yml\",\"line_start\":11,\"line_end\":11,\"column_start\":15,\"column_end\":39,\"role\":\"manifest\"},\"version\":{\"file_name\":\".github/workflows/ci.yml\",\"line_start\":11,\"line_end\":11,\"column_start\":40,\"column_end\":47,\"role\":\"manifest\"}}"
+          }
+        ]
+      }
+    }
+  ]
+}

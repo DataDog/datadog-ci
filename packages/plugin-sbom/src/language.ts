@@ -39,6 +39,19 @@ export const getLanguageFromComponent = (component: any): DependencyLanguage | u
     if (component['purl'].includes('pkg:conan')) {
       return DependencyLanguage.C_CPP
     }
+    if (component['purl'].includes('pkg:pub')) {
+      return DependencyLanguage.DART
+    }
+    if (component['purl'].includes('pkg:hex')) {
+      return DependencyLanguage.ELIXIR
+    }
+    if (component['purl'].includes('pkg:swift')) {
+      return DependencyLanguage.SWIFT
+    }
+    // GitHub Actions have no programming language: the backend reports them with the YAML language
+    if (component['purl'].includes('pkg:githubactions')) {
+      return DependencyLanguage.YAML
+    }
   }
 
   console.debug(`language not detected for ${componentName} with due to purl (${purlDisplay})`)

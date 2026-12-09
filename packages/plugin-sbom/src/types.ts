@@ -8,6 +8,10 @@ export enum DependencyLanguage {
   GO = 'go',
   JVM = 'jvm',
   C_CPP = 'c_cpp',
+  DART = 'dart',
+  ELIXIR = 'elixir',
+  SWIFT = 'swift',
+  YAML = 'yaml',
 }
 
 // List from https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository
