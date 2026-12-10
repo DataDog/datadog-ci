@@ -27,7 +27,6 @@ import {getApiHelper} from '../api'
 import {generatePayload} from '../payload'
 import {
   renderDuplicateUpload,
-  renderEnvFlagDeprecationWarning,
   renderFailedUpload,
   renderInvalidFile,
   renderInvalidPayload,
@@ -100,10 +99,6 @@ export class PluginCommand extends SbomUploadCommand {
     }
 
     const service = 'datadog-ci'
-
-    if (this.env !== 'ci') {
-      this.context.stdout.write(renderEnvFlagDeprecationWarning())
-    }
 
     const environment = 'ci'
 

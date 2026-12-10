@@ -25,7 +25,6 @@ export class SbomUploadCommand extends BaseCommand {
 
   protected basePath = Option.String()
   protected serviceFromCli = Option.String('--service')
-  protected env = Option.String('--env', 'ci')
   protected tags = Option.Array('--tags')
   protected gitPath = Option.String('--git-repository')
   protected debug = Option.Boolean('--debug')
