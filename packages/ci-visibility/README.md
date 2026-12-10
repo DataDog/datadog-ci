@@ -4,7 +4,7 @@ Record custom spans, tags, and measures from JavaScript in GitHub Actions withou
 starting a CLI process for each call. Calls record in memory; users explicitly
 call `await flush()` to upload.
 
-This package requires Node.js 22.12 or later and has no external runtime dependencies.
+This package requires Node.js 22.18 or later and has no external runtime dependencies.
 **GitHub Actions is the only supported CI provider.**
 
 ## Usage
