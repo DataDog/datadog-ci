@@ -8,7 +8,7 @@ export const getReactNativeVersion = (packageJsonPath: string): undefined | stri
   }
 
   try {
-    return JSON.parse(readFileSync(packageJsonPath, 'utf8')).version as string
+    return JSON.parse(readFileSync(packageJsonPath, 'utf8').replace(/^\uFEFF/, '')).version as string
   } catch (e) {
     return undefined
   }
