@@ -102,7 +102,7 @@ try {
     cwd: packageDir,
     outDir: path.join(packageDir, 'dist'),
     format: ['cjs'],
-    target: 'node20',
+    target: 'node22',
     platform: 'node',
     clean: false,
     sourcemap: true,

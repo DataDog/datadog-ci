@@ -17,7 +17,7 @@
     "directory": "packages/datadog-ci"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18.0"
   },
   "bin": "dist/bundle.js",
   "main": "dist/bundle.js",
