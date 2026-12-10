@@ -1436,7 +1436,7 @@ __metadata:
     clipanion: "npm:3.2.1"
     typanion: "npm:3.14.0"
   bin:
-    datadog-ci: dist/bin.js
+    datadog-ci: dist/bundle.js
   languageName: unknown
   linkType: soft
 

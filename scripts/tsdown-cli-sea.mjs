@@ -25,7 +25,11 @@ try {
   const bundles = await build({
     cwd: packageDir,
     entry: {
-      bundle: `${packageDir}/src/bin.ts`,
+      bundle: `${packageDir}/src/cli.ts`,
+    },
+    define: {
+      // Standalone binaries are always executed as the CLI entry point (and CJS has no `import.meta.main`).
+      'import.meta.main': 'true',
     },
     banner: {
       js: `// STANDALONE_BINARY_VERSION=${cliVersion}`,

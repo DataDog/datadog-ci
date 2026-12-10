@@ -1,3 +1,5 @@
+#!/usr/bin/env node
+
 import type {CommandContext} from '@datadog/datadog-ci-base'
 
 import {BaseCommand} from '@datadog/datadog-ci-base'
@@ -39,7 +41,7 @@ const builtinPlugins = Object.keys(packageJson.devDependencies).filter((plugin) 
   plugin.startsWith('@datadog/datadog-ci-plugin-')
 )
 
-export const runCli = () => {
+const runCli = () => {
   // Enable sourcemaps to translate stack traces
   process.setSourceMapsEnabled(true)
 
@@ -74,6 +76,10 @@ export const runCli = () => {
   printVersion(versionLogger)
 
   void cli.runExit(command ?? process.argv.slice(2), context)
+}
+
+if (import.meta.main) {
+  runCli()
 }
 
 export {cli}
