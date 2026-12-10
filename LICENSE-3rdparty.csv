@@ -87,8 +87,6 @@ google-auth-library,import,Apache-2.0,Copyright (c) 2023 Google LLC and other co
 @inquirer/prompts,import,MIT,Copyright (c) 2025 Simon Boudrias
 jest-diff,import,MIT,"Copyright (c) Meta Platforms, Inc. and other contributors"
 tsx,dev,MIT,Copyright (c) Hiroki Osame <hiroki.osame@gmail.com>
-@typescript-eslint/eslint-plugin,dev,MIT,Copyright (c) 2019 typescript-eslint and other contributors
-@typescript-eslint/parser,dev,MIT,Copyright (c) 2019 typescript-eslint and other contributors
 @stylistic/eslint-plugin,dev,MIT,Copyright (c) 2023-PRESENT ESLint Stylistic contributors
 oxfmt,dev,MIT,Copyright (c) 2024-present VoidZero Inc. & Contributors
 oxlint,dev,MIT,Copyright (c) 2024-present VoidZero Inc. & Contributors

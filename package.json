@@ -50,8 +50,6 @@
     "@datadog/datadog-api-client": "1.64.0",
     "@stylistic/eslint-plugin": "5.3.1",
     "@types/node": "22.20.7",
-    "@typescript-eslint/eslint-plugin": "8.42.0",
-    "@typescript-eslint/parser": "8.42.0",
     "@yao-pkg/pkg": "6.26.3",
     "chalk": "3.0.0",
     "dd-trace": "5.132.0",
@@ -63,17 +61,17 @@
     "eslint-plugin-yml": "3.4.0",
     "glob": "14.0.3",
     "jest-diff": "30.2.0",
-    "knip": "5.64.3",
+    "knip": "6.50.0",
     "oxfmt": "0.81.0",
     "oxlint": "1.94.0",
     "oxlint-plugin-eslint": "1.94.0",
     "rimraf": "5.0.10",
     "syncpack": "14.3.0",
     "ts-json-schema-generator": "2.4.0",
-    "tsdown": "0.21.7",
+    "tsdown": "0.23.8",
     "tsrs": "7.1.0-beta.tsrs3",
     "tsx": "4.20.6",
-    "typescript": "6.0.3",
+    "typescript": "7.0.2",
     "vitest": "4.1.12"
   },
   "dependenciesMeta": {
@@ -93,14 +91,9 @@
       "syncpack",
       "tsdown",
       "tsrs"
-    ],
-    "oxlint": {
-      "entry": [
-        "scripts/oxlint-plugins/*.mjs"
-      ]
-    }
+    ]
   },
-  "packageManager": "yarn@4.10.3",
+  "packageManager": "yarn@4.19.0",
   "private": true,
   "resolutions": {
     "uuid@npm:^10.0.0": "11.1.1",
@@ -111,7 +104,7 @@
   },
   "volta": {
     "node": "22.24.0",
-    "yarn": "4.10.3"
+    "yarn": "4.19.0"
   },
   "workspaces": [
     "packages/*"

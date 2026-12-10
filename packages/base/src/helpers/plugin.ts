@@ -303,7 +303,7 @@ const printPluginVersion = (plugin: PackageInfo) => {
 }
 
 // Injected by tsdown in bundled builds (SEA and NPM bundle).
-// eslint-disable-next-line @typescript-eslint-js/naming-convention
+// eslint-disable-next-line id-match
 declare const __getInjectedPlugins:
   | (() => {
       injectedPluginSubmodules?: Record<string, Record<string, () => Promise<PluginSubModule>>>
