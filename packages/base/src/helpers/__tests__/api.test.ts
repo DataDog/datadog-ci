@@ -1,5 +1,5 @@
 import {DATADOG_SITE_US1} from '../../constants'
-import {getApiUrl, getBaseIntakeUrl, getDatadogSite, getDatadogSiteFromEnv, getIntakeUrl} from '../api'
+import {getApiUrl, getDatadogSite, getDatadogSiteFromEnv, getIntakeUrl} from '../api'
 
 describe('api helpers', () => {
   const originalEnv = process.env
@@ -112,17 +112,6 @@ describe('api helpers', () => {
     it('returns API URL from env var', () => {
       process.env.DATADOG_SITE = 'us3.datadoghq.com'
       expect(getApiUrl()).toBe('https://api.us3.datadoghq.com')
-    })
-  })
-
-  describe('getBaseIntakeUrl (deprecated)', () => {
-    it('behaves the same as getIntakeUrl with no options', () => {
-      expect(getBaseIntakeUrl('sourcemap-intake')).toBe(getIntakeUrl('sourcemap-intake'))
-    })
-
-    it('uses env vars like getIntakeUrl', () => {
-      process.env.DD_SITE = 'datadoghq.eu'
-      expect(getBaseIntakeUrl('sourcemap-intake')).toBe('https://sourcemap-intake.datadoghq.eu')
     })
   })
 })
