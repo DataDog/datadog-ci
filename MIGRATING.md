@@ -3,6 +3,38 @@
 This guide describes the steps to upgrade datadog-ci from a major version to the next.
 If you are having any issues related to migrating, please feel free to open an issue or contact our [support](https://www.datadoghq.com/support/) team.
 
+## 5.0 to 6.0
+
+### Node 20 is no longer supported
+
+Node.js 20 reached EOL in April 2026.
+
+`@datadog/datadog-ci` now requires Node.js `^22.18.0 || >=24.2.0` (`>=22.18.0` on Node 22 LTS, or `>=24.2.0` on Node 24+). Standalone binaries bundle Node.js and are unaffected.
+
+**Migration**: Upgrade Node.js to `22.18.0`+ or `24.2.0`+, or switch to a [standalone binary](/packages/datadog-ci/README.md#standalone-binary).
+
+### Packages are now ESM-only
+
+All published packages now declare `"type": "module"` and ship ESM-only output. This only affects you if you import `datadog-ci` programmatically as a library -- CLI users need no changes beyond running a supported Node.js version.
+
+- **CommonJS consumers (`require(...)`)**: Existing `require()` calls continue working on Node.js `^22.18.0 || >=24.2.0` through Node's unflagged `require(esm)` support, or you can switch to `await import(...)`.
+- **TypeScript**: If your project compiles with legacy `"moduleResolution": "node"`, update `tsconfig.json` to `"module": "nodenext"` and `"moduleResolution": "nodenext"` (or `"moduleResolution": "bundler"` if you bundle) so TypeScript resolves `"type": "module"` packages and `exports` subpaths.
+- **Test runners (such as Jest)**: Runners that replace Node's `require()` may fail to load ESM packages from `node_modules/@datadog/*`. Use a runner or configuration that supports ESM or native `require(esm)` (for example, Vitest, `node --test`, or Jest with ESM support or `transformIgnorePatterns` configured to transform `@datadog/*`).
+
+### CLI changes
+
+#### `sbom upload` command
+
+- Removed the ignored `--env` CLI parameter (it had no effect).
+  - **Migration**: Remove `--env` from any `datadog-ci sbom upload` invocations.
+
+### Library API changes
+
+- Removed the deprecated `getBaseIntakeUrl()` helper from `@datadog/datadog-ci-base/helpers/api`.
+  - **Migration**: Use `getIntakeUrl()` instead.
+- `getProxyAgent()` (`@datadog/datadog-ci-base/helpers/utils`, also re-exported as `utils.getProxyAgent()` from `@datadog/datadog-ci`) and `getMetricsLogger()` (`@datadog/datadog-ci-base/helpers/metrics`) now return `Agent` and `MetricsLogger` synchronously instead of a `Promise`.
+  - **Migration**: Existing `await` calls continue working; remove any `.then()` chains.
+
 ## 4.0 to 5.0
 
 ### Node 18 is no longer supported
