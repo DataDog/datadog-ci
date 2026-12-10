@@ -1,9 +1,11 @@
+import type {MockedFunction} from 'vitest'
+
 import {refreshAccessToken} from '../oauth'
 import {getValidOAuthAccessToken, loadOAuthSession, saveOAuthSession} from '../storage'
 
-const entries = new Map<string, string>()
+const entries = vi.hoisted(() => new Map<string, string>())
 
-jest.mock('@napi-rs/keyring', () => ({
+vi.mock('@napi-rs/keyring', () => ({
   Entry: class {
     private readonly account: string
 
@@ -26,12 +28,12 @@ jest.mock('@napi-rs/keyring', () => ({
     }
   },
 }))
-jest.mock('../oauth', () => ({
-  ...jest.requireActual('../oauth'),
-  refreshAccessToken: jest.fn(),
+vi.mock('../oauth', async () => ({
+  ...(await vi.importActual('../oauth')),
+  refreshAccessToken: vi.fn(),
 }))
 
-const mockRefreshAccessToken = refreshAccessToken as jest.MockedFunction<typeof refreshAccessToken>
+const mockRefreshAccessToken = refreshAccessToken as MockedFunction<typeof refreshAccessToken>
 
 describe('OAuth keychain storage', () => {
   beforeEach(() => {
@@ -45,7 +47,7 @@ describe('OAuth keychain storage', () => {
     })
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   test('shards large records behind a manifest and reads them back', async () => {
     const session = {
@@ -70,7 +72,7 @@ describe('OAuth keychain storage', () => {
   })
 
   test('refreshes and atomically persists tokens five minutes before expiry', async () => {
-    jest.spyOn(Date, 'now').mockReturnValue(1_000_000)
+    vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
     await saveOAuthSession({
       accessToken: 'old-access',
       clientId: 'client',

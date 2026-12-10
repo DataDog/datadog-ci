@@ -56,7 +56,7 @@ datadog-ci plugin list
 datadog-ci plugin install <scope>
 ```
 
-If you are using the [standalone binary](#standalone-binary), supported standalone plugins are already included, so you don't need to install them separately. `auth login` is npm-only and is not included in the standalone binary or the official `datadog/ci` container.
+If you are using the [standalone binary](#standalone-binary), supported standalone plugins are already included, so you don't need to install them separately.
 
 ### Plugin auto-installation
 

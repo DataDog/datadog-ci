@@ -1,3 +1,5 @@
+import type {MockedFunction} from 'vitest'
+
 import {getProxyDispatcher, httpRequest} from '@datadog/datadog-ci-base/helpers/request'
 
 import {
@@ -9,21 +11,21 @@ import {
   registerClient,
 } from '../oauth'
 
-jest.mock('@datadog/datadog-ci-base/helpers/request', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/request'),
-  getProxyDispatcher: jest.fn(() => 'proxy-dispatcher'),
-  httpRequest: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/request', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/request')),
+  getProxyDispatcher: vi.fn(() => 'proxy-dispatcher'),
+  httpRequest: vi.fn(),
 }))
 
-const mockHttpRequest = httpRequest as jest.MockedFunction<typeof httpRequest>
+const mockHttpRequest = httpRequest as MockedFunction<typeof httpRequest>
 
 describe('OAuth API', () => {
   beforeEach(() => {
-    jest
-      .mocked(getProxyDispatcher)
-      .mockReturnValue('proxy-dispatcher' as unknown as ReturnType<typeof getProxyDispatcher>)
+    vi.mocked(getProxyDispatcher).mockReturnValue(
+      'proxy-dispatcher' as unknown as ReturnType<typeof getProxyDispatcher>
+    )
   })
-  afterEach(() => jest.resetAllMocks())
+  afterEach(() => vi.resetAllMocks())
 
   test('registers a public client with every callback URL and an explicit custom port', async () => {
     mockHttpRequest.mockResolvedValue({data: {client_id: 'client'}} as any)

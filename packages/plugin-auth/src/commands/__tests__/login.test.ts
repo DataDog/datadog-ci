@@ -1,3 +1,5 @@
+import type {MockedFunction} from 'vitest'
+
 import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 
 import {readManualCallback, startCallbackServer} from '../../callback'
@@ -6,33 +8,33 @@ import {exchangeAuthorizationCode, getCurrentUser, registerClient} from '../../o
 import {saveOAuthSession} from '../../storage'
 import {PluginCommand} from '../login'
 
-jest.mock('../../callback', () => ({
-  ...jest.requireActual('../../callback'),
-  readManualCallback: jest.fn(),
-  startCallbackServer: jest.fn(),
+vi.mock('../../callback', async () => ({
+  ...(await vi.importActual('../../callback')),
+  readManualCallback: vi.fn(),
+  startCallbackServer: vi.fn(),
 }))
-jest.mock('../../environment', () => ({openBrowser: jest.fn(), shouldOpenBrowser: jest.fn()}))
-jest.mock('../../oauth', () => ({
-  ...jest.requireActual('../../oauth'),
-  createPKCE: jest.fn(() => ({challenge: 'challenge', verifier: 'verifier'})),
-  createState: jest.fn(() => 'state'),
-  exchangeAuthorizationCode: jest.fn(),
-  getCurrentUser: jest.fn(),
-  registerClient: jest.fn(),
+vi.mock('../../environment', () => ({openBrowser: vi.fn(), shouldOpenBrowser: vi.fn()}))
+vi.mock('../../oauth', async () => ({
+  ...(await vi.importActual('../../oauth')),
+  createPKCE: vi.fn(() => ({challenge: 'challenge', verifier: 'verifier'})),
+  createState: vi.fn(() => 'state'),
+  exchangeAuthorizationCode: vi.fn(),
+  getCurrentUser: vi.fn(),
+  registerClient: vi.fn(),
 }))
-jest.mock('../../storage', () => ({saveOAuthSession: jest.fn()}))
+vi.mock('../../storage', () => ({saveOAuthSession: vi.fn()}))
 
-const mockReadManualCallback = readManualCallback as jest.MockedFunction<typeof readManualCallback>
-const mockStartCallbackServer = startCallbackServer as jest.MockedFunction<typeof startCallbackServer>
-const mockOpenBrowser = openBrowser as jest.MockedFunction<typeof openBrowser>
-const mockShouldOpenBrowser = shouldOpenBrowser as jest.MockedFunction<typeof shouldOpenBrowser>
-const mockExchangeAuthorizationCode = exchangeAuthorizationCode as jest.MockedFunction<typeof exchangeAuthorizationCode>
-const mockGetCurrentUser = getCurrentUser as jest.MockedFunction<typeof getCurrentUser>
-const mockRegisterClient = registerClient as jest.MockedFunction<typeof registerClient>
-const mockSaveOAuthSession = saveOAuthSession as jest.MockedFunction<typeof saveOAuthSession>
+const mockReadManualCallback = readManualCallback as MockedFunction<typeof readManualCallback>
+const mockStartCallbackServer = startCallbackServer as MockedFunction<typeof startCallbackServer>
+const mockOpenBrowser = openBrowser as MockedFunction<typeof openBrowser>
+const mockShouldOpenBrowser = shouldOpenBrowser as MockedFunction<typeof shouldOpenBrowser>
+const mockExchangeAuthorizationCode = exchangeAuthorizationCode as MockedFunction<typeof exchangeAuthorizationCode>
+const mockGetCurrentUser = getCurrentUser as MockedFunction<typeof getCurrentUser>
+const mockRegisterClient = registerClient as MockedFunction<typeof registerClient>
+const mockSaveOAuthSession = saveOAuthSession as MockedFunction<typeof saveOAuthSession>
 
 describe('auth login command', () => {
-  const close = jest.fn(async () => undefined)
+  const close = vi.fn(async () => undefined)
 
   beforeEach(() => {
     mockStartCallbackServer.mockResolvedValue({
@@ -54,7 +56,7 @@ describe('auth login command', () => {
     mockShouldOpenBrowser.mockReturnValue(true)
   })
 
-  afterEach(() => jest.clearAllMocks())
+  afterEach(() => vi.clearAllMocks())
 
   test('opens the browser, validates the user, persists the session, and cleans up', async () => {
     const command = createCommand(PluginCommand)

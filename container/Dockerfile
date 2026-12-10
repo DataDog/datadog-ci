@@ -1,13 +1,12 @@
 FROM alpine
 
-ENV DD_CI_DISTRIBUTION=official-container
-
 WORKDIR /w
 RUN apk add --update npm git
 
 ARG VERSION
 RUN npm install -g @datadog/datadog-ci@$VERSION \
     @datadog/datadog-ci-plugin-aas@$VERSION \
+    @datadog/datadog-ci-plugin-auth@$VERSION \
     @datadog/datadog-ci-plugin-cloud-run@$VERSION \
     @datadog/datadog-ci-plugin-container-app@$VERSION \
     @datadog/datadog-ci-plugin-ecs-fargate@$VERSION \

@@ -1,5 +1,4 @@
 import {customAuth, seeReadme} from '@datadog/datadog-ci-base/helpers/auth'
-import {isStandaloneBinary} from '@datadog/datadog-ci-base/helpers/is-standalone-binary'
 import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
 import * as validation from '@datadog/datadog-ci-base/helpers/validation'
 import {Command, Option, UsageError} from 'clipanion'
@@ -31,9 +30,9 @@ export class AuthLoginCommand extends BaseCommand {
     category: 'Authentication',
     description: 'Authenticate datadog-ci with your Datadog account.',
     details: `
-      Opens Datadog in your browser and stores an OAuth session in your operating system keychain.
+      Opens Datadog in your browser and stores an OAuth session in your operating system keychain,
+      or in a protected configuration file when no keychain is available (for example in the standalone binary).
       In a cloud shell or headless terminal, prints a URL and accepts the final localhost redirect URL on stdin.
-      This command is available only from the npm distribution of datadog-ci.
     `,
     examples: [
       ['Log in with the default site and scopes', 'datadog-ci auth login'],
@@ -57,14 +56,6 @@ export class AuthLoginCommand extends BaseCommand {
   })
 
   public async execute(): Promise<number | void> {
-    if ((await isStandaloneBinary()) || process.env.DD_CI_DISTRIBUTION === 'official-container') {
-      this.context.stderr.write(
-        'The auth login command is only available from the npm distribution of datadog-ci. Install @datadog/datadog-ci with npm and try again.\n'
-      )
-
-      return 1
-    }
-
     return executePluginCommand(this)
   }
 }
