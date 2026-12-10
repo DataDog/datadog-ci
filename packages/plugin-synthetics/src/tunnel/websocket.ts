@@ -2,7 +2,9 @@ import {EventEmitter, once} from 'events'
 
 import type {Agent} from 'http'
 
-import {createWebSocketStream, default as WebSocketModule} from 'ws'
+import WebSocketModule from 'ws'
+
+const {createWebSocketStream} = WebSocketModule
 
 export class WebSocket extends EventEmitter {
   private firstMessage?: Promise<WebSocketModule.Data>

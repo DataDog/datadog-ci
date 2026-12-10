@@ -1,11 +1,11 @@
 import chalk from 'chalk'
-import {build} from 'tsdown'
 
 import {builtinPluginCommands} from '../packages/datadog-ci/shims/plugin-commands.mjs'
 
 import {
   REPO_ROOT,
   assertBundlesParse,
+  buildJsAndDts,
   createPluginInjections,
   createOutExtensions,
   createOutputOptions,
@@ -20,13 +20,15 @@ const cliEntryPath = `${packageDir}/src/cli.ts`
 const outputPath = `${packageDir}/dist/bundle.js`
 
 try {
-  const bundles = await build({
+  const bundles = await buildJsAndDts({
     cwd: packageDir,
     entry: {
       bundle: cliEntryPath,
     },
     outDir: `${packageDir}/dist`,
-    format: ['cjs'],
+    format: ['esm'],
+    // Bundled CommonJS dependencies use `__dirname` and `__filename`.
+    shims: true,
     target: 'node22',
     platform: 'node',
     clean: false,

@@ -3,7 +3,7 @@ import {createCommand, makeRunCLI} from '@datadog/datadog-ci-base/helpers/__test
 import * as apiModule from '../api'
 import {PluginCommand as DeploymentGateCommand} from '../commands/gate'
 
-const fixturesPath = `${__dirname}/fixtures`
+const fixturesPath = `${import.meta.dirname}/fixtures`
 
 const buildEvaluationRequestResponse = (evaluationId: string) => ({
   data: {

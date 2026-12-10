@@ -2,8 +2,11 @@ import {generateKeyPairSync} from 'crypto'
 
 import type {ParsedKey} from 'ssh2'
 
-import {utils} from 'ssh2'
-import {parseKey, parsePrivateKey} from 'sshpk'
+import ssh2 from 'ssh2'
+import sshpk from 'sshpk'
+
+const {utils} = ssh2
+const {parseKey, parsePrivateKey} = sshpk
 
 // Generate public/private key in OpenSSH format (used for encryption in tunnel over SSH)
 export const generateOpenSSHKeys = () => {

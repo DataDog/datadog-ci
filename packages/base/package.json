@@ -16,6 +16,7 @@
     "url": "https://github.com/DataDog/datadog-ci.git",
     "directory": "packages/base"
   },
+  "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -58,7 +59,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "yarn package:clean; yarn package:build",
+    "build": "yarn package:clean && yarn package:build && yarn package:build:lib",
     "lint": "yarn package:lint",
     "prepack": "yarn package:clean-dist"
   },

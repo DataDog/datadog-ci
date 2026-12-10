@@ -78,7 +78,7 @@ describe('Tunnel', () => {
     mockedWebSocket.mockImplementation(function () {
       return mockWebSocket as any
     })
-    const localProxyAgent = await getProxyAgent({
+    const localProxyAgent = getProxyAgent({
       host: '127.0.0.1',
       port: 8080,
       protocol: 'http',

@@ -10,6 +10,7 @@ import type {Agent} from 'http'
 
 import {Cli} from 'clipanion'
 import deepExtend from 'deep-extend'
+import {ProxyAgent} from 'proxy-agent'
 
 import {getProxyDispatcher, httpRequest} from './request'
 
@@ -188,25 +189,21 @@ export const getRequestBuilder = (options: RequestOptions): RequestBuilder => {
   return (args: RequestConfig) => httpRequest(overrideArgs(args))
 }
 
-const proxyAgentCache = new Map<string, Promise<Agent>>()
+const proxyAgentCache = new Map<string, Agent>()
 
-export const getProxyAgent = async (proxyOpts?: ProxyConfiguration): Promise<Agent> => {
+export const getProxyAgent = (proxyOpts?: ProxyConfiguration): Agent => {
   const proxyUrlFromConfiguration = getProxyUrl(proxyOpts)
 
   let proxyAgent = proxyAgentCache.get(proxyUrlFromConfiguration)
   if (!proxyAgent) {
     proxyAgent = createProxyAgentForUrl(proxyUrlFromConfiguration)
     proxyAgentCache.set(proxyUrlFromConfiguration, proxyAgent)
-    proxyAgent.catch(() => proxyAgentCache.delete(proxyUrlFromConfiguration))
   }
 
   return proxyAgent
 }
 
-const createProxyAgentForUrl = async (proxyUrl: string) => {
-  // `proxy-agent` is ESM-only, so it must be imported dynamically from this CommonJS package.
-  const {ProxyAgent} = await import('proxy-agent')
-
+const createProxyAgentForUrl = (proxyUrl: string): Agent => {
   if (!proxyUrl) {
     // Let the default proxy agent discover environment variables.
     return new ProxyAgent()

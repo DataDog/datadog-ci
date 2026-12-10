@@ -102,7 +102,7 @@ export class DsymsUploadCommand extends BaseCommand<DsymsUploadContext> {
 
     await this.loadConfig()
 
-    const {metricsLogger, apiKeyValidator} = await this.createServices()
+    const {metricsLogger, apiKeyValidator} = this.createServices()
     const initialTime = Date.now()
 
     try {
@@ -156,8 +156,8 @@ export class DsymsUploadCommand extends BaseCommand<DsymsUploadContext> {
     )
   }
 
-  private async createServices() {
-    const metricsLogger = await getMetricsLogger({
+  private createServices() {
+    const metricsLogger = getMetricsLogger({
       apiKey: this.config.apiKey,
       datadogSite: this.config.datadogSite,
       defaultTags: [`cli_version:${this.cliVersion}`],

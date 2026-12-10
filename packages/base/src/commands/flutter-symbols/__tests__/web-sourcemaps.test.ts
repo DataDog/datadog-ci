@@ -17,8 +17,8 @@ vi.mock('@datadog/datadog-ci-base/helpers/upload', async () => ({
   upload: vi.fn(() => mockUpload),
 }))
 
-vi.mock('@datadog/datadog-ci-base/helpers/metrics', async () => ({
-  getMetricsLogger: vi.fn(async () => ({
+vi.mock('@datadog/datadog-ci-base/helpers/metrics', () => ({
+  getMetricsLogger: vi.fn(() => ({
     flush: vi.fn(),
     logger: {increment: vi.fn(), gauge: vi.fn()},
   })),

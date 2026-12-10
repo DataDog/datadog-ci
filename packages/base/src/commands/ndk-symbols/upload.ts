@@ -424,7 +424,7 @@ export class NdkSymbolsUploadCommand extends BaseCommand {
       return countStatuses([...notUploaded, ...toUpload.map(() => UploadStatus.Success)])
     }
 
-    const metricsLogger = await this.getMetricsLogger()
+    const metricsLogger = this.getMetricsLogger()
     const apiKeyValidator = this.getApiKeyValidator(metricsLogger)
     const requestBuilder = getNdkSymbolsRequestBuilder(this.config.apiKey, this.cliVersion, this.config.datadogSite)
 

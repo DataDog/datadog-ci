@@ -200,8 +200,8 @@ export class ElfSymbolsUploadCommand extends BaseCommand {
     }
   }
 
-  private async getMetricsLogger() {
-    const metricsLogger = await getMetricsLogger({
+  private getMetricsLogger() {
+    const metricsLogger = getMetricsLogger({
       apiKey: this.config.apiKey,
       datadogSite: this.config.datadogSite,
       defaultTags: [`cli_version:${this.cliVersion}`, 'platform:elf'],
@@ -320,7 +320,7 @@ export class ElfSymbolsUploadCommand extends BaseCommand {
   }
 
   private async performElfSymbolsUpload(): Promise<UploadStatus[]> {
-    const metricsLogger = await this.getMetricsLogger()
+    const metricsLogger = this.getMetricsLogger()
     const apiKeyValidator = this.getApiKeyValidator(metricsLogger)
 
     let elfFilesMetadata = (

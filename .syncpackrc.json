@@ -10,6 +10,7 @@
     "bugs",
     "repository",
     "engines",
+    "type",
     "bin",
     "main",
     "types",

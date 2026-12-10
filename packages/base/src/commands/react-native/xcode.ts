@@ -1,6 +1,7 @@
 /* eslint-disable no-null/no-null */
 import {spawn} from 'child_process'
 import {existsSync, readFileSync, statSync, unlinkSync, writeFileSync} from 'fs'
+import {createRequire} from 'module'
 
 import {BaseCommand} from '@datadog/datadog-ci-base'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
@@ -13,6 +14,8 @@ import {apiKeyAuth} from '../../helpers/auth'
 
 import {ReactNativeUploadCommand} from './upload'
 import {getReactNativeVersion} from './utils'
+
+const require = createRequire(import.meta.url)
 
 /**
  * Because Vitest cannot mock require.resolve, reactNativePath cannot

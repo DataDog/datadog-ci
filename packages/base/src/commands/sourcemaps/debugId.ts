@@ -6,9 +6,11 @@ import type {Writable} from 'stream'
 import type {RawSourceMap} from 'webpack-sources'
 
 import {parse} from '@babel/parser'
-import {ReplaceSource, SourceMapSource} from 'webpack-sources'
+import webpackSources from 'webpack-sources'
 
 import {checkExistingDebugIds} from './checkExists'
+
+const {ReplaceSource, SourceMapSource} = webpackSources
 
 // Bundle scanner: keep this progressive scanner in sync with build-plugins PR #489:
 // https://github.com/DataDog/build-plugins/pull/489

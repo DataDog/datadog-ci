@@ -57,9 +57,15 @@ describe('CLI and SDK GitHub metadata parity', () => {
     mkdirSync(diagnostic, {recursive: true})
     const temp = join(root, '_work', '_temp')
     mkdirSync(temp, {recursive: true})
-    copyFileSync(join(__dirname, 'fixtures', `github-worker-${fixture}.txt`), join(diagnostic, 'Worker_20260101.log'))
+    copyFileSync(
+      join(import.meta.dirname, 'fixtures', `github-worker-${fixture}.txt`),
+      join(diagnostic, 'Worker_20260101.log')
+    )
     if (unrelated) {
-      copyFileSync(join(__dirname, 'fixtures', 'github-worker-escaped.txt'), join(diagnostic, 'Worker_20260102.log'))
+      copyFileSync(
+        join(import.meta.dirname, 'fixtures', 'github-worker-escaped.txt'),
+        join(diagnostic, 'Worker_20260102.log')
+      )
     }
     process.env = {
       GITHUB_ACTIONS: 'true',

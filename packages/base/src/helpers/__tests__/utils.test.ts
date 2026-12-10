@@ -470,11 +470,11 @@ test('removeUndefinedValues', () => {
 })
 
 describe('getProxyAgent', () => {
-  test('reuses the same agent for concurrent and later calls with the same proxy', async () => {
+  test('reuses the same agent for repeated calls with the same proxy', () => {
     const proxyOpts = {protocol: 'http' as const, host: 'concurrent-proxy.example', port: 3128}
 
-    const agents = await Promise.all([1, 2, 3].map(() => ciUtils.getProxyAgent(proxyOpts)))
-    const laterAgent = await ciUtils.getProxyAgent(proxyOpts)
+    const agents = [1, 2, 3].map(() => ciUtils.getProxyAgent(proxyOpts))
+    const laterAgent = ciUtils.getProxyAgent(proxyOpts)
 
     try {
       expect(new Set(agents).size).toBe(1)

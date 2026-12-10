@@ -317,7 +317,7 @@ describe('xcode', () => {
         './src/commands/react-native/__tests__/fixtures/bundle-script/successful_script.sh',
         {
           composeSourcemapsPath:
-            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.js',
+            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.cjs',
         }
       )
       // Uncomment these lines for debugging failing script
@@ -350,7 +350,7 @@ describe('xcode', () => {
         './src/commands/react-native/__tests__/fixtures/bundle-script/echo_env_script.sh',
         {
           composeSourcemapsPath:
-            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.js',
+            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.cjs',
         }
       )
       // Uncomment these lines for debugging failing script
@@ -379,7 +379,7 @@ describe('xcode', () => {
         './src/commands/react-native/__tests__/fixtures/bundle-script/echo_env_script.sh',
         {
           composeSourcemapsPath:
-            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.js',
+            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.cjs',
         }
       )
       // Uncomment these lines for debugging failing script
@@ -407,7 +407,7 @@ describe('xcode', () => {
         './src/commands/react-native/__tests__/fixtures/bundle-script/echo_env_script.sh',
         {
           composeSourcemapsPath:
-            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.js',
+            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.cjs',
         }
       )
       // Uncomment these lines for debugging failing script
@@ -434,7 +434,7 @@ describe('xcode', () => {
         './src/commands/react-native/__tests__/fixtures/bundle-script/successful_script.sh',
         {
           composeSourcemapsPath:
-            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.js',
+            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.cjs',
         }
       )
       // Uncomment these lines for debugging failing script

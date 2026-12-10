@@ -1,4 +1,4 @@
-import {existsSync} from 'fs'
+import {existsSync, readFileSync} from 'fs'
 
 import type {RNSourcemapPlatform} from './interfaces'
 
@@ -8,8 +8,7 @@ export const getReactNativeVersion = (packageJsonPath: string): undefined | stri
   }
 
   try {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-var-requires
-    return require(packageJsonPath).version as string
+    return JSON.parse(readFileSync(packageJsonPath, 'utf8').replace(/^\uFEFF/, '')).version as string
   } catch (e) {
     return undefined
   }

@@ -18,13 +18,18 @@ import {
 const {cliVersion} = await import('@datadog/datadog-ci-base/version')
 
 const packageDir = `${REPO_ROOT}/packages/datadog-ci`
-const outputPath = `${packageDir}/dist/bundle.js`
+// `pkg` runs standalone binaries as CommonJS.
+const outputPath = `${packageDir}/dist/bundle.cjs`
 
 try {
   const bundles = await build({
     cwd: packageDir,
     entry: {
-      bundle: `${packageDir}/dist/cli.js`,
+      bundle: `${packageDir}/src/cli.ts`,
+    },
+    define: {
+      // Standalone binaries are always executed as the CLI entry point (and CJS has no `import.meta.main`).
+      'import.meta.main': 'true',
     },
     banner: {
       js: `// STANDALONE_BINARY_VERSION=${cliVersion}`,
@@ -35,7 +40,8 @@ try {
     platform: 'node',
     clean: false,
     sourcemap: true,
-    outExtensions: createOutExtensions('.js'),
+    dts: false,
+    outExtensions: createOutExtensions('.cjs'),
     outputOptions: createOutputOptions(),
     deps: {
       alwaysBundle: [/.*/],

@@ -82,7 +82,7 @@ describe('git', () => {
     test('should return git diff', async () => {
       const mock = createMockSimpleGit({
         hash: 'abcd',
-        diff: fs.readFileSync(path.join(__dirname, 'fixtures', 'modify_single_file.diff'), 'utf8'),
+        diff: fs.readFileSync(path.join(import.meta.dirname, 'fixtures', 'modify_single_file.diff'), 'utf8'),
       }) as any
       const gitDiff = await getGitDiff(mock, 'HEAD^', 'HEAD')
 
@@ -172,7 +172,7 @@ describe('git', () => {
 })
 
 describe('parseGitDiff - tree structure', () => {
-  const fixtures = (name: string) => fs.readFileSync(path.join(__dirname, 'fixtures', name), 'utf8')
+  const fixtures = (name: string) => fs.readFileSync(path.join(import.meta.dirname, 'fixtures', name), 'utf8')
 
   test('modification of a single file', () => {
     const diff = fixtures('modify_single_file.diff')

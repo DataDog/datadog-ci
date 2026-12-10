@@ -1,4 +1,5 @@
 import {exec} from 'node:child_process'
+import {createRequire, Module} from 'node:module'
 import path from 'node:path'
 import url from 'node:url'
 import {inspect} from 'node:util'
@@ -6,7 +7,7 @@ import {inspect} from 'node:util'
 import type {CommandContext} from '..'
 import type {Command, CommandClass} from 'clipanion'
 
-import {peerDependencies} from '@datadog/datadog-ci-base/package.json'
+import packageJson from '@datadog/datadog-ci-base/package.json' with {type: 'json'}
 import chalk from 'chalk'
 import createDebug from 'debug'
 
@@ -21,6 +22,11 @@ export type PluginSubModule = {PluginCommand: CommandClass<CommandContext>}
 
 // Use `DEBUG=plugins` to enable debug logs
 const debug = createDebug('plugins')
+
+const {peerDependencies} = packageJson
+
+// Unlike `import.meta.resolve()`, the CommonJS resolver honors `NODE_PATH`, which `patchModulePaths()` updates.
+const require = createRequire(import.meta.url)
 
 export const executePluginCommand = async <T extends Command>(instance: T): Promise<number | void> => {
   const [scope, command] = instance.path
@@ -296,11 +302,11 @@ const printPluginVersion = (plugin: PackageInfo) => {
   }
 }
 
-// Injected by esbuild in bundled builds (SEA and NPM bundle).
+// Injected by tsdown in bundled builds (SEA and NPM bundle).
 // eslint-disable-next-line @typescript-eslint-js/naming-convention
 declare const __getInjectedPlugins:
   | (() => {
-      injectedPluginSubmodules?: Record<string, Record<string, PluginSubModule>>
+      injectedPluginSubmodules?: Record<string, Record<string, () => Promise<PluginSubModule>>>
       injectedPluginPackageJsons?: Record<string, PackageInfo>
     })
   | undefined
@@ -333,7 +339,7 @@ const importPluginSubmodule = async (scope: string, command: string): Promise<Pl
     if (injected) {
       debug('Loading pre-bundled plugin')
 
-      return injected
+      return injected()
     }
   }
 
@@ -367,8 +373,8 @@ const importPluginSubmodule = async (scope: string, command: string): Promise<Pl
 
   // 3. Self-contained plugin bundle fallback (published vendored bundles without submodule exports)
   try {
-    const bundle = require(pluginPackage)
-    const submodule = bundle.commands?.[command]
+    const bundle = await import(url.pathToFileURL(require.resolve(pluginPackage)).href)
+    const submodule = bundle.commands?.[command] ?? bundle.default?.commands?.[command]
     if (submodule) {
       debug('Loading self-contained plugin bundle')
 
@@ -396,7 +402,7 @@ const patchModulePaths = (preferredPath?: string) => {
     .filter(Boolean)
     .join(path.delimiter)
 
-  require('module').Module._initPaths()
+  ;(Module as unknown as {_initPaths: () => void})._initPaths()
   debug('Module resolution paths set to:', process.env['NODE_PATH'])
 }
 
@@ -444,8 +450,6 @@ const importPlugin = async (scope: string): Promise<PackageInfo> => {
     return injectedPackageJson
   }
 
-  // Use `require()` instead of `await import()` to avoid `ERR_IMPORT_ATTRIBUTE_MISSING` due to missing `{with: {type: 'json'}}`.
-  // This is only supported with `--module` set to `esnext`, `node16`, or `nodenext`.
   return extractPackageJson(require(`@datadog/datadog-ci-plugin-${normalizedScope}/package.json`))
 }
 

@@ -48,7 +48,7 @@ vi.mock('../helpers', async () => ({
   uploadMultipartHelper: vi.fn(() => Promise.resolve(UploadStatus.Success)),
 }))
 
-const fixtureDir = path.join(__dirname, 'fixtures')
+const fixtureDir = path.join(import.meta.dirname, 'fixtures')
 
 describe('pe-symbols upload with unwind information', () => {
   let directory: string

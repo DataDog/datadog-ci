@@ -173,7 +173,7 @@ export class ReactNativeUploadCommand extends BaseCommand {
       }
     )
 
-    const metricsLogger = await getMetricsLogger({
+    const metricsLogger = getMetricsLogger({
       apiKey: this.config.apiKey,
       datadogSite: this.config.datadogSite,
       defaultTags: [

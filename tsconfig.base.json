@@ -2,9 +2,10 @@
   "compilerOptions": {
     "lib": ["es2024"],
     "target": "es2024",
-    "module": "node16",
-    "moduleResolution": "node16",
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "declaration": true,
+    "emitDeclarationOnly": true,
     "sourceMap": true,
     "strict": true,
     "noImplicitAny": true,

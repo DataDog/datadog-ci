@@ -265,8 +265,8 @@ export class FlutterSymbolsUploadCommand extends BaseCommand {
     }
   }
 
-  private async getMetricsLogger(tags: string[]) {
-    const metricsLogger = await getMetricsLogger({
+  private getMetricsLogger(tags: string[]) {
+    const metricsLogger = getMetricsLogger({
       apiKey: this.config.apiKey,
       datadogSite: this.config.datadogSite,
       defaultTags: [
@@ -322,7 +322,7 @@ export class FlutterSymbolsUploadCommand extends BaseCommand {
   }
 
   private async performAndroidMappingUpload(): Promise<UploadStatus> {
-    const metricsLogger = await this.getMetricsLogger(['platform:android'])
+    const metricsLogger = this.getMetricsLogger(['platform:android'])
     const apiKeyValidator = this.getApiKeyValidator(metricsLogger)
 
     const requestBuilder = getFlutterRequestBuilder(this.config.apiKey, this.cliVersion, this.config.datadogSite)
@@ -381,7 +381,7 @@ export class FlutterSymbolsUploadCommand extends BaseCommand {
   }
 
   private async performDartSymbolsUpload(): Promise<UploadStatus[]> {
-    const metricsLogger = await this.getMetricsLogger(['platform:android'])
+    const metricsLogger = this.getMetricsLogger(['platform:android'])
     const apiKeyValidator = this.getApiKeyValidator(metricsLogger)
 
     const files = this.getFlutterSymbolFiles(this.dartSymbolsLocation!)
