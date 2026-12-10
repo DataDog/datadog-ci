@@ -95,6 +95,13 @@ vi.mock('datadog-metrics', async (importOriginal) => {
   return {...mocked, default: mocked}
 })
 
+// Never read the developer's real `datadog-ci auth login` session (keychain or config file) in tests.
+vi.mock('./packages/base/src/helpers/login-session', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getLoginSessionAccessToken: vi.fn(async () => undefined),
+  withLoginSession: vi.fn(async (credentials: unknown) => credentials),
+}))
+
 const changeDirToPackageRoot = () => {
   const {testPath} = expect.getState()
   if (!testPath) {

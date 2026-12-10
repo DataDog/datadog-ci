@@ -14,6 +14,7 @@ import {
 import {toBoolean} from '@datadog/datadog-ci-base/helpers/env'
 import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
 import {ICONS} from '@datadog/datadog-ci-base/helpers/formatting'
+import {withLoginSession} from '@datadog/datadog-ci-base/helpers/login-session'
 import {isRequestError} from '@datadog/datadog-ci-base/helpers/request'
 import {retryRequest} from '@datadog/datadog-ci-base/helpers/retry'
 import {getApiHostForSite} from '@datadog/datadog-ci-base/helpers/utils'
@@ -62,7 +63,9 @@ export class PluginCommand extends DeploymentGateCommand {
     }
     const timeoutMilliseconds = timeoutSeconds * 1000
 
-    const credentials = resolveOrgCredentials(this.config)
+    const credentials = resolveOrgCredentials(
+      await withLoginSession(this.config, getDatadogSite(), (message) => this.context.stderr.write(`${message}\n`))
+    )
     const missingCredentialsMessage = getMissingOrgCredentialsMessage('deployment gate', credentials)
     if (missingCredentialsMessage) {
       this.logger.error(`${ICONS.FAILED} ${missingCredentialsMessage}`)

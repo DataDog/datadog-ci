@@ -4,6 +4,7 @@ import type {RequestResponse} from '@datadog/datadog-ci-base/helpers/request'
 
 import {GateEvaluateCommand} from '@datadog/datadog-ci-base/commands/gate/evaluate'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
+import {getDatadogSite} from '@datadog/datadog-ci-base/helpers/api'
 import {
   getAccessTokenFromEnv,
   getMissingOrgCredentialsMessage,
@@ -14,6 +15,7 @@ import {toBoolean} from '@datadog/datadog-ci-base/helpers/env'
 import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
 import {ICONS} from '@datadog/datadog-ci-base/helpers/formatting'
 import {getGitMetadata} from '@datadog/datadog-ci-base/helpers/git/format-git-span-data'
+import {withLoginSession} from '@datadog/datadog-ci-base/helpers/login-session'
 import {retryRequest} from '@datadog/datadog-ci-base/helpers/retry'
 import {GIT_HEAD_SHA, GIT_PULL_REQUEST_BASE_BRANCH, parseTags} from '@datadog/datadog-ci-base/helpers/tags'
 import {getUserGitSpanTags} from '@datadog/datadog-ci-base/helpers/user-provided-git'
@@ -55,6 +57,9 @@ export class PluginCommand extends GateEvaluateCommand {
       noWait: this.noWait,
     }
 
+    this.config = await withLoginSession(this.config, getDatadogSite(), (message) =>
+      this.context.stderr.write(`${message}\n`)
+    )
     const api = this.getApiHelper()
     const spanTags = await this.getSpanTags()
     const headRef = spanTags[GIT_PULL_REQUEST_BASE_BRANCH]

@@ -9,6 +9,7 @@ import {
 import {getCISpanTags, getGithubJobIDFromLogs, getGithubJobNameFromLogs} from '@datadog/datadog-ci-base/helpers/ci'
 import {toBoolean} from '@datadog/datadog-ci-base/helpers/env'
 import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
+import {withLoginSession} from '@datadog/datadog-ci-base/helpers/login-session'
 import {isRequestError} from '@datadog/datadog-ci-base/helpers/request'
 import {datadogRoute} from '@datadog/datadog-ci-base/helpers/request/datadog-route'
 import {retryRequest} from '@datadog/datadog-ci-base/helpers/retry'
@@ -28,7 +29,9 @@ export class PluginCommand extends DeploymentCorrelateImageCommand {
   public async execute(): Promise<number> {
     enableFips(this.fips || this.config.fips, this.fipsIgnoreError || this.config.fipsIgnoreError)
 
-    const credentials = resolveOrgCredentials(this.config)
+    const credentials = resolveOrgCredentials(
+      await withLoginSession(this.config, getDatadogSite(), (message) => this.context.stderr.write(`${message}\n`))
+    )
     const missingCredentialsMessage = getMissingOrgCredentialsMessage('deployment correlate-image', credentials)
     if (missingCredentialsMessage) {
       this.logger.error(missingCredentialsMessage)
