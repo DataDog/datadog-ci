@@ -126,7 +126,12 @@ export type SpanTags = Partial<Record<SpanTag, string>>
 
 export type RequestBuilder = (args: RequestConfig) => Promise<RequestResponse>
 
+/** A stream that captures everything written to it, read back with `toString()`. */
+type CapturingWritable = BaseContext['stdout'] & {toString(): string}
+
 /**
  * A subset of Clipanion's {@link BaseContext}.
  */
-export type MockCommandContext = Pick<BaseContext, 'stdout' | 'stderr'> & Partial<Pick<BaseContext, 'env'>>
+export type MockCommandContext = {stdout: CapturingWritable; stderr: CapturingWritable} & Partial<
+  Pick<BaseContext, 'env'>
+>

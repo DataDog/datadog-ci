@@ -1,4 +1,5 @@
 import type {CommandContext} from '../../..'
+import type {MockCommandContext} from '../../../helpers/interfaces'
 
 import {Cli} from 'clipanion'
 
@@ -32,7 +33,7 @@ describe('PluginListCommand', () => {
     const cli = new Cli<CommandContext>()
     cli.register(PluginListCommand)
 
-    const context = createMockContext() as CommandContext
+    const context = createMockContext() as CommandContext & MockCommandContext
     context.builtinPlugins = listAllPlugins()
 
     const code = await cli.run(['plugin', 'list', ...args], context)
@@ -66,7 +67,7 @@ describe('PluginListCommand', () => {
     const cli = new Cli<CommandContext>()
     cli.register(PluginListCommand)
 
-    const context = createMockContext() as CommandContext
+    const context = createMockContext() as CommandContext & MockCommandContext
     context.builtinPlugins = listAllPlugins().filter(
       // Arbitrarily remove a plugin from the list of built-in plugins.
       // This simulates `@datadog/datadog-ci` having all plugins listed as dependencies, except one.

@@ -527,9 +527,10 @@ export const getLogs = async (
       msg += `${method} ${status}. responseSize: ${bytes}. latency: ${ms} ms. requestUrl: ${requestUrl}`
     }
 
+    const {timestamp} = entry.metadata
     const log: CloudRunLog = {
       severity: entry.metadata.severity?.toString() ?? '',
-      timestamp: entry.metadata.timestamp?.toString() ?? '',
+      timestamp: typeof timestamp === 'string' || timestamp instanceof Date ? timestamp.toString() : '',
       logName: entry.metadata.logName ?? '',
       message: `"${msg}"`,
     }

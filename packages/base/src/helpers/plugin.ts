@@ -253,7 +253,7 @@ const temporarilyInstallPluginWithNpx = async (scope: string) => {
 }
 
 const handlePluginAutoInstall = async (scope: string) => {
-  if (!!process.env['DISABLE_PLUGIN_AUTO_INSTALL']) {
+  if (process.env['DISABLE_PLUGIN_AUTO_INSTALL']) {
     debug('Found DISABLE_PLUGIN_AUTO_INSTALL env variable, skipping auto-install')
 
     return

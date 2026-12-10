@@ -315,7 +315,7 @@ describe('selectMainContainer', () => {
 
 const serviceConfigOptions = (
   language: Language | 'multi' | 'none' = 'nodejs',
-  tracerVolumeMedium: SsiOptions['tracerVolumeMedium'] = undefined
+  tracerVolumeMedium?: SsiOptions['tracerVolumeMedium']
 ): InstrumentServiceConfigOptions => ({
   ssiConfig: resolveSsiConfig({
     ...defaultOptions,

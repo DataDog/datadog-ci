@@ -111,7 +111,7 @@ describe('ppdb-symbols upload', () => {
         return event.assembly_name
       })
 
-      expect(uploadedAssemblies.sort()).toEqual(['MyApp', 'MyApp.Core'])
+      expect(uploadedAssemblies.sort((a, b) => a.localeCompare(b))).toEqual(['MyApp', 'MyApp.Core'])
 
       const errorOutput = context.stderr.toString() + context.stdout.toString()
       expect(errorOutput).toContain(renderMissingManifestEntry('Untracked', `./${pdbsDir}/Untracked.pdb`))
