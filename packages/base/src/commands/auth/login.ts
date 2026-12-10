@@ -51,6 +51,10 @@ export class AuthLoginCommand extends BaseCommand {
   protected scopes = Option.Array('--scope')
   protected browser = browserPreferenceOption()
   protected callbackPort = Option.String('--callback-port', {validator: validation.isInteger()})
+  protected fips = Option.Boolean('--fips', false, {description: 'Enable FIPS mode for the command'})
+  protected fipsIgnoreError = Option.Boolean('--fips-ignore-error', false, {
+    description: 'Ignore FIPS errors and continue execution',
+  })
 
   public async execute(): Promise<number | void> {
     if ((await isStandaloneBinary()) || process.env.DD_CI_DISTRIBUTION === 'official-container') {

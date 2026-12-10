@@ -30,19 +30,20 @@ const KEYRING_CHUNK_SIZE = 2400
 const MANIFEST_VERSION = 1
 
 const getConfigFile = (env = process.env, platform = process.platform): string => {
+  const {join} = platform === 'win32' ? path.win32 : path.posix
   if (platform === 'win32') {
     const appData = env.APPDATA
     if (!appData) {
       throw new Error('APPDATA is not set; cannot locate the Datadog CLI configuration directory.')
     }
 
-    return path.join(appData, 'datadog-ci', 'oauth.json')
+    return join(appData, 'datadog-ci', 'oauth.json')
   }
   if (platform === 'darwin') {
-    return path.join(os.homedir(), 'Library', 'Application Support', 'datadog-ci', 'oauth.json')
+    return join(os.homedir(), 'Library', 'Application Support', 'datadog-ci', 'oauth.json')
   }
 
-  return path.join(env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'datadog-ci', 'oauth.json')
+  return join(env.XDG_CONFIG_HOME || join(os.homedir(), '.config'), 'datadog-ci', 'oauth.json')
 }
 
 const validateSession = (value: unknown): OAuthSession => {

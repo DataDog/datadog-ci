@@ -18,6 +18,11 @@ jest.mock('@datadog/datadog-ci-base/helpers/request', () => ({
 const mockHttpRequest = httpRequest as jest.MockedFunction<typeof httpRequest>
 
 describe('OAuth API', () => {
+  beforeEach(() => {
+    jest
+      .mocked(getProxyDispatcher)
+      .mockReturnValue('proxy-dispatcher' as unknown as ReturnType<typeof getProxyDispatcher>)
+  })
   afterEach(() => jest.resetAllMocks())
 
   test('registers a public client with every callback URL and an explicit custom port', async () => {

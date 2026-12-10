@@ -1,6 +1,9 @@
 import type {OAuthCallback} from '../callback'
 
 import {AuthLoginCommand} from '@datadog/datadog-ci-base/commands/auth/login'
+import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
+import {toBoolean} from '@datadog/datadog-ci-base/helpers/env'
+import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
 import {isRequestError} from '@datadog/datadog-ci-base/helpers/request'
 
 import {readManualCallback, startCallbackServer, withTimeout} from '../callback'
@@ -42,6 +45,11 @@ const formatError = (error: unknown): string => {
 
 export class PluginCommand extends AuthLoginCommand {
   public async execute(): Promise<number> {
+    enableFips(
+      this.fips || (toBoolean(process.env[FIPS_ENV_VAR]) ?? false),
+      this.fipsIgnoreError || (toBoolean(process.env[FIPS_IGNORE_ERROR_ENV_VAR]) ?? false)
+    )
+
     let callbackServer: Awaited<ReturnType<typeof startCallbackServer>> | undefined
     try {
       const site = resolveSite(this.site)
