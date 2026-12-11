@@ -73,11 +73,12 @@ export const extractUnauthorizedTestPublicIds = (requestError: RequestError): Se
 
 // Returned with a 403 when an application key is used on an endpoint that requires an access token (PAT, SAT or OAuth).
 const isAccessTokenRequiredError = (message: unknown) =>
-  typeof message === 'string' && message.includes("Application keys can't")
+  typeof message === 'string' && message.includes("Application keys can't make this request")
+
 const ACCESS_TOKEN_REQUIRED_HINT =
-  'Use a personal or service access token (PAT/SAT) instead of an application key: ' +
-  'set it in DD_ACCESS_TOKEN or --accessToken, or in place of the application key in DD_APP_KEY. ' +
-  'See https://docs.datadoghq.com/account_management/personal-access-tokens/'
+  '\nUse a personal or service access token (PAT/SAT) instead of an application key: ' +
+  'set it in DD_ACCESS_TOKEN or --accessToken, or in place of the application key in DD_APP_KEY or --appKey.' +
+  '\nSee https://docs.datadoghq.com/account_management/personal-access-tokens/'
 
 export const formatBackendErrors = (requestError: RequestError, scopeName?: string) => {
   if (requestError.response?.data?.errors) {
