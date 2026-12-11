@@ -8,6 +8,7 @@ import {getDatadogSiteFromEnv} from '@datadog/datadog-ci-base/helpers/api'
 import {getAccessTokenFromEnv} from '@datadog/datadog-ci-base/helpers/auth'
 import {toBoolean, toNumber, toStringMap} from '@datadog/datadog-ci-base/helpers/env'
 import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
+import {withLoginSession} from '@datadog/datadog-ci-base/helpers/login-session'
 import {
   recursivelyRemoveUndefinedValues,
   removeUndefinedValues,
@@ -42,6 +43,9 @@ export class PluginCommand extends SyntheticsRunTestsCommand {
 
     // Load config
     await this.resolveConfig()
+    this.config = await withLoginSession(this.config, this.config.datadogSite, (message) =>
+      this.context.stderr.write(`${message}\n`)
+    )
     this.normalizeConfig()
     this.validateConfig()
 

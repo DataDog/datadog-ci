@@ -7,6 +7,7 @@ import type Ajv from 'ajv'
 
 import {SbomUploadCommand} from '@datadog/datadog-ci-base/commands/sbom/upload'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
+import {getDatadogSite} from '@datadog/datadog-ci-base/helpers/api'
 import {
   getAccessTokenFromEnv,
   getMissingOrgCredentialsMessage,
@@ -14,6 +15,7 @@ import {
 } from '@datadog/datadog-ci-base/helpers/auth'
 import {toBoolean} from '@datadog/datadog-ci-base/helpers/env'
 import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
+import {withLoginSession} from '@datadog/datadog-ci-base/helpers/login-session'
 import {isRequestError} from '@datadog/datadog-ci-base/helpers/request'
 import {
   GIT_SHA,
@@ -108,7 +110,9 @@ export class PluginCommand extends SbomUploadCommand {
       return 1
     }
 
-    const credentials = resolveOrgCredentials(this.config)
+    const credentials = resolveOrgCredentials(
+      await withLoginSession(this.config, getDatadogSite(), (message) => this.context.stderr.write(`${message}\n`))
+    )
     const missingCredentialsMessage = getMissingOrgCredentialsMessage('sbom upload', credentials)
     if (missingCredentialsMessage) {
       this.context.stderr.write(`${missingCredentialsMessage}\n`)

@@ -96,7 +96,8 @@ The following `<scope>` and `<command>` values are available.
 
 <sub>**README:** [📚](/packages/plugin-auth) | **Plugin:** `@datadog/datadog-ci-plugin-auth` (installed on demand)</sub>
 
-- `login`: Authenticate the npm CLI with Datadog OAuth. Cloud shells use a copy-and-paste callback flow.
+- `login`: Authenticate datadog-ci with Datadog OAuth. Cloud shells use a copy-and-paste callback flow.
+- `status`: Check that a `datadog-ci auth login` session is saved.
 
 #### `cloud-run`
 
@@ -322,6 +323,7 @@ Run `datadog-ci <command> --help` to see which credentials a command needs.
   - With [Workload Identity Federation][wif-docs], use an **intake mapping** to produce short-lived API keys.
 - Calling Datadog API endpoints requires either an **API key and an application key**, or an **access token**.
   - With [Workload Identity Federation][wif-docs], use an **identity mapping** to produce short-lived access tokens.
+  - On your machine, run `datadog-ci auth login` to sign in with your browser. Commands that call Datadog API endpoints then use that session as an access token when no access token or application key is set, and refresh it when it is about to expire. The session is only used for the site you logged in to (`DD_SITE`).
 
 > [!NOTE]
 > Use a long-lived API key for Serverless `instrument` commands that save an API key in the instrumented service (`aas`, `cloud-run`, `container-app`, `ecs-fargate`, and `lambda`).

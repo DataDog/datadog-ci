@@ -1,5 +1,6 @@
 import type {MockedFunction} from 'vitest'
 
+import {getOAuthScopes} from '@datadog/datadog-ci-base/commands/auth/scopes'
 import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 
 import {readManualCallback, startCallbackServer} from '../../callback'
@@ -73,6 +74,17 @@ describe('auth login command', () => {
     expect(output).toContain('Authenticated on datadoghq.com with scopes: synthetics_read')
     expect(output).not.toContain('access-secret')
     expect(output).not.toContain('refresh-secret')
+  })
+
+  test.each([
+    [undefined, getOAuthScopes()],
+    ['synthetics' as const, getOAuthScopes('synthetics')],
+  ])('requests the scopes of the %s command scope', async (commandScope, expectedScopes) => {
+    const command = createCommand(PluginCommand)
+    command['commandScope'] = commandScope
+    await expect(command.execute()).resolves.toBe(0)
+    const authorizationUrl = new URL(mockOpenBrowser.mock.calls[0][0])
+    expect(authorizationUrl.searchParams.get('scope')?.split(' ')).toEqual(expectedScopes)
   })
 
   test('uses pasted callback input in an automatically detected browserless environment', async () => {

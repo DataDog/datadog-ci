@@ -1,4 +1,5 @@
 import {execFileSync} from 'node:child_process'
+import {existsSync} from 'node:fs'
 import {readFile, writeFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
 import path from 'node:path'
@@ -91,6 +92,7 @@ const createVirtualModulesPlugin = (modules) => ({
 const buildInjectedPluginSubmodulesSource = (pluginCommandsByScope) => {
   const scopeEntries = []
   const packageJsonEntries = []
+  const libraryEntries = []
 
   for (const [scope, commands] of Object.entries(pluginCommandsByScope)) {
     const commandEntries = []
@@ -102,6 +104,10 @@ const buildInjectedPluginSubmodulesSource = (pluginCommandsByScope) => {
     }
 
     scopeEntries.push(`${JSON.stringify(scope)}: {${commandEntries.join(', ')}}`)
+    const libraryPath = path.join(REPO_ROOT, 'packages', `plugin-${scope}`, 'src', 'index.ts')
+    if (existsSync(libraryPath)) {
+      libraryEntries.push(`${JSON.stringify(scope)}: () => import(${JSON.stringify(normalizePath(libraryPath))})`)
+    }
     packageJsonEntries.push(
       `${JSON.stringify(scope)}: {name: ${JSON.stringify(pluginPackageJson.name)}, version: ${JSON.stringify(
         pluginPackageJson.version
@@ -112,6 +118,7 @@ const buildInjectedPluginSubmodulesSource = (pluginCommandsByScope) => {
   return [
     `export const injectedPluginSubmodules = {${scopeEntries.join(', ')}};`,
     `export const injectedPluginPackageJsons = {${packageJsonEntries.join(', ')}};`,
+    `export const injectedPluginLibraries = {${libraryEntries.join(', ')}};`,
   ].join('\n')
 }
 

@@ -52,7 +52,7 @@ export class PluginCommand extends AuthLoginCommand {
     let callbackServer: Awaited<ReturnType<typeof startCallbackServer>> | undefined
     try {
       const site = resolveSite(this.site)
-      const scopes = normalizeScopes(this.scopes)
+      const scopes = normalizeScopes(this.scopes, this.commandScope)
       const callbackPort = this.callbackPort === undefined ? undefined : Number(this.callbackPort)
       const state = createState()
       const pkce = createPKCE()
