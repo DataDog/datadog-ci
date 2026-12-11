@@ -433,7 +433,7 @@ describe('run-test', () => {
         triggerTests: vi.fn(() => {
           throw getRequestError(403, {
             errors: [
-              "Application keys can't make this change. Use a personal or service access token, or OAuth, instead.",
+              "Application keys can't make this request. Use a personal or service access token, or OAuth, instead.",
             ],
           })
         }),
@@ -444,9 +444,9 @@ describe('run-test', () => {
         new CriticalError(
           'TRIGGER_TESTS_FAILED',
           '[publicId] Failed to trigger tests: query on https://app.datadoghq.com/example returned: ' +
-            '"Application keys can\'t make this change. Use a personal or service access token, or OAuth, instead."\n' +
+            '"Application keys can\'t make this request. Use a personal or service access token, or OAuth, instead."\n\n' +
             'Use a personal or service access token (PAT/SAT) instead of an application key: ' +
-            'set it in DD_ACCESS_TOKEN or --accessToken, or in place of the application key in DD_APP_KEY. ' +
+            'set it in DD_ACCESS_TOKEN or --accessToken, or in place of the application key in DD_APP_KEY or --appKey.\n' +
             'See https://docs.datadoghq.com/account_management/personal-access-tokens/\n'
         )
       )
