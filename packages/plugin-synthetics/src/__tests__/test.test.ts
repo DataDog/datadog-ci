@@ -251,7 +251,7 @@ describe('getTestAndOverrideConfig', () => {
     const triggerConfig = {id: '123-456-789', version: 50}
     expect(await getTestAndOverrideConfig(api, triggerConfig, mockReporter, getSummary())).toStrictEqual({
       errorMessage:
-        '[123-456-789@50] Test version not found: query on https://app.datadoghq.com/example returned 404: "Version not found"',
+        '[123-456-789@50] Test version not found: query on https://app.datadoghq.com/example returned: "Version not found"',
     })
   })
 
@@ -369,8 +369,7 @@ describe('getTestAndOverrideConfig', () => {
 
     const triggerConfig = {suite: 'Suite 1', id: '123-456-789'}
     expect(await getTestAndOverrideConfig(api, triggerConfig, mockReporter, getSummary())).toStrictEqual({
-      errorMessage:
-        '[123-456-789] Test not found: query on https://app.datadoghq.com/example returned 404: "Not found"',
+      errorMessage: '[123-456-789] Test not found: query on https://app.datadoghq.com/example returned: "Not found"',
     })
   })
 

@@ -56,9 +56,9 @@ const PUBLIC_ID_REGEX = `[${LOWER_UNAMBIGUOUS_CHARS}]{3}-[${LOWER_UNAMBIGUOUS_CH
  * Extracts the public IDs from an error message like `Cannot write tests or results (test ids: ['aaa-aaa-aaa', 'bbb-bbb-bbb'])`.
  */
 export const extractUnauthorizedTestPublicIds = (requestError: RequestError): Set<string> | undefined => {
-  const unauthorizedMessage = getBackendErrors(requestError)?.find(({message}) =>
-    message.includes('Cannot write tests or results (test ids:')
-  )?.message
+  const unauthorizedMessage = requestError.response?.data?.errors?.find((error: string) =>
+    error.includes('Cannot write tests or results (test ids:')
+  )
   if (!unauthorizedMessage) {
     return
   }
@@ -71,91 +71,40 @@ export const extractUnauthorizedTestPublicIds = (requestError: RequestError): Se
   return new Set(matchResult)
 }
 
-/** Returned with a 403 when an application key is used on a route that requires an access token (PAT, SAT or OAuth). */
-const ACCESS_TOKEN_REQUIRED_ERROR_CODE = 'access_token_required'
+// Returned with a 403 when an application key is used on an endpoint that requires an access token (PAT, SAT or OAuth).
+const isAccessTokenRequiredError = (message: unknown) =>
+  typeof message === 'string' && message.includes("Application keys can't")
 const ACCESS_TOKEN_REQUIRED_HINT =
   'Use a personal or service access token (PAT/SAT) instead of an application key: ' +
   'set it in DD_ACCESS_TOKEN or --accessToken, or in place of the application key in DD_APP_KEY. ' +
   'See https://docs.datadoghq.com/account_management/personal-access-tokens/'
 
-interface BackendError {
-  code?: string
-  message: string
-}
-
-interface JsonApiError {
-  code?: unknown
-  detail?: unknown
-  title?: unknown
-}
-
-const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object'
-
-const isJsonApiError = (value: unknown): value is JsonApiError =>
-  isObject(value) && ['code', 'detail', 'title'].some((key) => typeof value[key] === 'string')
-
-const toBackendError = (error: unknown): BackendError => {
-  if (typeof error === 'string') {
-    return {message: error}
-  }
-
-  if (isJsonApiError(error)) {
-    const code = typeof error.code === 'string' ? error.code : undefined
-    const title = typeof error.title === 'string' ? error.title : undefined
-    const detail = typeof error.detail === 'string' ? error.detail : undefined
-    const message = title && detail ? `${title}: ${detail}` : (detail ?? title ?? code ?? '')
-
-    return {code, message}
-  }
-
-  return {message: JSON.stringify(error)}
-}
-
-/**
- * Returns the errors in a backend response body, which comes in one of these shapes:
- * - `{"errors": ["message", ...]}`
- * - `{"errors": [{"status": "403", "code": "...", "title": "...", "detail": "..."}, ...]}` (JSON:API)
- * - `{"status": "403", "code": "...", "title": "...", "detail": "..."}` (a single JSON:API error object)
- */
-const getBackendErrors = (requestError: RequestError): BackendError[] | undefined => {
-  const data: unknown = requestError.response?.data
-  if (isObject(data) && Array.isArray(data.errors)) {
-    return data.errors.map(toBackendError)
-  }
-
-  if (isJsonApiError(data)) {
-    return [toBackendError(data)]
-  }
-}
-
 export const formatBackendErrors = (requestError: RequestError, scopeName?: string) => {
-  const url = `${requestError.config?.baseURL}${requestError.config?.url}`
-  const errors = getBackendErrors(requestError)
-  if (!errors) {
-    return `could not query ${url}\n${requestError.message}`
-  }
-
-  const status = requestError.response?.status
-  const serverHead = `query on ${url} returned${status ? ` ${status}` : ''}:`
-  const reportMessage = []
-  if (errors.length > 1) {
-    reportMessage.push(serverHead)
-    reportMessage.push(...errors.map(({message}) => `  - ${message}`))
-  } else if (errors.length) {
-    reportMessage.push(`${serverHead} "${errors[0].message}"`)
-  } else {
-    reportMessage.push(`error querying ${url}`)
-  }
-
-  if (status === 403) {
-    if (errors.some(({code}) => code === ACCESS_TOKEN_REQUIRED_ERROR_CODE)) {
-      reportMessage.push(ACCESS_TOKEN_REQUIRED_HINT)
-    } else if (scopeName) {
-      reportMessage.push(`Is the App key granted the ${scopeName} scope?`)
+  if (requestError.response?.data?.errors) {
+    const serverHead = `query on ${requestError.config?.baseURL}${requestError.config?.url} returned:`
+    const errors = requestError.response.data.errors
+    const reportMessage = []
+    if (errors.length > 1) {
+      reportMessage.push(serverHead)
+      reportMessage.push(...errors.map((message: string) => `  - ${message}`))
+    } else if (errors.length) {
+      reportMessage.push(`${serverHead} "${errors[0]}"`)
+    } else {
+      reportMessage.push(`error querying ${requestError.config?.baseURL}${requestError.config?.url}`)
     }
+
+    if (requestError.response.status === 403) {
+      if (errors.some(isAccessTokenRequiredError)) {
+        reportMessage.push(ACCESS_TOKEN_REQUIRED_HINT)
+      } else if (scopeName) {
+        reportMessage.push(`Is the App key granted the ${scopeName} scope?`)
+      }
+    }
+
+    return reportMessage.join('\n')
   }
 
-  return reportMessage.join('\n')
+  return `could not query ${requestError.config?.baseURL}${requestError.config?.url}\n${requestError.message}`
 }
 
 const triggerTests =
