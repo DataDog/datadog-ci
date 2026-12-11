@@ -1,14 +1,8 @@
 import {createHash} from 'node:crypto'
 
-import {
-  CALLBACK_PORTS,
-  DEFAULT_SCOPES,
-  buildAuthorizationUrl,
-  createPKCE,
-  getRedirectUri,
-  normalizeScopes,
-  resolveSite,
-} from '../oauth'
+import {OAUTH_SCOPES_BY_COMMAND_SCOPE, getOAuthScopes} from '@datadog/datadog-ci-base/commands/auth/scopes'
+
+import {CALLBACK_PORTS, buildAuthorizationUrl, createPKCE, getRedirectUri, normalizeScopes, resolveSite} from '../oauth'
 
 describe('OAuth helpers', () => {
   test('generates a valid S256 PKCE pair', () => {
@@ -19,10 +13,21 @@ describe('OAuth helpers', () => {
   })
 
   test('adds additional scopes to the default ones', () => {
+    const defaultScopes = getOAuthScopes()
     expect(normalizeScopes([' z_scope ', 'synthetics_read', '', 'a_scope', 'z_scope'])).toEqual(
-      ['a_scope', ...DEFAULT_SCOPES, 'z_scope'].sort()
+      ['a_scope', ...defaultScopes, 'z_scope'].sort()
     )
-    expect(normalizeScopes()).toEqual(DEFAULT_SCOPES)
+    expect(normalizeScopes()).toEqual(defaultScopes)
+  })
+
+  test('requests every command scope by default, or only the scopes of one command scope', () => {
+    for (const scopes of Object.values(OAUTH_SCOPES_BY_COMMAND_SCOPE)) {
+      expect(normalizeScopes()).toEqual(expect.arrayContaining([...scopes]))
+    }
+    expect(normalizeScopes([], 'synthetics')).toEqual([...OAUTH_SCOPES_BY_COMMAND_SCOPE.synthetics].sort())
+    expect(normalizeScopes(['extra_scope'], 'synthetics')).toEqual(
+      [...OAUTH_SCOPES_BY_COMMAND_SCOPE.synthetics, 'extra_scope'].sort()
+    )
   })
 
   test('resolves site using CLI, DATADOG_SITE, DD_SITE, then default', () => {

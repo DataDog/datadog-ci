@@ -1,13 +1,13 @@
 import type {OrgCredentials} from './auth'
 
+import {importPluginLibrary} from './plugin'
+
 /**
  * Use the OAuth session saved by `datadog-ci auth login` as an access token.
  *
  * The session is read through `@datadog/datadog-ci-plugin-auth`, loaded at runtime only when it is installed,
  * so it is never bundled into commands: when the plugin is not installed, there is no session.
  */
-
-const AUTH_PLUGIN_PACKAGE = '@datadog/datadog-ci-plugin-auth'
 
 export interface AuthPluginLibrary {
   getValidOAuthAccessToken(): Promise<string>
@@ -16,10 +16,7 @@ export interface AuthPluginLibrary {
 
 export const loadAuthPluginLibrary = async (): Promise<AuthPluginLibrary | undefined> => {
   try {
-    // A variable keeps bundlers from trying to inline the plugin.
-    const packageName: string = AUTH_PLUGIN_PACKAGE
-
-    return (await import(packageName)) as AuthPluginLibrary
+    return (await importPluginLibrary('auth')) as AuthPluginLibrary | undefined
   } catch {
     return undefined
   }

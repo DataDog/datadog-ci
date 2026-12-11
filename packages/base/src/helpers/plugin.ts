@@ -308,6 +308,7 @@ declare const __getInjectedPlugins:
   | (() => {
       injectedPluginSubmodules?: Record<string, Record<string, () => Promise<PluginSubModule>>>
       injectedPluginPackageJsons?: Record<string, PackageInfo>
+      injectedPluginLibraries?: Record<string, () => Promise<unknown>>
     })
   | undefined
 
@@ -325,6 +326,38 @@ const getInjectedPluginPackageJson = (scope: string): PackageInfo | undefined =>
   }
 
   return __getInjectedPlugins().injectedPluginPackageJsons?.[scope]
+}
+
+/**
+ * Import the library exports (`src/index.ts`) of an installed plugin, without auto-installing it.
+ * Returns `undefined` when the plugin is not installed or has no library exports.
+ */
+export const importPluginLibrary = async (scope: string): Promise<unknown> => {
+  if (!isValidScope(scope)) {
+    throw new Error(`Invalid scope: ${scope}`)
+  }
+
+  // 1. Bundled: injected at build time (SEA has all plugins, NPM bundle has only the builtin ones)
+  const injected =
+    typeof __getInjectedPlugins === 'undefined' ? undefined : __getInjectedPlugins().injectedPluginLibraries?.[scope]
+  if (injected) {
+    debug('Loading pre-bundled plugin library')
+
+    return injected()
+  }
+
+  patchModulePaths()
+
+  // 2. Development/default package export.
+  // `yarn launch` passes `--conditions=development`, so this resolves to local source files.
+  const pluginPackage = scopeToPackageName(scope)
+  try {
+    return await import(url.pathToFileURL(require.resolve(pluginPackage)).href)
+  } catch (error) {
+    debug(`Could not import the ${pluginPackage} library:`, error)
+
+    return undefined
+  }
 }
 
 const importPluginSubmodule = async (scope: string, command: string): Promise<PluginSubModule> => {

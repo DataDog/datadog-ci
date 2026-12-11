@@ -5,8 +5,11 @@ import {Command, Option, UsageError} from 'clipanion'
 // Clipanion's public Boolean helper intentionally lets the last repeated positive/negative flag win.
 // This command needs to reject `--browser --no-browser`, so retain the parser state for this one option.
 import {makeCommandOption} from 'clipanion/lib/advanced/options/utils'
+import * as t from 'typanion'
 
 import {BaseCommand} from '../..'
+
+import {OAUTH_COMMAND_SCOPES} from './scopes'
 
 const browserPreferenceOption = () =>
   makeCommandOption<boolean | undefined>({
@@ -33,9 +36,13 @@ export class AuthLoginCommand extends BaseCommand {
       Opens Datadog in your browser and stores an OAuth session in your operating system keychain,
       or in a protected configuration file when no keychain is available (for example in the standalone binary).
       In a cloud shell or headless terminal, prints a URL and accepts the final 127.0.0.1 redirect URL on stdin.
+
+      By default, requests the OAuth scopes needed by every command that accepts the session.
+      Pass a command scope (${OAUTH_COMMAND_SCOPES.map((scope) => `\`${scope}\``).join(', ')}) to request only the scopes of its commands.
     `,
     examples: [
       ['Log in with the default site and scopes', 'datadog-ci auth login'],
+      ['Log in with the scopes of the Synthetics commands only', 'datadog-ci auth login synthetics'],
       ['Log in without opening a browser', 'datadog-ci auth login --no-browser'],
       ['Log in to the EU site', 'datadog-ci auth login --site datadoghq.eu'],
     ],
@@ -46,6 +53,7 @@ export class AuthLoginCommand extends BaseCommand {
       `It does not need Datadog credentials.\n\n${seeReadme}`
   )
 
+  protected commandScope = Option.String({required: false, validator: t.isEnum(OAUTH_COMMAND_SCOPES)})
   protected site = Option.String('--site')
   protected scopes = Option.Array('--scope')
   protected browser = browserPreferenceOption()

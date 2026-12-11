@@ -96,7 +96,8 @@ The following `<scope>` and `<command>` values are available.
 
 <sub>**README:** [📚](/packages/plugin-auth) | **Plugin:** `@datadog/datadog-ci-plugin-auth` (installed on demand)</sub>
 
-- `login`: Authenticate the npm CLI with Datadog OAuth. Cloud shells use a copy-and-paste callback flow.
+- `login`: Authenticate datadog-ci with Datadog OAuth. Cloud shells use a copy-and-paste callback flow.
+- `status`: Check that a `datadog-ci auth login` session is saved.
 
 #### `cloud-run`
 

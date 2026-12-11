@@ -1,5 +1,8 @@
 import {createHash, randomBytes} from 'node:crypto'
 
+import type {OAuthCommandScope} from '@datadog/datadog-ci-base/commands/auth/scopes'
+
+import {getOAuthScopes} from '@datadog/datadog-ci-base/commands/auth/scopes'
 import {DATADOG_SITES} from '@datadog/datadog-ci-base/constants'
 import {getApiUrl} from '@datadog/datadog-ci-base/helpers/api'
 import {getCommonAppBaseURL} from '@datadog/datadog-ci-base/helpers/app'
@@ -8,8 +11,6 @@ import {datadogRoute} from '@datadog/datadog-ci-base/helpers/request/datadog-rou
 
 export const CALLBACK_PATH = '/oauth/callback'
 export const CALLBACK_PORTS = [8000, 8080, 8888, 9000]
-/** Scopes requested by default: the Synthetics commands accept an OAuth access token. Add more with `--scope`. */
-export const DEFAULT_SCOPES = ['synthetics_private_location_read', 'synthetics_read', 'synthetics_write']
 
 export interface OAuthTokens {
   accessToken: string
@@ -45,7 +46,9 @@ export const resolveSite = (site?: string, env: NodeJS.ProcessEnv = process.env)
 const uniqueSortedScopes = (scopes: string[]): string[] =>
   [...new Set(scopes.map((scope) => scope.trim()).filter(Boolean))].sort()
 
-export const normalizeScopes = (scopes: string[] = []): string[] => uniqueSortedScopes([...DEFAULT_SCOPES, ...scopes])
+/** The scopes needed by the commands of `commandScope` (all of them by default), plus the extra `scopes`. */
+export const normalizeScopes = (scopes: string[] = [], commandScope?: OAuthCommandScope): string[] =>
+  uniqueSortedScopes([...getOAuthScopes(commandScope), ...scopes])
 
 export const createPKCE = () => {
   const verifier = randomBytes(48).toString('base64url')
