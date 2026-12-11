@@ -862,5 +862,130 @@ describe('execute', () => {
       const [req] = parseDryRunRequests(result.context.stdout.toString())
       expect(req.data.attributes.tags).toEqual({a: 'b'})
     })
+
+    test('sends JOB_CHECK_RUN_ID from _diag on --level job with a single log read and omits it on pipeline', async () => {
+      const diagContent = `Job message: ${JSON.stringify({
+        jobDisplayName: 'collide',
+        variables: {
+          'system.github.job': {value: 'collide', isSecret: false},
+          'system.orchestrationId': {value: 'plan.collide._2', isSecret: false},
+        },
+        contextData: {
+          job: {t: 2, d: [{k: 'check_run_id', v: {t: 4, n: 149202407018.0}}]},
+          matrix: {t: 2, d: [{k: 'leg', v: {t: 4, n: 2.0}}]},
+          strategy: {
+            t: 2,
+            d: [
+              {k: 'job-index', v: {t: 4, n: 1.0}},
+              {k: 'job-total', v: {t: 4, n: 3.0}},
+            ],
+          },
+        },
+      })}`
+      vi.spyOn(fs, 'readdirSync').mockReturnValue([
+        {
+          name: 'Worker_20260101-000001-utc.log' as any,
+          isFile: () => true,
+          isDirectory: () => false,
+          isBlockDevice: () => false,
+          isCharacterDevice: () => false,
+          isSymbolicLink: () => false,
+          isFIFO: () => false,
+          isSocket: () => false,
+          parentPath: '',
+          path: '',
+        },
+      ])
+      const readFileSpy = vi.spyOn(fs, 'readFileSync').mockReturnValue(diagContent)
+
+      const result = await runCLI(
+        'pipeline,job',
+        ['leg:2'],
+        {
+          ...baseGithubEnv,
+          GITHUB_JOB: 'collide',
+          ACTIONS_ORCHESTRATION_ID: 'plan.collide._2',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      const requests = parseDryRunRequests(result.context.stdout.toString())
+      expect(requests).toHaveLength(2)
+      expect(requests[0].data.attributes.ci_level).toBe(0)
+      expect(requests[0].data.attributes.ci_env.JOB_CHECK_RUN_ID).toBeUndefined()
+      expect(requests[1].data.attributes.ci_level).toBe(1)
+      expect(requests[1].data.attributes.ci_env.DD_GITHUB_JOB_NAME).toBe('collide')
+      expect(requests[1].data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('149202407018')
+      expect(requests[1].data.attributes.tags).toEqual({
+        'ci.job.group': 'collide',
+        'ci.job.parallel.type': 'matrix',
+        'ci.job.parallel.node.index': '2',
+        'ci.job.parallel.node.total': '3',
+        leg: '2',
+      })
+      expect(readFileSpy).toHaveBeenCalledTimes(1)
+    })
+
+    test('forwards explicit JOB_CHECK_RUN_ID in container jobs without _diag and without warning', async () => {
+      vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
+        const error = new Error('ENOENT') as NodeJS.ErrnoException
+        error.code = 'ENOENT'
+        throw error
+      })
+      const result = await runCLI(
+        'job',
+        ['leg:1'],
+        {
+          ...baseGithubEnv,
+          GITHUB_JOB: 'collide_container',
+          DD_GITHUB_JOB_NAME: 'collide-container',
+          JOB_CHECK_RUN_ID: '555123456',
+          ACTIONS_ORCHESTRATION_ID: 'plan.collide_container._1',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      expect(result.context.stderr.toString()).toBe('')
+      const [req] = parseDryRunRequests(result.context.stdout.toString())
+      expect(req.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('555123456')
+      expect(req.data.attributes.ci_env.DD_GITHUB_JOB_NAME).toBe('collide-container')
+    })
+
+    test('explicit JOB_CHECK_RUN_ID wins over _diag check_run_id', async () => {
+      const diagContent = `Job message: ${JSON.stringify({
+        jobDisplayName: 'collide',
+        variables: {'system.orchestrationId': {value: 'plan.collide._1', isSecret: false}},
+        contextData: {job: {d: [{k: 'check_run_id', v: 111}]}},
+      })}`
+      vi.spyOn(fs, 'readdirSync').mockReturnValue([
+        {
+          name: 'Worker_20260101-000001-utc.log' as any,
+          isFile: () => true,
+          isDirectory: () => false,
+          isBlockDevice: () => false,
+          isCharacterDevice: () => false,
+          isSymbolicLink: () => false,
+          isFIFO: () => false,
+          isSocket: () => false,
+          parentPath: '',
+          path: '',
+        },
+      ])
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(diagContent)
+
+      const result = await runCLI(
+        'job',
+        ['leg:1'],
+        {
+          ...baseGithubEnv,
+          JOB_CHECK_RUN_ID: '222',
+          ACTIONS_ORCHESTRATION_ID: 'plan.collide._1',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      const [req] = parseDryRunRequests(result.context.stdout.toString())
+      expect(req.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('222')
+    })
   })
 })

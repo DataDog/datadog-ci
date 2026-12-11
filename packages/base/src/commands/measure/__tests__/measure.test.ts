@@ -277,4 +277,48 @@ describe('execute', () => {
     expect(out).not.toContain('Determining GitHub job name')
     expect(out).not.toContain('"DD_GITHUB_JOB_NAME": "real job name"')
   })
+
+  test('should send JOB_CHECK_RUN_ID from _diag on --level job with a single log read', async () => {
+    vi.spyOn(fs, 'readdirSync').mockReturnValue([
+      {
+        name: 'Worker_1.log' as any,
+        isFile: () => true,
+        isDirectory: () => false,
+        isBlockDevice: () => false,
+        isCharacterDevice: () => false,
+        isSymbolicLink: () => false,
+        isFIFO: () => false,
+        isSocket: () => false,
+        parentPath: '',
+        path: '',
+      },
+    ])
+    const readFileSpy = vi.spyOn(fs, 'readFileSync').mockReturnValue(
+      `Job message: ${JSON.stringify({
+        jobDisplayName: 'real job name',
+        variables: {'system.orchestrationId': {value: 'plan.build._1', isSecret: false}},
+        contextData: {job: {d: [{k: 'check_run_id', v: 456789}]}},
+      })}`
+    )
+    const result = await runCLI(
+      'job',
+      ['key:12345'],
+      {
+        GITHUB_ACTIONS: 'true',
+        GITHUB_SERVER_URL: 'url',
+        GITHUB_REPOSITORY: 'repo',
+        GITHUB_RUN_ID: '123',
+        GITHUB_RUN_ATTEMPT: '1',
+        GITHUB_JOB: 'build',
+        ACTIONS_ORCHESTRATION_ID: 'plan.build._1',
+      },
+      ['--dry-run']
+    )
+    expect(result.code).toBe(0)
+    const out = result.context.stdout.toString()
+    expect(out).toContain('"DD_GITHUB_JOB_NAME": "real job name"')
+    expect(out).toContain('"JOB_CHECK_RUN_ID": "456789"')
+    expect(readFileSpy).toHaveBeenCalledTimes(1)
+    vi.restoreAllMocks()
+  })
 })

@@ -205,6 +205,7 @@ export const createGithubContext = (env: Environment): (() => GithubContext) => 
       GITHUB_RUN_ATTEMPT: attempt,
       GITHUB_JOB: env.GITHUB_JOB,
       DD_GITHUB_JOB_NAME: jobName,
+      JOB_CHECK_RUN_ID: jobId,
       DD_GITHUB_STEP_INDEX: stepIndex,
     })
     const ref = env.GITHUB_HEAD_REF || env.GITHUB_REF || ''

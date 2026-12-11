@@ -16,7 +16,10 @@ vi.mock('../glob', async () => {
 })
 
 import {
+  CI_LEVELS,
+  createGithubLogCache,
   deriveGithubParallelJobTags,
+  enrichCIEnvFromGithubLogs,
   extractGithubJobDiagMetadata,
   getCIEnv,
   getCIMetadata,
@@ -506,7 +509,7 @@ describe('getCIEnv', () => {
       provider: 'github',
     })
 
-    // DD_GITHUB_JOB_NAME is optional (allowed to be missing)
+    // DD_GITHUB_JOB_NAME and JOB_CHECK_RUN_ID are optional (allowed to be missing)
     process.env = {
       GITHUB_ACTIONS: 'true',
       GITHUB_SERVER_URL: 'https://github.com',
@@ -515,6 +518,7 @@ describe('getCIEnv', () => {
       GITHUB_RUN_ATTEMPT: '1',
       GITHUB_JOB: 'build',
       DD_GITHUB_JOB_NAME: 'my-job',
+      JOB_CHECK_RUN_ID: '987654321',
     }
     expect(getCIEnv()).toEqual({
       ciEnv: {
@@ -524,6 +528,7 @@ describe('getCIEnv', () => {
         GITHUB_RUN_ATTEMPT: '1',
         GITHUB_JOB: 'build',
         DD_GITHUB_JOB_NAME: 'my-job',
+        JOB_CHECK_RUN_ID: '987654321',
       },
       provider: 'github',
     })
@@ -2151,6 +2156,145 @@ describe('GitHub Actions parallel job tags', () => {
       ACTIONS_ORCHESTRATION_ID: 'plan.shard._1',
     }
     expect(getGithubParallelJobTags(createMockContext() as BaseContext)).toEqual({})
+  })
+
+  test('extractGithubJobDiagMetadata extracts numeric check_run_id anchored on key and ignores invalid values', () => {
+    const basicFixture = fs.readFileSync(upath.join(__dirname, 'fixtures', 'github-worker-basic.txt'), 'utf-8')
+    expect(extractGithubJobDiagMetadata(basicFixture)?.checkRunId).toBe('200')
+
+    // Anchored on check_run_id (ignores earlier numeric entry) and handles wrapped {t: 4, n: ...}
+    const wrappedLog = `Job message: ${JSON.stringify({
+      jobDisplayName: 'collide',
+      contextData: {
+        job: {
+          t: 2,
+          d: [
+            {k: 'other_numeric', v: 999},
+            {k: 'check_run_id', v: {t: 4, n: 149202407018.0}},
+          ],
+        },
+      },
+    })}`
+    expect(extractGithubJobDiagMetadata(wrappedLog)?.checkRunId).toBe('149202407018')
+
+    // Plain object and string check_run_id
+    const plainLog = `Job message: ${JSON.stringify({contextData: {job: {check_run_id: '42'}}})}`
+    expect(extractGithubJobDiagMetadata(plainLog)?.checkRunId).toBe('42')
+
+    // Missing check_run_id or non-numeric / negative / fractional values are ignored
+    const decoyOnly = `Job message: ${JSON.stringify({contextData: {job: {d: [{k: 'other_id', v: 999}]}}})}`
+    expect(extractGithubJobDiagMetadata(decoyOnly)?.checkRunId).toBeUndefined()
+
+    const invalidStr = `Job message: ${JSON.stringify({contextData: {job: {d: [{k: 'check_run_id', v: 'abc'}]}}})}`
+    expect(extractGithubJobDiagMetadata(invalidStr)?.checkRunId).toBeUndefined()
+
+    const negativeNum = `Job message: ${JSON.stringify({contextData: {job: {d: [{k: 'check_run_id', v: -5}]}}})}`
+    expect(extractGithubJobDiagMetadata(negativeNum)?.checkRunId).toBeUndefined()
+
+    const floatNum = `Job message: ${JSON.stringify({contextData: {job: {d: [{k: 'check_run_id', v: 12.5}]}}})}`
+    expect(extractGithubJobDiagMetadata(floatNum)?.checkRunId).toBeUndefined()
+  })
+
+  test('enrichCIEnvFromGithubLogs fills JOB_CHECK_RUN_ID at job level via shared cache and honors explicit override', () => {
+    const basicFixture = fs.readFileSync(upath.join(__dirname, 'fixtures', 'github-worker-basic.txt'), 'utf-8')
+    mockDiagFixture(basicFixture)
+    const readFileSpy = vi.spyOn(fs, 'readFileSync').mockReturnValue(basicFixture)
+
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'build',
+      ACTIONS_ORCHESTRATION_ID: 'plan.build.default',
+    }
+    const context = createMockContext() as BaseContext
+    const cache = createGithubLogCache()
+    const ciEnv: Record<string, string> = {}
+
+    enrichCIEnvFromGithubLogs(context, CI_LEVELS.JOB, ciEnv, cache)
+    expect(ciEnv.DD_GITHUB_JOB_NAME).toBe('Build (linux)')
+    expect(ciEnv.JOB_CHECK_RUN_ID).toBe('200')
+    expect(readFileSpy).toHaveBeenCalledTimes(1)
+
+    // Explicit env value wins and is not overwritten
+    const overrideEnv: Record<string, string> = {JOB_CHECK_RUN_ID: '999'}
+    enrichCIEnvFromGithubLogs(context, CI_LEVELS.JOB, overrideEnv, cache)
+    expect(overrideEnv.JOB_CHECK_RUN_ID).toBe('999')
+
+    // Pipeline level does not fill JOB_CHECK_RUN_ID
+    const pipelineEnv: Record<string, string> = {}
+    enrichCIEnvFromGithubLogs(context, CI_LEVELS.PIPELINE, pipelineEnv, cache)
+    expect(pipelineEnv.JOB_CHECK_RUN_ID).toBeUndefined()
+  })
+
+  test('enrichCIEnvFromGithubLogs stays silent when _diag is missing and DD_GITHUB_JOB_NAME is set', () => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
+      const error = new Error('ENOENT') as NodeJS.ErrnoException
+      error.code = 'ENOENT'
+      throw error
+    })
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'build',
+      DD_GITHUB_JOB_NAME: 'collide',
+      ACTIONS_ORCHESTRATION_ID: 'plan.build._1',
+    }
+    const context = createMockContext() as BaseContext
+    const ciEnv: Record<string, string> = {DD_GITHUB_JOB_NAME: 'collide'}
+    enrichCIEnvFromGithubLogs(context, CI_LEVELS.JOB, ciEnv)
+    expect(ciEnv.JOB_CHECK_RUN_ID).toBeUndefined()
+    expect(context.stderr.toString()).toBe('')
+    expect(context.stdout.toString()).toBe('')
+  })
+
+  test('enrichCIEnvFromGithubLogs fails closed on JOB_CHECK_RUN_ID when _diag is untrusted', () => {
+    const jobLog = `Job message: ${JSON.stringify({
+      jobDisplayName: 'shard (2)',
+      variables: {
+        'system.github.job': {value: 'shard', isSecret: false},
+        'system.orchestrationId': {value: 'plan.shard._2', isSecret: false},
+      },
+      contextData: {job: {d: [{k: 'check_run_id', v: 777}]}},
+    })}`
+    mockDiagFixture(jobLog)
+
+    // Mismatched ACTIONS_ORCHESTRATION_ID -> must not trust check_run_id
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'shard',
+      DD_GITHUB_JOB_NAME: 'shard (1)',
+      ACTIONS_ORCHESTRATION_ID: 'plan.shard._1',
+    }
+    const orchMismatchEnv: Record<string, string> = {DD_GITHUB_JOB_NAME: 'shard (1)'}
+    enrichCIEnvFromGithubLogs(createMockContext() as BaseContext, CI_LEVELS.JOB, orchMismatchEnv)
+    expect(orchMismatchEnv.JOB_CHECK_RUN_ID).toBeUndefined()
+
+    // Absent ACTIONS_ORCHESTRATION_ID + mismatched GITHUB_JOB -> must not trust check_run_id
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'nomatrix',
+      DD_GITHUB_JOB_NAME: 'nomatrix',
+    }
+    const jobMismatchEnv: Record<string, string> = {DD_GITHUB_JOB_NAME: 'nomatrix'}
+    enrichCIEnvFromGithubLogs(createMockContext() as BaseContext, CI_LEVELS.JOB, jobMismatchEnv)
+    expect(jobMismatchEnv.JOB_CHECK_RUN_ID).toBeUndefined()
+
+    // Absent ACTIONS_ORCHESTRATION_ID + unset GITHUB_JOB -> must not trust check_run_id
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      DD_GITHUB_JOB_NAME: 'shard (2)',
+    }
+    const jobUnsetEnv: Record<string, string> = {DD_GITHUB_JOB_NAME: 'shard (2)'}
+    enrichCIEnvFromGithubLogs(createMockContext() as BaseContext, CI_LEVELS.JOB, jobUnsetEnv)
+    expect(jobUnsetEnv.JOB_CHECK_RUN_ID).toBeUndefined()
+
+    // Absent ACTIONS_ORCHESTRATION_ID + matching GITHUB_JOB -> trusted
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'shard',
+      DD_GITHUB_JOB_NAME: 'shard (2)',
+    }
+    const jobMatchEnv: Record<string, string> = {DD_GITHUB_JOB_NAME: 'shard (2)'}
+    enrichCIEnvFromGithubLogs(createMockContext() as BaseContext, CI_LEVELS.JOB, jobMatchEnv)
+    expect(jobMatchEnv.JOB_CHECK_RUN_ID).toBe('777')
   })
 })
 

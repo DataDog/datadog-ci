@@ -91,5 +91,6 @@ describe('CLI and SDK GitHub metadata parity', () => {
       jobId: sdk.tags['ci.job.id'],
       stepIndex: Number(sdk.ciEnv.DD_GITHUB_STEP_INDEX),
     }).toEqual(cli)
+    expect(sdk.ciEnv.JOB_CHECK_RUN_ID).toBe(cli.jobId)
   })
 })

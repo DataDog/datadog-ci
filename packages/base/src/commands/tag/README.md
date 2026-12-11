@@ -71,7 +71,7 @@ When running `datadog-ci tag --level job` on GitHub Actions, matrix jobs are aut
 - `ci.job.parallel.node.index`: 1-based leg index (when runner diagnostic logs are readable)
 - `ci.job.parallel.node.total`: total leg count (when runner diagnostic logs are readable)
 
-For `container:` jobs where runner diagnostic logs are not mounted, set `DD_GITHUB_JOB_NAME` so tags correlate to the matrix job (`ci.job.group` and `ci.job.parallel.type` are still derived from `ACTIONS_ORCHESTRATION_ID`). Any explicit value passed via `--tags`, `DD_TAGS`, or `--tags-file` overrides the corresponding auto-derived tag (for example, `--tags ci.job.parallel.type:shard`). Non-matrix jobs receive no parallelization tags.
+For `container:` jobs where runner diagnostic logs are not mounted, set `JOB_CHECK_RUN_ID: ${{ job.check_run_id }}` (and `DD_GITHUB_JOB_NAME` when needed for display-name correlation) in `env:` so tags correlate to the job (`ci.job.group` and `ci.job.parallel.type` are still derived from `ACTIONS_ORCHESTRATION_ID`). Any explicit value passed via `--tags`, `DD_TAGS`, or `--tags-file` overrides the corresponding auto-derived tag (for example, `--tags ci.job.parallel.type:shard`). Non-matrix jobs receive no parallelization tags.
 
 ### End-to-end testing process
 
