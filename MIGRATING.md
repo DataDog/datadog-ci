@@ -13,20 +13,20 @@ Node.js 20 reached EOL in April 2026.
 
 **Migration**: Upgrade Node.js to `22.18.0`+ or `24.2.0`+, or switch to a [standalone binary](/packages/datadog-ci/README.md#standalone-binary).
 
-### Packages are now ESM-only
-
-All published packages now declare `"type": "module"` and ship ESM-only output. This only affects you if you import `datadog-ci` programmatically as a library -- CLI users need no changes beyond running a supported Node.js version.
-
-- **CommonJS consumers (`require(...)`)**: Existing `require()` calls continue working on Node.js `^22.18.0 || >=24.2.0` through Node's unflagged `require(esm)` support, or you can switch to `await import(...)`.
-- **TypeScript**: If your project compiles with legacy `"moduleResolution": "node"`, update `tsconfig.json` to `"module": "nodenext"` and `"moduleResolution": "nodenext"` (or `"moduleResolution": "bundler"` if you bundle) so TypeScript resolves `"type": "module"` packages and `exports` subpaths.
-- **Test runners (such as Jest)**: Runners that replace Node's `require()` may fail to load ESM packages from `node_modules/@datadog/*`. Use a runner or configuration that supports ESM or native `require(esm)` (for example, Vitest, `node --test`, or Jest with ESM support or `transformIgnorePatterns` configured to transform `@datadog/*`).
-
 ### CLI changes
 
 #### `sbom upload` command
 
 - Removed the ignored `--env` CLI parameter (it had no effect).
   - **Migration**: Remove `--env` from any `datadog-ci sbom upload` invocations.
+
+### Packages are now ESM-only
+
+All published packages now declare `"type": "module"` and ship ESM-only output. This only affects you if you import `datadog-ci` programmatically as a library. CLI users need no changes beyond running a supported Node.js version.
+
+- **CommonJS consumers (`require(...)`)**: Existing `require()` calls continue working on Node.js `^22.18.0 || >=24.2.0` through Node's unflagged `require(esm)` support, or you can switch to `await import(...)`.
+- **TypeScript**: If your project compiles with legacy `"moduleResolution": "node"`, update `tsconfig.json` to `"module": "nodenext"` and `"moduleResolution": "nodenext"` (or `"moduleResolution": "bundler"` if you bundle) so TypeScript resolves `"type": "module"` packages and `exports` subpaths.
+- **Test runners (such as Jest)**: Runners that replace Node's `require()` may fail to load ESM packages from `node_modules/@datadog/*`. Use a runner or configuration that supports ESM or native `require(esm)` (for example, Vitest, `node --test`, or Jest with ESM support or `transformIgnorePatterns` configured to transform `@datadog/*`).
 
 ### Library API changes
 
