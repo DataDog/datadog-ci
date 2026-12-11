@@ -1,27 +1,29 @@
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
-
-const validateApiKey = jest.fn()
-jest.mock('@datadog/datadog-ci-base/helpers/apikey', () => ({
-  newApiKeyValidator: jest.fn().mockImplementation(() => ({
-    validateApiKey,
-  })),
+const {validateApiKey, handleSourceCodeIntegration, fromIni, promptInput} = vi.hoisted(() => ({
+  validateApiKey: vi.fn(),
+  handleSourceCodeIntegration: vi.fn(),
+  fromIni: vi.fn(),
+  promptInput: vi.fn().mockResolvedValue('123456'),
 }))
 
-const handleSourceCodeIntegration = jest.fn()
-jest.mock('@datadog/datadog-ci-base/helpers/serverless/source-code-integration', () => ({
+vi.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
+
+vi.mock('@datadog/datadog-ci-base/helpers/apikey', () => ({
+  // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+  newApiKeyValidator: vi.fn().mockImplementation(function () {
+    return {validateApiKey}
+  }),
+}))
+
+vi.mock('@datadog/datadog-ci-base/helpers/serverless/source-code-integration', () => ({
   handleSourceCodeIntegration,
 }))
 
-const fromIni = jest.fn()
-jest.mock('@aws-sdk/credential-providers', () => ({
+vi.mock('@aws-sdk/credential-providers', () => ({
   fromIni,
-  fromNodeProviderChain: jest.fn(
-    () => () => Promise.resolve({accessKeyId: 'access-key', secretAccessKey: 'secret-key'})
-  ),
+  fromNodeProviderChain: vi.fn(() => () => Promise.resolve({accessKeyId: 'access-key', secretAccessKey: 'secret-key'})),
 }))
 
-const promptInput = jest.fn().mockResolvedValue('123456')
-jest.mock('@inquirer/prompts', () => ({input: promptInput}))
+vi.mock('@inquirer/prompts', () => ({input: promptInput}))
 
 import type {ContainerDefinition} from '@aws-sdk/client-ecs'
 import type {FromIniInit} from '@aws-sdk/credential-provider-ini'
@@ -342,7 +344,7 @@ describe('ecs-fargate instrument', () => {
         '--api-key-secret-arn',
         MOCK_API_KEY_SECRET_ARN,
         '--config',
-        `${__dirname}/config/datadog-ci.json`,
+        `${import.meta.dirname}/config/datadog-ci.json`,
       ])
 
       expect(code).toBe(0)
@@ -366,7 +368,7 @@ describe('ecs-fargate instrument', () => {
         '--api-key-secret-arn',
         MOCK_API_KEY_SECRET_ARN,
         '--config',
-        `${__dirname}/config/datadog-ci.json`,
+        `${import.meta.dirname}/config/datadog-ci.json`,
         '--service',
         'from-cli',
       ])
@@ -386,7 +388,7 @@ describe('ecs-fargate instrument', () => {
         '--api-key-secret-arn',
         MOCK_API_KEY_SECRET_ARN,
         '--config',
-        `${__dirname}/config/datadog-ci.json`,
+        `${import.meta.dirname}/config/datadog-ci.json`,
       ])
 
       expect(code).toBe(0)
@@ -398,7 +400,7 @@ describe('ecs-fargate instrument', () => {
         '--api-key-secret-arn',
         MOCK_API_KEY_SECRET_ARN,
         '--config',
-        `${__dirname}/config/does-not-exist.json`,
+        `${import.meta.dirname}/config/does-not-exist.json`,
       ])
 
       expect(code).toBe(1)

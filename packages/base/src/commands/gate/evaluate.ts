@@ -1,9 +1,9 @@
-import {Command, Option} from 'clipanion'
-
 import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
 import * as validation from '@datadog/datadog-ci-base/helpers/validation'
+import {Command, Option} from 'clipanion'
 
 import {BaseCommand} from '../..'
+import {orgActionAuth} from '../../helpers/auth'
 
 export class GateEvaluateCommand extends BaseCommand {
   public static paths = [['gate', 'evaluate']]
@@ -44,6 +44,8 @@ export class GateEvaluateCommand extends BaseCommand {
       ['Evaluate matching quality gate rules in Datadog without waiting', 'datadog-ci gate evaluate --no-wait'],
     ],
   })
+
+  public static authRequirement = orgActionAuth
 
   protected dryRun = Option.Boolean('--dry-run', false)
   protected failOnEmpty = Option.Boolean('--fail-on-empty', false)

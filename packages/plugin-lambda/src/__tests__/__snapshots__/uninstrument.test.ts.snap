@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`lambda uninstrument execute prints which functions failed to uninstrument without aborting when at least one function was uninstrumented correctly 1`] = `
+exports[`lambda > uninstrument > execute > prints which functions failed to uninstrument without aborting when at least one function was uninstrumented correctly 1`] = `
 "
 🐶 Uninstrumenting Lambda function
 
@@ -60,7 +60,7 @@ UpdateFunctionConfiguration -> arn:aws:lambda:us-east-2:123456789012:function:la
 "
 `;
 
-exports[`lambda uninstrument execute uninstrument multiple functions interactively 1`] = `
+exports[`lambda > uninstrument > execute > uninstrument multiple functions interactively 1`] = `
 "
 🐶 Uninstrumenting Lambda function
 [!] No AWS credentials found, let's set them up! Or you can re-run the command and supply the AWS credentials in the same way when you invoke the AWS CLI.
@@ -97,7 +97,7 @@ UpdateFunctionConfiguration -> arn:aws:lambda:sa-east-1:123456789012:function:la
 "
 `;
 
-exports[`lambda uninstrument execute uninstrument multiple specified functions interactively 1`] = `
+exports[`lambda > uninstrument > execute > uninstrument multiple specified functions interactively 1`] = `
 "
 🐶 Uninstrumenting Lambda function
 [!] No AWS credentials found, let's set them up! Or you can re-run the command and supply the AWS credentials in the same way when you invoke the AWS CLI.

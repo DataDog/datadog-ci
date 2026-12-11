@@ -60,6 +60,7 @@ cat > "$PLUGIN_DIR/package.json" <<EOF
     "url": "https://github.com/DataDog/datadog-ci.git",
     "directory": "$PLUGIN_DIR"
   },
+  "type": "module",
   "main": "dist/bundle.js",
   "types": "dist/bundle.d.ts",
   "exports": {

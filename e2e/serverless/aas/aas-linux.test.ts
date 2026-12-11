@@ -1,7 +1,6 @@
 import crypto from 'node:crypto'
 
 import {DATADOG_CI_COMMAND, execPromise, execPromiseWithRetries} from '../../helpers/exec'
-
 import {checkTelemetryFlowing} from '../helpers/telemetry-checker'
 import {triggerTraffic} from '../helpers/traffic'
 
@@ -94,7 +93,7 @@ describeOrSkip('aas (Linux)', () => {
       version: runId,
       tags: [`one_e2e_run_id:${runId}`],
     })
-  }, 600_000)
+  }, 900_000)
 
   it('instrument is idempotent', async () => {
     const result = await execPromiseWithRetries(instrumentCommand, {

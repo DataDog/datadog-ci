@@ -7,11 +7,11 @@ import Ajv from 'ajv'
 import addFormats from 'ajv-formats'
 import {PackageURL} from 'packageurl-js'
 
-import cycloneDxSchema14 from './json-schema/cyclonedx/bom-1.4.schema.json'
-import cycloneDxSchema15 from './json-schema/cyclonedx/bom-1.5.schema.json'
-import cycloneDxSchema16 from './json-schema/cyclonedx/bom-1.6.schema.json'
-import jsfSchema from './json-schema/jsf/jsf-0.82.schema.json'
-import spdxSchema from './json-schema/spdx/spdx.schema.json'
+import cycloneDxSchema14 from './json-schema/cyclonedx/bom-1.4.schema.json' with {type: 'json'}
+import cycloneDxSchema15 from './json-schema/cyclonedx/bom-1.5.schema.json' with {type: 'json'}
+import cycloneDxSchema16 from './json-schema/cyclonedx/bom-1.6.schema.json' with {type: 'json'}
+import jsfSchema from './json-schema/jsf/jsf-0.82.schema.json' with {type: 'json'}
+import spdxSchema from './json-schema/spdx/spdx.schema.json' with {type: 'json'}
 import {DependencyLanguage} from './types'
 
 /**

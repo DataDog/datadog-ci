@@ -1,13 +1,14 @@
 import fs from 'fs'
 
-import {Command, Option} from 'clipanion'
-import upath from 'upath'
-
 import {BaseCommand} from '@datadog/datadog-ci-base'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
 import {toBoolean} from '@datadog/datadog-ci-base/helpers/env'
 import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
 import * as validation from '@datadog/datadog-ci-base/helpers/validation'
+import {Command, Option} from 'clipanion'
+import upath from 'upath'
+
+import {noAuth} from '../../helpers/auth'
 
 import {addDebugIdToPayloads, injectMissingDebugIds} from './debugId'
 import {findSourcemaps} from './findSourcemaps'
@@ -28,6 +29,8 @@ export class SourcemapsInjectCommand extends BaseCommand {
       ['Preview injection without modifying files', 'datadog-ci sourcemaps inject ./dist --dry-run'],
     ],
   })
+
+  public static authRequirement = noAuth
 
   private basePath = Option.String({required: true})
   private dryRun = Option.Boolean('--dry-run', false)

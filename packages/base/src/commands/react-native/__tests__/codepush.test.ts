@@ -1,13 +1,12 @@
 import {readFileSync} from 'fs'
 
-import {Cli} from 'clipanion'
-
 import {createMockContext, getEnvVarPlaceholders} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+import {Cli} from 'clipanion'
 
 import {ReactNativeCodepushCommand} from '../codepush'
 
-jest.mock('child_process', () => ({
-  exec: jest.fn().mockImplementation((command: string, callback) => {
+vi.mock('child_process', () => ({
+  exec: vi.fn().mockImplementation((command: string, callback) => {
     const commandArgs = command.split(' ')
     const appNameIndex = commandArgs.findIndex((arg) => arg === '--app') + 1
     const appName = commandArgs[appNameIndex]
@@ -56,7 +55,7 @@ jest.mock('child_process', () => ({
   }),
 }))
 
-const runCLI = async (appName: string, options?: {uploadBundle?: boolean}) => {
+const runCLI = async (appName: string, options?: {platform?: string; uploadBundle?: boolean}) => {
   const cli = new Cli()
   cli.register(ReactNativeCodepushCommand)
 
@@ -67,7 +66,7 @@ const runCLI = async (appName: string, options?: {uploadBundle?: boolean}) => {
     'react-native',
     'codepush',
     '--platform',
-    'ios',
+    options?.platform ?? 'ios',
     '--service',
     'com.myapp',
     '--sourcemap',
@@ -90,6 +89,15 @@ const runCLI = async (appName: string, options?: {uploadBundle?: boolean}) => {
 
 describe('codepush', () => {
   describe('execute', () => {
+    it('rejects Vega as a CodePush platform', async () => {
+      const {context, code} = await runCLI('FakeOrg/FakeApp', {platform: 'vega'})
+
+      expect(code).toBe(1)
+      expect(context.stderr.toString()).toContain(
+        'Platform vega is not supported.\nSupported platforms are ios and android.'
+      )
+    })
+
     it('calls the upload command with a correct version number from the codepush history', async () => {
       const {context, code} = await runCLI('FakeOrg/FakeApp')
       // Uncomment these lines for debugging failing script

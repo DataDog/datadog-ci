@@ -466,7 +466,7 @@ const unwindCodeSlots = (op: number, info: number, version: number): number => {
 /** Checks opcode widths and prolog offsets to catch some corrupt counts that would include unrelated bytes. */
 const validateUnwindCodes = (reader: PeReader, unwindInfo: number, codeCount: number, version: number) => {
   const sizeOfProlog = reader.u8(unwindInfo + UNWIND_INFO_SIZE_OF_PROLOG_OFFSET)
-  for (let slot = 0; slot < codeCount; ) {
+  for (let slot = 0; slot < codeCount;) {
     const code = unwindInfo + UNWIND_INFO_HEADER_SIZE + slot * UNWIND_CODE_SIZE
     const opAndInfo = reader.u8(code + UNWIND_CODE_OP_OFFSET)
     const op = opAndInfo & 0xf

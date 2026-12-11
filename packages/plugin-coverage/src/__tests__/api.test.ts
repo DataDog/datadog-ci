@@ -1,3 +1,4 @@
+/* oxlint-disable prefer-arrow/prefer-arrow-functions -- `new FormData()` requires a constructible mock */
 import fs from 'fs'
 import {PassThrough} from 'stream'
 import zlib from 'zlib'
@@ -6,29 +7,31 @@ import FormData from 'form-data'
 
 import {uploadCodeCoverageReport} from '../api'
 
-jest.mock('fs')
-jest.mock('zlib')
+vi.mock('fs')
+vi.mock('zlib')
 
-jest.mock('form-data', () => {
-  return jest.fn().mockImplementation(() => ({
-    append: jest.fn(),
-    getHeaders: jest.fn().mockReturnValue({'content-type': 'multipart/form-data'}),
-  }))
-})
+vi.mock('form-data', () => ({
+  default: vi.fn(function () {
+    return {
+      append: vi.fn(),
+      getHeaders: vi.fn().mockReturnValue({'content-type': 'multipart/form-data'}),
+    }
+  }),
+}))
 
 describe('uploadCodeCoverageReport', () => {
   it('removes leading dot from report filenames', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const fsMock = jest.mocked(fs)
-    const zlibMock = jest.mocked(zlib)
+    const fsMock = vi.mocked(fs)
+    const zlibMock = vi.mocked(zlib)
 
     const mockStream = new PassThrough()
     fsMock.createReadStream.mockReturnValueOnce(mockStream as unknown as fs.ReadStream)
     zlibMock.createGzip.mockReturnValueOnce(mockStream as unknown as zlib.Gzip)
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -36,7 +39,9 @@ describe('uploadCodeCoverageReport', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       hostname: 'test-host',
@@ -81,17 +86,17 @@ describe('uploadCodeCoverageReport', () => {
   })
 
   it('sets base path in event', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const fsMock = jest.mocked(fs)
-    const zlibMock = jest.mocked(zlib)
+    const fsMock = vi.mocked(fs)
+    const zlibMock = vi.mocked(zlib)
 
     const mockStream = new PassThrough()
     fsMock.createReadStream.mockReturnValueOnce(mockStream as unknown as fs.ReadStream)
     zlibMock.createGzip.mockReturnValueOnce(mockStream as unknown as zlib.Gzip)
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -99,7 +104,9 @@ describe('uploadCodeCoverageReport', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       hostname: 'test-host',
@@ -133,17 +140,17 @@ describe('uploadCodeCoverageReport', () => {
   })
 
   it('includes report.flags in event when flags provided', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const fsMock = jest.mocked(fs)
-    const zlibMock = jest.mocked(zlib)
+    const fsMock = vi.mocked(fs)
+    const zlibMock = vi.mocked(zlib)
 
     const mockStream = new PassThrough()
     fsMock.createReadStream.mockReturnValueOnce(mockStream as unknown as fs.ReadStream)
     zlibMock.createGzip.mockReturnValueOnce(mockStream as unknown as zlib.Gzip)
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -151,7 +158,9 @@ describe('uploadCodeCoverageReport', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       hostname: 'test-host',
@@ -171,23 +180,23 @@ describe('uploadCodeCoverageReport', () => {
     await uploader(payload)
 
     const eventCall = appendMock.mock.calls.find((call) => call[0] === 'event')
-    const eventJson = JSON.parse(eventCall[1])
+    const eventJson = JSON.parse(eventCall?.[1])
 
     expect(eventJson['report.flags']).toEqual(['type:unit-tests', 'jvm-21'])
   })
 
   it('does not include report.flags when flags not provided', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const fsMock = jest.mocked(fs)
-    const zlibMock = jest.mocked(zlib)
+    const fsMock = vi.mocked(fs)
+    const zlibMock = vi.mocked(zlib)
 
     const mockStream = new PassThrough()
     fsMock.createReadStream.mockReturnValueOnce(mockStream as unknown as fs.ReadStream)
     zlibMock.createGzip.mockReturnValueOnce(mockStream as unknown as zlib.Gzip)
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -195,7 +204,9 @@ describe('uploadCodeCoverageReport', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       hostname: 'test-host',
@@ -215,23 +226,23 @@ describe('uploadCodeCoverageReport', () => {
     await uploader(payload)
 
     const eventCall = appendMock.mock.calls.find((call) => call[0] === 'event')
-    const eventJson = JSON.parse(eventCall[1])
+    const eventJson = JSON.parse(eventCall?.[1])
 
     expect(eventJson).not.toHaveProperty('report.flags')
   })
 
   it('includes report.ignored_source_paths in event when ignored source paths provided', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const fsMock = jest.mocked(fs)
-    const zlibMock = jest.mocked(zlib)
+    const fsMock = vi.mocked(fs)
+    const zlibMock = vi.mocked(zlib)
 
     const mockStream = new PassThrough()
     fsMock.createReadStream.mockReturnValueOnce(mockStream as unknown as fs.ReadStream)
     zlibMock.createGzip.mockReturnValueOnce(mockStream as unknown as zlib.Gzip)
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -239,7 +250,9 @@ describe('uploadCodeCoverageReport', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       hostname: 'test-host',
@@ -260,7 +273,7 @@ describe('uploadCodeCoverageReport', () => {
     await uploader(payload)
 
     const eventCall = appendMock.mock.calls.find((call) => call[0] === 'event')
-    const eventJson = JSON.parse(eventCall[1])
+    const eventJson = JSON.parse(eventCall?.[1])
 
     // Must be a JSON array: a joined string is not the canonical wire form and the intake
     // will not read it as a list of patterns.
@@ -272,17 +285,17 @@ describe('uploadCodeCoverageReport', () => {
   // A single pattern is the case a refactor is most likely to "simplify" into a bare string,
   // which the intake would then ignore, silently reinstating the configured `ignore` list.
   it('sends a single ignored source path as an array, not a string', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const fsMock = jest.mocked(fs)
-    const zlibMock = jest.mocked(zlib)
+    const fsMock = vi.mocked(fs)
+    const zlibMock = vi.mocked(zlib)
 
     const mockStream = new PassThrough()
     fsMock.createReadStream.mockReturnValueOnce(mockStream as unknown as fs.ReadStream)
     zlibMock.createGzip.mockReturnValueOnce(mockStream as unknown as zlib.Gzip)
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -290,7 +303,9 @@ describe('uploadCodeCoverageReport', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       hostname: 'test-host',
@@ -311,25 +326,25 @@ describe('uploadCodeCoverageReport', () => {
     await uploader(payload)
 
     const eventCall = appendMock.mock.calls.find((call) => call[0] === 'event')
-    expect(eventCall[1]).toContain('"report.ignored_source_paths":["**/generated/**"]')
+    expect(eventCall?.[1]).toContain('"report.ignored_source_paths":["**/generated/**"]')
 
-    const eventJson = JSON.parse(eventCall[1])
+    const eventJson = JSON.parse(eventCall?.[1])
     expect(Array.isArray(eventJson['report.ignored_source_paths'])).toBe(true)
     expect(eventJson['report.ignored_source_paths']).toEqual(['**/generated/**'])
   })
 
   it('omits report.ignored_source_paths when it is not an array', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const fsMock = jest.mocked(fs)
-    const zlibMock = jest.mocked(zlib)
+    const fsMock = vi.mocked(fs)
+    const zlibMock = vi.mocked(zlib)
 
     const mockStream = new PassThrough()
     fsMock.createReadStream.mockReturnValueOnce(mockStream as unknown as fs.ReadStream)
     zlibMock.createGzip.mockReturnValueOnce(mockStream as unknown as zlib.Gzip)
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -337,7 +352,9 @@ describe('uploadCodeCoverageReport', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       hostname: 'test-host',
@@ -359,7 +376,7 @@ describe('uploadCodeCoverageReport', () => {
     await uploader(payload)
 
     const eventCall = appendMock.mock.calls.find((call) => call[0] === 'event')
-    const eventJson = JSON.parse(eventCall[1])
+    const eventJson = JSON.parse(eventCall?.[1])
 
     // The rest of the event is unaffected: dropping the tag must not disturb the upload.
     expect(eventJson).not.toHaveProperty('report.ignored_source_paths')
@@ -367,17 +384,17 @@ describe('uploadCodeCoverageReport', () => {
   })
 
   it('does not include report.ignored_source_paths when ignored source paths not provided', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const fsMock = jest.mocked(fs)
-    const zlibMock = jest.mocked(zlib)
+    const fsMock = vi.mocked(fs)
+    const zlibMock = vi.mocked(zlib)
 
     const mockStream = new PassThrough()
     fsMock.createReadStream.mockReturnValueOnce(mockStream as unknown as fs.ReadStream)
     zlibMock.createGzip.mockReturnValueOnce(mockStream as unknown as zlib.Gzip)
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -385,7 +402,9 @@ describe('uploadCodeCoverageReport', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       hostname: 'test-host',
@@ -406,23 +425,23 @@ describe('uploadCodeCoverageReport', () => {
     await uploader(payload)
 
     const eventCall = appendMock.mock.calls.find((call) => call[0] === 'event')
-    const eventJson = JSON.parse(eventCall[1])
+    const eventJson = JSON.parse(eventCall?.[1])
 
     expect(eventJson).not.toHaveProperty('report.ignored_source_paths')
   })
 
   it('sends file_fixes as gzipped attachment when fileFixesCompressed provided', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const fsMock = jest.mocked(fs)
-    const zlibMock = jest.mocked(zlib)
+    const fsMock = vi.mocked(fs)
+    const zlibMock = vi.mocked(zlib)
 
     const mockStream = new PassThrough()
     fsMock.createReadStream.mockReturnValueOnce(mockStream as unknown as fs.ReadStream)
     zlibMock.createGzip.mockReturnValueOnce(mockStream as unknown as zlib.Gzip)
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -430,7 +449,9 @@ describe('uploadCodeCoverageReport', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const fileFixesCompressed = Buffer.from('fake-gzipped-data')
 
@@ -453,28 +474,28 @@ describe('uploadCodeCoverageReport', () => {
 
     // file_fixes should NOT be in event.json
     const eventCall = appendMock.mock.calls.find((call) => call[0] === 'event')
-    const eventJson = JSON.parse(eventCall[1])
+    const eventJson = JSON.parse(eventCall?.[1])
     expect(eventJson).not.toHaveProperty('file_fixes')
 
     // file_fixes should be sent as a gzipped attachment
     const fileFixesCall = appendMock.mock.calls.find((call) => call[0] === 'file_fixes')
     expect(fileFixesCall).toBeDefined()
-    expect(fileFixesCall[1]).toEqual(fileFixesCompressed)
-    expect(fileFixesCall[2]).toEqual({filename: 'file_fixes.json.gz'})
+    expect(fileFixesCall?.[1]).toEqual(fileFixesCompressed)
+    expect(fileFixesCall?.[2]).toEqual({filename: 'file_fixes.json.gz'})
   })
 
   it('does not send file_fixes attachment when fileFixesCompressed not provided', async () => {
-    const requestMock = jest.fn().mockResolvedValue({status: 200})
+    const requestMock = vi.fn().mockResolvedValue({status: 200})
 
-    const fsMock = jest.mocked(fs)
-    const zlibMock = jest.mocked(zlib)
+    const fsMock = vi.mocked(fs)
+    const zlibMock = vi.mocked(zlib)
 
     const mockStream = new PassThrough()
     fsMock.createReadStream.mockReturnValueOnce(mockStream as unknown as fs.ReadStream)
     zlibMock.createGzip.mockReturnValueOnce(mockStream as unknown as zlib.Gzip)
 
-    const appendMock = jest.fn()
-    const getHeadersMock = jest.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
+    const appendMock = vi.fn()
+    const getHeadersMock = vi.fn().mockReturnValue({'Content-Type': 'multipart/form-data'})
     const formMock = {
       append: appendMock,
       getHeaders: getHeadersMock,
@@ -482,7 +503,9 @@ describe('uploadCodeCoverageReport', () => {
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore override constructor
-    FormData.mockImplementation(() => formMock)
+    FormData.mockImplementation(function () {
+      return formMock
+    })
 
     const payload = {
       hostname: 'test-host',
@@ -507,7 +530,7 @@ describe('uploadCodeCoverageReport', () => {
 
     // And it should not be in event.json either
     const eventCall = appendMock.mock.calls.find((call) => call[0] === 'event')
-    const eventJson = JSON.parse(eventCall[1])
+    const eventJson = JSON.parse(eventCall?.[1])
     expect(eventJson).not.toHaveProperty('file_fixes')
   })
 })

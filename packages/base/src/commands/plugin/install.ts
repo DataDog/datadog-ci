@@ -1,9 +1,9 @@
 import {Command, Option} from 'clipanion'
 
+import {BaseCommand} from '../..'
+import {noAuth} from '../../helpers/auth'
 import {messageBox} from '../../helpers/message-box'
 import {installPlugin, scopeToPackageName} from '../../helpers/plugin'
-
-import {BaseCommand} from '../..'
 
 export class PluginInstallCommand extends BaseCommand {
   public static paths = [['plugin', 'install']]
@@ -28,6 +28,8 @@ export class PluginInstallCommand extends BaseCommand {
       ],
     ],
   })
+
+  public static authRequirement = noAuth
 
   // Positional
   public packageOrScope = Option.String()

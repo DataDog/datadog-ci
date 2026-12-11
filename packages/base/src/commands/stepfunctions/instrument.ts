@@ -1,8 +1,8 @@
 import {Command, Option} from 'clipanion'
 
-import {executePluginCommand} from '../../helpers/plugin'
-
 import {BaseCommand} from '../..'
+import {customAuth, getCloudCredentialsOnlyAuthHelp} from '../../helpers/auth'
+import {executePluginCommand} from '../../helpers/plugin'
 
 export class StepfunctionsInstrumentCommand extends BaseCommand {
   public static paths = [['stepfunctions', 'instrument']]
@@ -26,6 +26,8 @@ export class StepfunctionsInstrumentCommand extends BaseCommand {
       ],
     ],
   })
+
+  public static authRequirement = customAuth(getCloudCredentialsOnlyAuthHelp('AWS credentials'))
 
   protected dryRun = Option.Boolean('-d,--dry-run', false)
   protected environment = Option.String('-e,--env')

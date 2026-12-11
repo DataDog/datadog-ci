@@ -1,6 +1,6 @@
 {
   "name": "@datadog/datadog-ci-plugin-terraform",
-  "version": "5.27.0",
+  "version": "5.30.0",
   "description": "Datadog CI plugin for `terraform` commands",
   "license": "Apache-2.0",
   "keywords": [
@@ -19,6 +19,7 @@
     "url": "https://github.com/DataDog/datadog-ci.git",
     "directory": "packages/plugin-terraform"
   },
+  "type": "module",
   "main": "dist/bundle.js",
   "types": "dist/bundle.d.ts",
   "exports": {
@@ -51,7 +52,6 @@
   },
   "devDependencies": {
     "@datadog/datadog-ci-base": "workspace:*",
-    "@types/jest": "29.5.3",
     "chalk": "3.0.0",
     "form-data": "4.0.6",
     "simple-git": "4.0.2",

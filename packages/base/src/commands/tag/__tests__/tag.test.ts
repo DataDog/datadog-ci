@@ -3,7 +3,7 @@ import fs from 'fs'
 import {Cli} from 'clipanion'
 
 import {createMockContext, getEnvVarPlaceholders} from '../../../helpers/__tests__/testing-tools'
-
+import * as utils from '../../../helpers/utils'
 import {TagCommand} from '../tag'
 
 const fixturesPath = './src/commands/tag/__tests__/fixtures'
@@ -31,7 +31,28 @@ describe('execute', () => {
   }
 
   afterEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
+  })
+
+  test.each([
+    {args: [], attempts: 6, exitCode: 1},
+    {args: ['--no-retry'], attempts: 1, exitCode: 1},
+    {args: ['--no-retry', '--no-fail'], attempts: 1, exitCode: 0},
+  ])('makes $attempts requests after rate limiting with $args', async ({args, attempts, exitCode}) => {
+    const request = vi.fn().mockRejectedValue({response: {status: 429}})
+    const builder = vi.spyOn(utils, 'getRequestBuilder').mockReturnValue(request)
+    vi.useFakeTimers()
+    try {
+      const env = {BUILDKITE: 'true', BUILDKITE_BUILD_ID: 'build', BUILDKITE_JOB_ID: 'job'}
+      const result = runCLI('pipeline', ['team:backend'], env, args)
+      await vi.runAllTimersAsync()
+      const {code} = await result
+      expect(request).toHaveBeenCalledTimes(attempts)
+      expect(code).toBe(exitCode)
+    } finally {
+      vi.useRealTimers()
+      builder.mockRestore()
+    }
   })
 
   test('should fail if an invalid level given', async () => {
@@ -127,7 +148,7 @@ describe('execute', () => {
   })
 
   test('step level works for github actions', async () => {
-    jest.spyOn(fs, 'readdirSync').mockReturnValue([
+    vi.spyOn(fs, 'readdirSync').mockReturnValue([
       {
         name: 'Worker_1.log' as any,
         isFile: () => true,
@@ -141,7 +162,7 @@ describe('execute', () => {
         path: '',
       },
     ])
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(
       `[2025-09-15 10:14:00Z INFO Worker] Job message:\n${JSON.stringify({
         jobDisplayName: 'real job name',
         steps: [{contextName: '__checkout'}, {contextName: '__run'}],
@@ -166,7 +187,7 @@ describe('execute', () => {
     expect(out).toContain('"ci_level": 3')
     expect(out).toContain('"DD_GITHUB_JOB_NAME": "real job name"')
     expect(out).toContain('"DD_GITHUB_STEP_INDEX": "1"')
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('should fail if no tags provided', async () => {
@@ -290,7 +311,7 @@ describe('execute', () => {
   })
 
   test('enriches each level independently for github (job,step)', async () => {
-    jest.spyOn(fs, 'readdirSync').mockReturnValue([
+    vi.spyOn(fs, 'readdirSync').mockReturnValue([
       {
         name: 'Worker_1.log' as any,
         isFile: () => true,
@@ -304,7 +325,7 @@ describe('execute', () => {
         path: '',
       },
     ])
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(
       `[2025-09-15 10:14:00Z INFO Worker] Job message:\n${JSON.stringify({
         jobDisplayName: 'real job name',
         steps: [{contextName: '__checkout'}, {contextName: '__run'}],
@@ -331,13 +352,13 @@ describe('execute', () => {
     // step index only belongs on the step request; both carry the resolved job name
     expect(out).toContain('"DD_GITHUB_STEP_INDEX": "1"')
     expect(out).toContain('"DD_GITHUB_JOB_NAME": "real job name"')
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('earlier levels are still sent before a fatal level aborts the rest', async () => {
     // Force `step` enrichment to fail regardless of the host machine's filesystem layout
     // (real GitHub Actions runners may have Worker_*.log files under the well-known fallback dirs).
-    jest.spyOn(fs, 'readdirSync').mockImplementation(() => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
       const error = new Error('ENOENT') as NodeJS.ErrnoException
       error.code = 'ENOENT'
       throw error
@@ -364,7 +385,7 @@ describe('execute', () => {
   test('a fatal setup error exits non-zero even with --no-fail', async () => {
     // --no-fail only tolerates a failed submission, not a setup error (missing GitHub logs here),
     // matching the original single-level behavior.
-    jest.spyOn(fs, 'readdirSync').mockImplementation(() => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
       const error = new Error('ENOENT') as NodeJS.ErrnoException
       error.code = 'ENOENT'
       throw error
@@ -388,7 +409,7 @@ describe('execute', () => {
   })
 
   test('should try to determine github job display name', async () => {
-    jest.spyOn(fs, 'readdirSync').mockReturnValue([
+    vi.spyOn(fs, 'readdirSync').mockReturnValue([
       {
         name: 'Worker_2.log' as any,
         isFile: () => true,
@@ -402,7 +423,7 @@ describe('execute', () => {
         path: '',
       },
     ])
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(`{"jobDisplayName": "real job name"}`)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(`{"jobDisplayName": "real job name"}`)
     const result = await runCLI(
       'job',
       ['key:value'],

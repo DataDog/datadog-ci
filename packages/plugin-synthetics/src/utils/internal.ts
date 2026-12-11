@@ -1,4 +1,6 @@
+/// <reference path="../untyped-modules.d.ts" />
 import type {
+  Assertion,
   BaseResult,
   BasicAuthCredentials,
   BrowserServerResult,
@@ -21,19 +23,23 @@ import type {
   UserConfigOverride,
   LocalTestPayload,
 } from '../interfaces'
-import type {StringMap} from '@datadog/datadog-ci-base/helpers/env'
 
 import {toBoolean, toNumber} from '@datadog/datadog-ci-base/helpers/env'
 import {pick} from '@datadog/datadog-ci-base/helpers/utils'
+import levenshtein from 'fast-levenshtein'
 
 import {ExecutionRule} from '../interfaces'
 
 import {getStrictestExecutionRule, isResultSkippedBySelectiveRerun} from './public'
 
-const levenshtein = require('fast-levenshtein')
-
 export type RecursivePartial<T> = {
   [P in keyof T]?: RecursivePartial<T[P]>
+}
+
+export interface PageLevelVrt {
+  captureScreenshots?: boolean
+  fixedTime?: number
+  recordNetwork?: boolean
 }
 
 export const getDefaultConfig = (): DatadogCIConfig => {
@@ -111,6 +117,10 @@ export const isTimedOutRetry = (
 ): boolean => {
   return !!timedOut && (retries ?? 0) < (maxRetries ?? 0)
 }
+
+/** Renders an assertion's `target` or `actual`, which are objects for JSONPath and XPath assertions. */
+export const formatAssertionValue = (value: Assertion['target']): string =>
+  typeof value === 'object' && !(value instanceof Date) ? JSON.stringify(value) : String(value)
 
 export const isLocalTriggerConfig = (triggerConfig?: TriggerConfig): triggerConfig is LocalTriggerConfig => {
   return !!triggerConfig && 'localTestDefinition' in triggerConfig
@@ -334,7 +344,7 @@ export const validateAndParseOverrides = (overrides: string[] | undefined): Accu
         case 'variables':
           if (subKey) {
             acc[key] = acc[key] ?? {}
-            ;(acc[key] as StringMap)[subKey] = value
+            acc[key][subKey] = value
           } else {
             throw new Error(`No subkey found for ${key}`)
           }
@@ -392,6 +402,7 @@ export const getBasePayload = (test: Test, testOverrides?: UserConfigOverride): 
       'followRedirects',
       'headers',
       'locations',
+      'pageLevelVrt',
       'resourceUrlSubstitutionRegexes',
       'retry',
       'startUrlSubstitutionRegex',

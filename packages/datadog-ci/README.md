@@ -1,6 +1,6 @@
 # Datadog CI
 
-[![NPM Version](https://img.shields.io/npm/v/@datadog/datadog-ci)](https://www.npmjs.com/package/@datadog/datadog-ci) [![Continuous Integration](https://github.com/DataDog/datadog-ci/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/DataDog/datadog-ci/actions/workflows/ci.yml?query=branch%3Amaster) [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0) ![Node.js Version](https://img.shields.io/badge/Node.js-20+-green)
+[![NPM Version](https://img.shields.io/npm/v/@datadog/datadog-ci)](https://www.npmjs.com/package/@datadog/datadog-ci) [![Continuous Integration](https://github.com/DataDog/datadog-ci/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/DataDog/datadog-ci/actions/workflows/ci.yml?query=branch%3Amaster) [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0) ![Node.js Version](https://img.shields.io/badge/Node.js-22.18+-green)
 
 Execute commands from your Continuous Integration (CI) and Continuous Delivery (CD) pipelines to integrate with existing Datadog products.
 
@@ -125,6 +125,13 @@ The following `<scope>` and `<command>` values are available.
 
 - `upload`: Upload iOS dSYM files for Error Tracking (macOS only).
 
+#### `ecs-fargate`
+
+<sub>**README:** [📚](/packages/plugin-ecs-fargate) | **Documentation:** [🔗](https://docs.datadoghq.com/integrations/aws-fargate/) | **Plugin:** `@datadog/datadog-ci-plugin-ecs-fargate`</sub>
+
+- `instrument`: Apply Datadog instrumentation to an Amazon ECS Fargate task definition.
+- `uninstrument`: Revert Datadog instrumentation from an Amazon ECS Fargate task definition.
+
 #### `flutter-symbols`
 
 <sub>**README:** [📚](/packages/base/src/commands/flutter-symbols) | **Documentation:** [🔗](https://docs.datadoghq.com/real_user_monitoring/error_tracking/flutter/)</sub>
@@ -155,6 +162,12 @@ The following `<scope>` and `<command>` values are available.
 
 - `upload`: Upload JUnit test reports for Test Visibility.
 
+#### `jvm-mappings`
+
+<sub>**README:** [📚](/packages/base/src/commands/jvm-mappings) | **Documentation:** [🔗](https://docs.datadoghq.com/real_user_monitoring/application_monitoring/maui/error_tracking/)</sub>
+
+- `upload`: Upload a JVM (R8 or ProGuard) mapping file, keyed by a build ID, for Error Tracking.
+
 #### `lambda`
 
 <sub>**README:** [📚](/packages/plugin-lambda) | **Documentation:** [🔗](https://docs.datadoghq.com/serverless/aws_lambda/) | **Plugin:** `@datadog/datadog-ci-plugin-lambda`</sub>
@@ -168,6 +181,12 @@ The following `<scope>` and `<command>` values are available.
 <sub>**README:** [📚](/packages/base/src/commands/measure) | **Documentation:** [🔗](https://docs.datadoghq.com/continuous_integration/pipelines/custom_tags_and_measures/)</sub>
 
 - Add measures to a CI Visibility pipeline trace or job span in Datadog.
+
+#### `ndk-symbols`
+
+<sub>**README:** [📚](/packages/base/src/commands/ndk-symbols) | **Documentation:** [🔗](https://docs.datadoghq.com/real_user_monitoring/application_monitoring/maui/error_tracking/)</sub>
+
+- `upload`: Upload Android native libraries (NDK symbol files) for Error Tracking.
 
 #### `pe-symbols`
 
@@ -259,13 +278,6 @@ The following are **beta** commands, you can enable them with with `DD_BETA_COMM
 - `correlate-image`: Correlate an image from a CD provider with its source commit. [🔗](https://docs.datadoghq.com/continuous_delivery/deployments/argocd#correlate-images-with-source-code)
 - `gate`: Evaluate a Deployment Gate. [🔗](https://docs.datadoghq.com/deployment_gates/)
 
-#### `ecs-fargate`
-
-<sub>**README:** [📚](/packages/plugin-ecs-fargate) | **Documentation:** [🔗](https://docs.datadoghq.com/integrations/aws-fargate/) | **Plugin:** `@datadog/datadog-ci-plugin-ecs-fargate`</sub>
-
-- `instrument`: Apply Datadog instrumentation to an Amazon ECS Fargate task definition.
-- `uninstrument`: Revert Datadog instrumentation from an Amazon ECS Fargate task definition.
-
 #### `elf-symbols`
 
 <sub>**README:** [📚](/packages/base/src/commands/elf-symbols) | **Documentation:** [🔗](https://docs.datadoghq.com/profiler/enabling/ddprof/)</sub>
@@ -283,6 +295,87 @@ The following are **beta** commands, you can enable them with with `DD_BETA_COMM
 <sub>**README:** [📚](/packages/base/src/commands/wasm-sourcemaps)</sub>
 
 - `upload`: Upload WebAssembly source maps (`*.wasm.map`) for Error Tracking, identified by service, version, and module URL.
+
+### Authentication
+
+`datadog-ci` reads Datadog credentials from environment variables:
+
+| Credential | Environment variables | Sent as |
+| --- | --- | --- |
+| API key | `DD_API_KEY` or `DATADOG_API_KEY` | `DD-API-KEY` header |
+| Application key | `DD_APP_KEY` or `DATADOG_APP_KEY` | `DD-APPLICATION-KEY` header |
+| Access token | `DD_ACCESS_TOKEN` or `DATADOG_ACCESS_TOKEN` | `Authorization: Bearer <token>` header |
+
+When both forms of a variable are set, `DATADOG_*` takes precedence.
+
+Commands that communicate with Datadog fall into two groups: commands that only **send telemetry** to your org, and commands that **call Datadog API endpoints**, which can also send telemetry.
+
+Run `datadog-ci <command> --help` to see which credentials a command needs.
+
+- Sending telemetry requires an **API key** only.
+  - With [Workload Identity Federation][wif-docs], use an **intake mapping** to produce short-lived API keys.
+- Calling Datadog API endpoints requires either an **API key and an application key**, or an **access token**.
+  - With [Workload Identity Federation][wif-docs], use an **identity mapping** to produce short-lived access tokens.
+
+> [!NOTE]
+> Use a long-lived API key for Serverless `instrument` commands that save an API key in the instrumented service (`aas`, `cloud-run`, `container-app`, `ecs-fargate`, and `lambda`).
+>
+> Short-lived keys from an intake mapping would pass the initial setup validation, but your service would silently stop sending telemetry after the key expires.
+
+[wif-docs]: https://docs.datadoghq.com/account_management/workload_identity_federation/
+
+#### GitHub Actions with Workload Identity Federation
+
+The [`datadog-workload-identity-federation-github-action`](https://github.com/DataDog/datadog-workload-identity-federation-github-action) exchanges the workflow's GitHub OIDC token for Datadog credentials, so no Datadog keys are stored as GitHub secrets. Its `intake` action returns an API key (`api_key` output) and its `identity` action returns an access token (`access_token` output). Both need the `id-token: write` permission and the UUID of your Datadog organization.
+
+Before using it, an administrator on your Datadog organization must create mappings with the GitHub OIDC token claims you want to allow. For example, to allow any branch of a workflow in your repository:
+
+| Claim | Pattern |
+| --- | --- |
+| `sub` | `repo:<owner>/<repo>:ref:refs/heads/.*` |
+| `job_workflow_ref` | `<owner>/<repo>/\.github/workflows/<workflow>\.yml@.*` |
+| `repository` | `<owner>/<repo>` |
+
+Then get the credentials in your workflow:
+
+```yaml
+jobs:
+  datadog:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Needed to federate the GitHub OIDC token.
+    steps:
+      - uses: actions/checkout@v6
+
+      # Intake mapping: a short-lived API key for data uploads.
+      - name: Get a Datadog API key
+        id: datadog-intake
+        uses: DataDog/datadog-workload-identity-federation-github-action/intake@v1
+        with:
+          org_uuid: <your-org-uuid>
+          site: datadoghq.com
+
+      # Identity mapping: an access token for org actions.
+      - name: Get a Datadog access token
+        id: datadog-identity
+        uses: DataDog/datadog-workload-identity-federation-github-action/identity@v1
+        with:
+          org_uuid: <your-org-uuid>
+          site: datadoghq.com
+
+      - name: Upload git metadata (API key)
+        run: npx @datadog/datadog-ci git-metadata upload
+        env:
+          DD_API_KEY: ${{ steps.datadog-intake.outputs.api_key }}
+          DD_SITE: datadoghq.com
+
+      - name: Run Synthetic tests (access token)
+        run: npx @datadog/datadog-ci synthetics run-tests
+        env:
+          DD_ACCESS_TOKEN: ${{ steps.datadog-identity.outputs.access_token }}
+          DD_SITE: datadoghq.com
+```
 
 ### FIPS support
 

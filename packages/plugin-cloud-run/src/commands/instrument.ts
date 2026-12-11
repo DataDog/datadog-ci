@@ -23,6 +23,8 @@ import {
   DD_LLMOBS_ML_APP_ENV_VAR,
 } from '@datadog/datadog-ci-base/helpers/serverless/constants'
 import {handleSourceCodeIntegration} from '@datadog/datadog-ci-base/helpers/serverless/source-code-integration'
+import {isInjection, renderScaleToZeroWarning} from '@datadog/datadog-ci-base/helpers/serverless/ssi/config'
+import {TRACER_CONTAINER_NAME} from '@datadog/datadog-ci-base/helpers/serverless/ssi/constants'
 import {maskString} from '@datadog/datadog-ci-base/helpers/utils'
 import {isValidDatadogSite} from '@datadog/datadog-ci-base/helpers/validation'
 import {ServicesClient} from '@google-cloud/run'
@@ -30,10 +32,10 @@ import chalk from 'chalk'
 
 import {requestGCPProject, requestGCPRegion, requestServiceName, requestSite, requestConfirmation} from '../prompt'
 import {dryRunPrefix, renderAuthenticationInstructions, withSpinner} from '../renderer'
-import {instrumentServiceConfig} from '../service-config'
+import {instrumentServiceConfig, toLabelValue} from '../service-config'
 import {previewServiceUpdate} from '../service-update'
 import {getTracingEnvValue, normalizeTracingMode, resolveSsiConfig} from '../ssi'
-import {checkAuthentication, fetchServiceConfigs} from '../utils'
+import {checkAuthentication, fetchServiceConfigs, updateServiceAndWait} from '../utils'
 
 interface InstrumentedServiceUpdate {
   existingService: IService
@@ -91,7 +93,12 @@ export class PluginCommand extends CloudRunInstrumentCommand {
       this.context.stdout.write(chalk.yellow('Invalid or missing region. Please use the --region flag.\n'))
     }
 
-    const ddService = this.serviceTag ?? process.env[SERVICE_ENV_VAR]
+    const ddService = this.sanitizeTagValue(
+      this.serviceTag ? '--service-tag' : SERVICE_ENV_VAR,
+      this.serviceTag ?? process.env[SERVICE_ENV_VAR]
+    )
+    this.environment = this.sanitizeTagValue('--env', this.environment)
+    this.version = this.sanitizeTagValue('--version', this.version)
     if (!ddService) {
       this.context.stdout.write(renderSoftWarning('No DD_SERVICE env var found. Will default to the service name.'))
     }
@@ -201,17 +208,6 @@ export class PluginCommand extends CloudRunInstrumentCommand {
       existingServiceConfigs.map(async (existingService, index): Promise<InstrumentedServiceUpdate> => {
         const serviceName = services[index]
         try {
-          const ssiConfig = this.getSsiConfig()
-          if (
-            (ssiConfig.kind === 'single-language' || ssiConfig.kind === 'multi-language') &&
-            (existingService.template?.scaling?.minInstanceCount ?? 0) === 0
-          ) {
-            this.context.stdout.write(
-              renderSoftWarning(
-                `Automatic APM instrumentation can increase cold-start delays for ${serviceName} because scale-to-zero is enabled. Prefer manual instrumentation for scale-to-zero workloads.`
-              )
-            )
-          }
           const updatedService = this.createInstrumentedServiceConfig(existingService, ddService ?? serviceName)
           const preview = await previewServiceUpdate(client, existingService, updatedService)
 
@@ -224,9 +220,10 @@ export class PluginCommand extends CloudRunInstrumentCommand {
     )
 
     const updatedServices: string[] = []
-    for (const update of updates) {
+    for (const [index, update] of updates.entries()) {
+      const position = updates.length > 1 ? ` (${index + 1}/${updates.length})` : ''
       try {
-        if (await this.instrumentService(client, update)) {
+        if (await this.instrumentService(client, update, position)) {
           updatedServices.push(update.serviceName)
         }
       } catch (error) {
@@ -287,7 +284,11 @@ export class PluginCommand extends CloudRunInstrumentCommand {
     return Object.fromEntries(Object.entries(envVars).map(([name, value]) => [name, {name, value}]))
   }
 
-  private async instrumentService(client: ServicesClient, update: InstrumentedServiceUpdate): Promise<boolean> {
+  private async instrumentService(
+    client: ServicesClient,
+    update: InstrumentedServiceUpdate,
+    position: string
+  ): Promise<boolean> {
     const {existingService, updatedService, serviceName, preview} = update
     this.context.stdout.write(preview.diff)
     if (!preview.hasChanges && existingService.terminalCondition?.state === 'CONDITION_SUCCEEDED') {
@@ -296,6 +297,20 @@ export class PluginCommand extends CloudRunInstrumentCommand {
       )
 
       return false
+    }
+    const existingNames = new Set(existingService.template?.containers?.map((container) => container.name))
+    const namedAppContainer = updatedService.template?.containers
+      ?.map((container) => container.name)
+      .find((name) => name && !existingNames.has(name) && name !== this.sidecarName && name !== TRACER_CONTAINER_NAME)
+    if (namedAppContainer) {
+      this.context.stdout.write(
+        `\n${dryRunPrefix(
+          this.dryRun
+        )}Updating the main container name to '${namedAppContainer}', since container dependencies require a name.\n`
+      )
+    }
+    if (isInjection(this.getSsiConfig()) && (existingService.template?.scaling?.minInstanceCount ?? 0) === 0) {
+      this.context.stdout.write(`\n${renderScaleToZeroWarning(serviceName, 'minimum instances')}`)
     }
     if (this.dryRun) {
       this.context.stdout.write(
@@ -313,16 +328,25 @@ export class PluginCommand extends CloudRunInstrumentCommand {
     }
 
     await withSpinner(
-      `Instrumenting service ${chalk.bold(serviceName)}...`,
-      async () => {
-        const [operation] = await client.updateService({
-          service: updatedService,
-        })
-        await operation.promise()
-      },
+      `Instrumenting service ${chalk.bold(serviceName)}${position}...`,
+      (setStatus) => updateServiceAndWait(client, updatedService, setStatus),
       `Instrumented service ${chalk.bold(serviceName)}`
     )
 
     return true
+  }
+
+  // Cloud Run labels only accept a restricted character set. Sanitize once so that labels and `DD_*` env vars agree.
+  private sanitizeTagValue(source: string, value: string | undefined): string | undefined {
+    const sanitized = value === undefined ? undefined : toLabelValue(value)
+    if (value !== undefined && sanitized !== value) {
+      this.context.stdout.write(
+        renderSoftWarning(
+          `${source} value '${value}' is not a valid Cloud Run label value. Using '${sanitized}' instead for the label and the matching DD_* environment variable.\n`
+        )
+      )
+    }
+
+    return sanitized
   }
 }

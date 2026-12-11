@@ -5,9 +5,7 @@ import os from 'os'
 import upath from 'upath'
 
 import {newSimpleGit as newGitMetadataSimpleGit} from '../../../commands/git-metadata/git'
-
 import {GIT_COMMIT_MESSAGE, GIT_REPOSITORY_URL, GIT_SHA} from '../../tags'
-
 import {newSimpleGit} from '../format-git-sourcemaps-data'
 import {getGitMetadata} from '../format-git-span-data'
 
@@ -68,15 +66,13 @@ describe('Git repository environment', () => {
           GIT_CONFIG_COUNT: 'invalid',
           EDITOR: 'unused-editor',
         }
-        jest.spyOn(process, 'cwd').mockReturnValue(cwd)
+        vi.spyOn(process, 'cwd').mockReturnValue(cwd)
 
-        // Native spawning otherwise inherits Node's environment rather than Jest's isolated process.env.
+        // Native spawning otherwise inherits Node's environment rather than Vitest's isolated process.env.
         const spawn = childProcess.spawn
-        jest
-          .spyOn(childProcess, 'spawn')
-          .mockImplementation((command, args, options) =>
-            spawn(command, args, {...options, env: options?.env ?? process.env})
-          )
+        vi.spyOn(childProcess, 'spawn').mockImplementation((command, args, options) =>
+          spawn(command, args, {...options, env: options?.env ?? process.env})
+        )
 
         const git = await createGit()
 
@@ -91,7 +87,7 @@ describe('Git repository environment', () => {
         expect(process.env.GIT_WORK_TREE).toBe(gitEnvironment.GIT_WORK_TREE)
       } finally {
         process.env = originalEnv
-        jest.restoreAllMocks()
+        vi.restoreAllMocks()
         fs.rmSync(directory, {recursive: true, force: true})
       }
     }

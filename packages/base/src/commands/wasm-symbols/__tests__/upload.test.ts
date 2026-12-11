@@ -2,8 +2,7 @@ import fs from 'fs'
 import os from 'os'
 
 import type {MultipartFileValue, MultipartPayload, MultipartStringValue} from '@datadog/datadog-ci-base/helpers/upload'
-
-import upath from 'upath'
+import type {Mock} from 'vitest'
 
 import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {
@@ -13,6 +12,7 @@ import {
 import {TrackedFilesMatcher, getRepositoryData} from '@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'
 import {UploadStatus} from '@datadog/datadog-ci-base/helpers/upload'
 import {cliVersion} from '@datadog/datadog-ci-base/version'
+import upath from 'upath'
 
 import {uploadMultipartHelper} from '../helpers'
 import {renderArgumentMissingError, renderInvalidSymbolsLocation} from '../renderer'
@@ -21,14 +21,14 @@ import {WasmSectionId} from '../wasm-constants'
 
 import {buildCustomSection, buildSection, buildWasmModule} from './wasm-test-helpers'
 
-jest.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'),
-  getRepositoryData: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data')),
+  getRepositoryData: vi.fn(),
 }))
 
-jest.mock('../helpers', () => ({
-  ...jest.requireActual('../helpers'),
-  uploadMultipartHelper: jest.fn(() => Promise.resolve(UploadStatus.Success)),
+vi.mock('../helpers', async () => ({
+  ...(await vi.importActual('../helpers')),
+  uploadMultipartHelper: vi.fn(() => Promise.resolve(UploadStatus.Success)),
 }))
 
 const commonMetadata = {
@@ -44,7 +44,7 @@ describe('wasm-symbols upload', () => {
 
   beforeEach(() => {
     fixtureDir = fs.mkdtempSync(upath.join(os.tmpdir(), 'wasm-upload-tests-'))
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   afterEach(() => {
@@ -200,7 +200,7 @@ describe('wasm-symbols upload', () => {
       expect(exitCode).toBe(0)
       expect(uploadMultipartHelper).toHaveBeenCalledTimes(2)
 
-      const calls = (uploadMultipartHelper as jest.Mock).mock.calls.map((call) => {
+      const calls = (uploadMultipartHelper as Mock).mock.calls.map((call) => {
         const payload = call[1] as MultipartPayload
         const fileItem = payload.content.get('wasm_symbol_file') as MultipartFileValue
         expect(fileItem).toBeTruthy()
@@ -228,8 +228,8 @@ describe('wasm-symbols upload', () => {
       writeWasmFile('a.wasm', withDebugInfo('aabbcc', Buffer.from([0x01, 0x02])))
       writeWasmFile('b.wasm', withDebugInfo('ddeeff', Buffer.from([0x03, 0x04])))
       const repositoryData = makeFakeRepositoryData()
-      jest.mocked(getRepositoryData).mockResolvedValueOnce(repositoryData)
-      const spy = jest.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
+      vi.mocked(getRepositoryData).mockResolvedValueOnce(repositoryData)
+      const spy = vi.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
 
       const {exitCode} = await runCommand((cmd) => {
         cmd['symbolsLocations'] = [fixtureDir]
@@ -237,7 +237,7 @@ describe('wasm-symbols upload', () => {
 
       expect(exitCode).toBe(0)
       expectRepositoryPartBuiltOnce(
-        jest.mocked(uploadMultipartHelper).mock.calls.map((call) => call[1]),
+        vi.mocked(uploadMultipartHelper).mock.calls.map((call) => call[1]),
         spy
       )
     })

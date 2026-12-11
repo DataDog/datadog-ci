@@ -5,9 +5,9 @@ import path from 'upath'
 
 import {getCommitInfo, getGitFileHash, newSimpleGit, stripCredentials, parseGitDiff, getGitDiff} from '../git'
 
-jest.mock('simple-git', () => ({
-  ...jest.requireActual('simple-git'),
-  simpleGit: jest.fn(),
+vi.mock('simple-git', async () => ({
+  ...(await vi.importActual('simple-git')),
+  simpleGit: vi.fn(),
 }))
 
 interface MockConfig {
@@ -82,7 +82,7 @@ describe('git', () => {
     test('should return git diff', async () => {
       const mock = createMockSimpleGit({
         hash: 'abcd',
-        diff: fs.readFileSync(path.join(__dirname, 'fixtures', 'modify_single_file.diff'), 'utf8'),
+        diff: fs.readFileSync(path.join(import.meta.dirname, 'fixtures', 'modify_single_file.diff'), 'utf8'),
       }) as any
       const gitDiff = await getGitDiff(mock, 'HEAD^', 'HEAD')
 
@@ -125,7 +125,7 @@ describe('git', () => {
 
   describe('newSimpleGit', () => {
     test('should throw an error if git is not installed', async () => {
-      jest.mocked(simpleGit.simpleGit).mockImplementation(() => {
+      vi.mocked(simpleGit.simpleGit).mockImplementation(() => {
         throw Error('gitp error')
       })
       await expect(newSimpleGit()).rejects.toThrow('gitp error')
@@ -133,18 +133,16 @@ describe('git', () => {
 
     test('should throw an error if revparse throws an error', async () => {
       const mock = createMockSimpleGit({}) as any
-      jest.mocked(simpleGit.simpleGit).mockReturnValue(mock)
-      jest.spyOn(mock, 'revparse').mockImplementation(async () => {
-        throw Error('revparse error')
-      })
+      vi.mocked(simpleGit.simpleGit).mockReturnValue(mock)
+      vi.spyOn(mock, 'revparse').mockRejectedValue(Error('revparse error'))
 
       await expect(newSimpleGit()).rejects.toThrow('revparse error')
     })
 
     test('should not throw any errors', async () => {
       const mock = createMockSimpleGit({}) as any
-      jest.mocked(simpleGit.simpleGit).mockReturnValue(mock)
-      jest.spyOn(mock, 'revparse').mockResolvedValue('1234')
+      vi.mocked(simpleGit.simpleGit).mockReturnValue(mock)
+      vi.spyOn(mock, 'revparse').mockResolvedValue('1234')
 
       await expect(newSimpleGit()).resolves.not.toThrow()
     })
@@ -153,7 +151,7 @@ describe('git', () => {
   describe('getGitFileHash', () => {
     test('resolves the blob against HEAD by default', async () => {
       const mock = createMockSimpleGit({hash: 'blob-sha'}) as any
-      const revparse = jest.spyOn(mock, 'revparse')
+      const revparse = vi.spyOn(mock, 'revparse')
 
       const sha = await getGitFileHash(mock, 'code-coverage.datadog.yml')
 
@@ -163,7 +161,7 @@ describe('git', () => {
 
     test('resolves the blob against the provided ref', async () => {
       const mock = createMockSimpleGit({hash: 'blob-sha'}) as any
-      const revparse = jest.spyOn(mock, 'revparse')
+      const revparse = vi.spyOn(mock, 'revparse')
 
       const sha = await getGitFileHash(mock, 'code-coverage.datadog.yml', 'deadbeef')
 
@@ -174,7 +172,7 @@ describe('git', () => {
 })
 
 describe('parseGitDiff - tree structure', () => {
-  const fixtures = (name: string) => fs.readFileSync(path.join(__dirname, 'fixtures', name), 'utf8')
+  const fixtures = (name: string) => fs.readFileSync(path.join(import.meta.dirname, 'fixtures', name), 'utf8')
 
   test('modification of a single file', () => {
     const diff = fixtures('modify_single_file.diff')

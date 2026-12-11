@@ -1,4 +1,3 @@
-jest.mock('fs/promises')
 import * as fsPromises from 'fs/promises'
 
 import type {TriggerConfig} from '../interfaces'
@@ -10,12 +9,14 @@ import * as tests from '../test'
 
 import {getApiLocalTestDefinition, mockApi, mockReporter} from './fixtures'
 
+vi.mock('fs/promises', () => ({
+  writeFile: vi.fn(),
+}))
+
 describe('import-tests', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
-    jest.mock('fs/promises', () => ({
-      writeFile: jest.fn().mockResolvedValue(undefined),
-    }))
+    vi.restoreAllMocks()
+    vi.mocked(fsPromises.writeFile).mockResolvedValue(undefined)
     process.env = {}
   })
 
@@ -40,12 +41,12 @@ describe('import-tests', () => {
       const jsonData = JSON.stringify(mockLTD, null, 2)
 
       const apiHelper = mockApi({
-        getLocalTestDefinition: jest.fn(() => {
+        getLocalTestDefinition: vi.fn(() => {
           return Promise.resolve(mockTest)
         }),
       })
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
-      jest.spyOn(tests, 'getTestConfigs').mockImplementation(async () => [])
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
+      vi.spyOn(tests, 'getTestConfigs').mockImplementation(async () => [])
 
       await importTests(mockReporter, config)
 
@@ -82,13 +83,13 @@ describe('import-tests', () => {
       const expectedJsonData = JSON.stringify(mockLTD, null, 2)
 
       const apiHelper = mockApi({
-        getLocalTestDefinition: jest
+        getLocalTestDefinition: vi
           .fn()
           .mockReturnValueOnce(Promise.resolve(mockTest))
           .mockReturnValueOnce(Promise.resolve({...mockTest, public_id: config['publicIds'][1]})),
       })
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
-      jest.spyOn(tests, 'getTestConfigs').mockImplementation(async () => [])
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
+      vi.spyOn(tests, 'getTestConfigs').mockImplementation(async () => [])
 
       await importTests(mockReporter, config)
 
@@ -124,13 +125,13 @@ describe('import-tests', () => {
       const jsonData = JSON.stringify(mockLTD, null, 2)
 
       const apiHelper = mockApi({
-        getLocalTestDefinition: jest
+        getLocalTestDefinition: vi
           .fn()
           .mockReturnValueOnce(Promise.resolve({...mockTest, name: 'Some name'}))
           .mockReturnValueOnce(Promise.resolve({...mockTest, name: 'Some browser test'})),
       })
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
-      jest.spyOn(tests, 'getTestConfigs').mockImplementation(async () => [])
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
+      vi.spyOn(tests, 'getTestConfigs').mockImplementation(async () => [])
 
       await importTests(mockReporter, config)
 
@@ -190,13 +191,13 @@ describe('import-tests', () => {
       const expectedJsonData = JSON.stringify(expectedLTD, null, 2)
 
       const apiHelper = mockApi({
-        getLocalTestDefinition: jest
+        getLocalTestDefinition: vi
           .fn()
           .mockReturnValueOnce(Promise.resolve({...mockTest, name: 'Some other name'}))
           .mockReturnValueOnce(Promise.resolve({...mockTest, public_id: config['publicIds'][1]})),
       })
-      jest.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
-      jest.spyOn(tests, 'getTestConfigs').mockResolvedValue(mockTriggerConfig)
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper)
+      vi.spyOn(tests, 'getTestConfigs').mockResolvedValue(mockTriggerConfig)
 
       await importTests(mockReporter, config)
 

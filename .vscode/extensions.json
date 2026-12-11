@@ -1,8 +1,7 @@
 {
   "recommendations": [
-    "dbaeumer.vscode-eslint",
-    "esbenp.prettier-vscode",
+    "oxc.oxc-vscode",
     "yzhang.markdown-all-in-one",
-    "iliazeus.vscode-ansi" // The "ANSI Text: Open Preview to the Side" command is really useful for Jest snapshots containing ANSI escape codes.
+    "iliazeus.vscode-ansi" // The "ANSI Text: Open Preview to the Side" command is really useful for Vitest snapshots containing ANSI escape codes.
   ]
 }

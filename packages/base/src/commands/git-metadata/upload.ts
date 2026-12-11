@@ -1,25 +1,25 @@
+import type {ApiKeyValidator} from '../../helpers/apikey'
+import type {RequestBuilder} from '../../helpers/interfaces'
+import type {MetricsLogger} from '../../helpers/metrics'
 import type {CommitInfo} from './interfaces'
 
 import chalk from 'chalk'
 import {Command, Option} from 'clipanion'
 
+import {BaseCommand} from '../..'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '../../constants'
-import type {ApiKeyValidator} from '../../helpers/apikey'
 import {newApiKeyValidator} from '../../helpers/apikey'
+import {apiKeyAuth} from '../../helpers/auth'
 import {toBoolean} from '../../helpers/env'
 import {InvalidConfigurationError} from '../../helpers/errors'
 import {enableFips} from '../../helpers/fips'
 import {ICONS} from '../../helpers/formatting'
-import type {RequestBuilder} from '../../helpers/interfaces'
 import {LogLevel} from '../../helpers/logger'
-import type {MetricsLogger} from '../../helpers/metrics'
 import {getMetricsLogger} from '../../helpers/metrics'
 import {datadogRoute} from '../../helpers/request/datadog-route'
 import {UploadStatus} from '../../helpers/upload'
 import {getRequestBuilder, timedExecAsync} from '../../helpers/utils'
 import {cliVersion} from '../../version'
-
-import {BaseCommand} from '../..'
 
 import {apiHost, datadogSite, getBaseIntakeUrl} from './api'
 import {getCommitInfo, newSimpleGit} from './git'
@@ -46,6 +46,8 @@ export class GitMetadataUploadCommand extends BaseCommand {
     `,
     examples: [['Upload the current commit details', 'datadog-ci report-commits upload']],
   })
+
+  public static authRequirement = apiKeyAuth
 
   private repositoryURL = Option.String('--repository-url')
   private dryRun = Option.Boolean('--dry-run', false)

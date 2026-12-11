@@ -1,8 +1,7 @@
 import fs from 'fs'
 
-import {Cli} from 'clipanion'
-
 import {createMockContext, getEnvVarPlaceholders} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+import {Cli} from 'clipanion'
 
 import {MeasureCommand, parseMeasures} from '../measure'
 
@@ -59,7 +58,7 @@ describe('execute', () => {
   }
 
   afterEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   test('should fail if an invalid level given', async () => {
@@ -136,7 +135,7 @@ describe('execute', () => {
   })
 
   test('step level works for github actions', async () => {
-    jest.spyOn(fs, 'readdirSync').mockReturnValue([
+    vi.spyOn(fs, 'readdirSync').mockReturnValue([
       {
         name: 'Worker_1.log' as any,
         isFile: () => true,
@@ -150,7 +149,7 @@ describe('execute', () => {
         path: '',
       },
     ])
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(
       `[2025-09-15 10:14:00Z INFO Worker] Job message:\n${JSON.stringify({
         jobDisplayName: 'real job name',
         steps: [{contextName: '__checkout'}, {contextName: '__run'}],
@@ -175,7 +174,7 @@ describe('execute', () => {
     expect(out).toContain('"ci_level": 3')
     expect(out).toContain('"DD_GITHUB_JOB_NAME": "real job name"')
     expect(out).toContain('"DD_GITHUB_STEP_INDEX": "1"')
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('should fail if no measures provided', async () => {
@@ -225,7 +224,7 @@ describe('execute', () => {
   })
 
   test('should try to determine github job display name', async () => {
-    jest.spyOn(fs, 'readdirSync').mockReturnValue([
+    vi.spyOn(fs, 'readdirSync').mockReturnValue([
       {
         name: 'Worker_1.log' as any,
         isFile: () => true,
@@ -239,7 +238,7 @@ describe('execute', () => {
         path: '',
       },
     ])
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(`{"jobDisplayName": "real job name"}`)
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(`{"jobDisplayName": "real job name"}`)
     const result = await runCLI(
       'job',
       ['key:12345'],

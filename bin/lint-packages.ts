@@ -6,6 +6,9 @@ import path from 'path'
 import chalk from 'chalk'
 import {diff} from 'jest-diff'
 
+import {DATADOG_ROUTE_PATHS} from '../packages/base/src/helpers/request/datadog-route'
+import {DATADOG_ROUTE_PATHS as CI_VISIBILITY_ROUTES} from '../packages/ci-visibility/src/request/datadog-route'
+
 /**
  * Source of truth for command scopes without plugins: this should be updated manually.
  */
@@ -15,7 +18,9 @@ const noPluginExceptions = new Set([
   'elf-symbols',
   'flutter-symbols',
   'git-metadata',
+  'jvm-mappings',
   'measure',
+  'ndk-symbols',
   'pe-symbols',
   'plugin',
   'ppdb-symbols',
@@ -196,10 +201,10 @@ const formatBasePackageCliFile = () => {
     })),
   ].sort((a, b) => a.importPath.localeCompare(b.importPath))
 
-  const newContent = `/* eslint-disable quote-props */
-import type {RecordWithKebabCaseKeys} from '@datadog/datadog-ci-base/helpers/types'
-
+  const newContent = `/* eslint-disable eslint-js/quote-props */
 // DO NOT EDIT MANUALLY. Update the source of truth in \`bin/lint-packages.ts\` instead.
+
+import type {RecordWithKebabCaseKeys} from '@datadog/datadog-ci-base/helpers/types'
 
 ${imports.map((p) => `import {commands as ${p.importName}} from '${p.importPath}'`).join('\n')}
 
@@ -251,6 +256,7 @@ ${imports.map((i) => `  ${i.importName},`).join('\n')}
 
 const datadogCiPackage = loadPackage('datadog-ci')
 const basePackage = loadPackage('base')
+const ciVisibilityPackage = loadPackage('ci-visibility')
 
 // The source of truth is the filesystem and `noPluginExceptions`
 const pluginPackages = fs
@@ -440,13 +446,7 @@ const dependencies = ['@datadog/datadog-ci', ...installablePlugins.map((p) => p.
   .map((name) => `    "${name}": "./artifacts/${name.replace('/', '-')}-\${{ matrix.version }}.tgz"`)
   .join(',\n')
 
-const e2eTestDependencies = [
-  '"@types/jest": "29.5.14"',
-  '"jest": "29.6.2"',
-  '"ts-jest": "29.1.1"',
-  '"typescript": "5.1.6"',
-  '"@datadog/datadog-api-client": "^1.0.0"',
-]
+const e2eTestDependencies = ['"vitest": "4.1.12"', '"@datadog/datadog-api-client": "^1.0.0"']
   .map((dep) => `    ${dep}`)
   .join(',\n')
 
@@ -461,41 +461,37 @@ ${e2eTestDependencies}
   }
 }`
 
+const AUTO_INSTALL_NODE_VERSION = 26
+
 const npxArguments = ['@datadog/datadog-ci', ...builtinPlugins.map((p) => p.packageJson.name)]
-  .map((name) => `-p ./artifacts/${name.replace('/', '-')}-20.tgz \\`)
+  .map((name) => `-p ./artifacts/${name.replace('/', '-')}-${AUTO_INSTALL_NODE_VERSION}.tgz \\`)
   .join('\n')
 
 // No matrix version for auto-install e2e tests.
-const overridesNode20 = builtinPlugins
+const autoInstallBuiltinPluginOverrides = builtinPlugins
   .map((p) => p.packageJson.name)
-  .map((name) => `    "${name}": "file:./artifacts/${name.replace('/', '-')}-20.tgz"`)
+  .map((name) => `    "${name}": "file:./artifacts/${name.replace('/', '-')}-${AUTO_INSTALL_NODE_VERSION}.tgz"`)
   .join(',\n')
 
 // No plugins installed. Only the built-in plugins are overridden.
 const npmTestProjectPackageJson = `{
   "name": "datadog-ci-plugin-auto-install-npm",
   "overrides": {
-${overridesNode20}
+${autoInstallBuiltinPluginOverrides}
   },
   "dependencies": {
-    "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-20.tgz"
+    "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-${AUTO_INSTALL_NODE_VERSION}.tgz"
   }
 }`
-
-// No matrix version for auto-install e2e tests.
-const resolutionsNode20 = builtinPlugins
-  .map((p) => p.packageJson.name)
-  .map((name) => `    "${name}": "file:./artifacts/${name.replace('/', '-')}-20.tgz"`)
-  .join(',\n')
 
 // No plugins installed. Only the built-in plugins are overridden.
 const yarnTestProjectPackageJson = `{
   "name": "datadog-ci-plugin-auto-install-yarn",
   "resolutions": {
-${resolutionsNode20}
+${autoInstallBuiltinPluginOverrides}
   },
   "dependencies": {
-    "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-20.tgz"
+    "@datadog/datadog-ci": "file:./artifacts/@datadog-datadog-ci-${AUTO_INSTALL_NODE_VERSION}.tgz"
   }
 }`
 
@@ -558,6 +554,7 @@ TO_APPLY.push(matchAndReplace('tsconfig.json')`
   "references": [
     {"path": "./packages/base"},
     {"path": "./packages/datadog-ci"},
+    {"path": "./packages/ci-visibility"},
     ${pluginPackages.map((p) => `{"path": "./packages/plugin-${p.scope}"}`).join(',\n')}
   ],
 `)
@@ -580,7 +577,7 @@ const formatCommandList = (plugin: PluginPackage) => {
 TO_APPLY.push(
   replaceWholeFile(
     'packages/datadog-ci/shims/plugin-commands.mjs',
-    `/* eslint-disable quote-props */
+    `/* eslint-disable eslint-js/quote-props */
 export const builtinPluginCommands = {
 ${builtinPlugins.map(formatCommandList).join('\n')}
 }
@@ -617,8 +614,18 @@ if (sum > 0) {
 // #region ================================ OTHER CHECKS ================================
 console.log(chalk.bold.blue('Running other checks...\n'))
 
+// #region - The standalone SDK only uses routes registered in the base catalogue
+const registeredRoutes = new Set<string>(DATADOG_ROUTE_PATHS)
+for (const route of CI_VISIBILITY_ROUTES) {
+  if (!registeredRoutes.has(route)) {
+    error(`CI Visibility route ${route} is missing from the base route catalogue`)
+    process.exit(1)
+  }
+}
+// #endregion
+
 // #region - All packages have the same version
-const allPackages = [datadogCiPackage, basePackage, ...pluginPackages]
+const allPackages = [datadogCiPackage, basePackage, ciVisibilityPackage, ...pluginPackages]
 const versions = allPackages.reduce<Record<string, string[]>>(
   (acc, p) => ({...acc, [p.packageJson.version]: [...(acc[p.packageJson.version] || []), p.packageJson.name]}),
   {}

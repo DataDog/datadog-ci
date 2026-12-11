@@ -2,10 +2,11 @@ import fs from 'fs'
 import process from 'process'
 
 import type {Writable} from 'stream'
+import type {Mock} from 'vitest'
 
-jest.mock('../../request', () => ({
-  ...jest.requireActual('../../request'),
-  httpRequest: jest.fn(),
+vi.mock('../../request', async () => ({
+  ...(await vi.importActual('../../request')),
+  httpRequest: vi.fn(),
 }))
 
 import FormData from 'form-data'
@@ -15,8 +16,8 @@ import {MOCK_CWD} from '../../__tests__/testing-tools'
 import {RequestError} from '../../request'
 import * as requestModule from '../../request'
 
-const getLatestVersion = jest.fn()
-jest.mock('../../get-latest-version', () => ({
+const {getLatestVersion} = vi.hoisted(() => ({getLatestVersion: vi.fn()}))
+vi.mock('../../get-latest-version', () => ({
   getLatestVersion,
 }))
 
@@ -25,11 +26,11 @@ import {getProjectFiles, sendToDatadog, validateCliVersion, validateFilePath, va
 import * as flareModule from '../flare'
 
 // Mocks
-jest.mock('fs')
-jest.spyOn(process, 'cwd').mockReturnValue(MOCK_CWD)
-jest.spyOn(flareModule, 'getProjectFiles').mockResolvedValue(new Set())
-fs.createReadStream = jest.fn().mockReturnValue('test data')
-jest.mock('jszip')
+vi.mock('fs')
+vi.spyOn(process, 'cwd').mockReturnValue(MOCK_CWD)
+vi.spyOn(flareModule, 'getProjectFiles').mockResolvedValue(new Set())
+fs.createReadStream = vi.fn().mockReturnValue('test data')
+vi.mock('jszip')
 
 describe('flare', () => {
   describe('sendToDatadog', () => {
@@ -41,7 +42,7 @@ describe('flare', () => {
     const MOCK_CLI_VERSION = '1.0.0'
     const ORIGINAL_ENV = process.env
 
-    const httpRequestSpy = jest.mocked(requestModule.httpRequest)
+    const httpRequestSpy = vi.mocked(requestModule.httpRequest)
     httpRequestSpy.mockResolvedValue({data: {}, status: 200, statusText: '', headers: {}, config: {}})
 
     beforeEach(() => {
@@ -179,13 +180,13 @@ describe('flare', () => {
 
   describe('getProjectFiles', () => {
     beforeAll(() => {
-      ;(flareModule.getProjectFiles as jest.Mock).mockRestore()
-      ;(process.cwd as jest.Mock).mockReturnValue('')
+      ;(flareModule.getProjectFiles as Mock).mockRestore()
+      ;(process.cwd as Mock).mockReturnValue('')
     })
 
     it('should return a map of existing project files', async () => {
       const mockFiles = ['serverless.yml', 'package.json']
-      ;(fs.existsSync as jest.Mock).mockImplementation((filePath: string) => mockFiles.includes(filePath))
+      ;(fs.existsSync as Mock).mockImplementation((filePath: string) => mockFiles.includes(filePath))
 
       const result = await getProjectFiles(FLARE_PROJECT_FILES)
       expect(Array.from(result.keys())).toEqual(['package.json'])
@@ -193,7 +194,7 @@ describe('flare', () => {
     })
 
     it('should return an empty map when no files exist', async () => {
-      ;(fs.existsSync as jest.Mock).mockReturnValue(false)
+      ;(fs.existsSync as Mock).mockReturnValue(false)
 
       const result = await getProjectFiles(FLARE_PROJECT_FILES)
       expect(result).toEqual(new Set())
@@ -208,7 +209,7 @@ describe('flare', () => {
     it('returns the correct path when the file exists', () => {
       const filePath = upath.resolve('/exists') // `D:/exists` on Windows
 
-      ;(fs.existsSync as jest.Mock).mockReturnValue(true)
+      ;(fs.existsSync as Mock).mockReturnValue(true)
       const result = validateFilePath(filePath, projectFilePaths, additionalFilePaths)
 
       expect(result).toBe(filePath)
@@ -218,7 +219,7 @@ describe('flare', () => {
     it('returns the correct path when the file exists relative to the cwd', () => {
       const filePath = 'relative'
 
-      ;(fs.existsSync as jest.Mock).mockReturnValueOnce(false).mockReturnValueOnce(true)
+      ;(fs.existsSync as Mock).mockReturnValueOnce(false).mockReturnValueOnce(true)
 
       const result = validateFilePath(filePath, projectFilePaths, additionalFilePaths)
 
@@ -230,7 +231,7 @@ describe('flare', () => {
     it('throws an error when the file does not exist', async () => {
       const filePath = upath.resolve('/not-exists') // `D:/not-exists` on Windows
 
-      ;(fs.existsSync as jest.Mock).mockReturnValue(false)
+      ;(fs.existsSync as Mock).mockReturnValue(false)
 
       expect(() => validateFilePath(filePath, projectFilePaths, additionalFilePaths)).toThrow(/File path .* not found/)
       expect(fs.existsSync).toHaveBeenCalledWith(filePath)
@@ -239,7 +240,7 @@ describe('flare', () => {
     it('throws an error when the file has already been added', async () => {
       const filePath = upath.resolve('/added') // `D:/added` on Windows
 
-      ;(fs.existsSync as jest.Mock).mockReturnValue(true)
+      ;(fs.existsSync as Mock).mockReturnValue(true)
       projectFilePaths.add(filePath)
 
       expect(() => validateFilePath(filePath, projectFilePaths, additionalFilePaths)).toThrow(/has already been added/)
@@ -249,11 +250,11 @@ describe('flare', () => {
 
   describe('validateStartEndFlags', () => {
     beforeEach(() => {
-      jest.useFakeTimers({now: new Date(Date.UTC(2023, 0))})
+      vi.useFakeTimers({now: new Date(Date.UTC(2023, 0))})
     })
 
     afterEach(() => {
-      jest.useRealTimers()
+      vi.useRealTimers()
     })
 
     it('returns [undefined, undefined] when start and end flags are not specified', () => {
@@ -296,7 +297,7 @@ describe('flare', () => {
   describe('validateCliVersion', () => {
     let stdout: Pick<Writable, 'write'>
     beforeEach(() => {
-      stdout = {write: jest.fn()}
+      stdout = {write: vi.fn()}
       getLatestVersion.mockReset()
     })
 

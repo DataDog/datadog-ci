@@ -1,6 +1,6 @@
-import type {RepositoryData} from '../format-git-sourcemaps-data'
-
 import type {MultipartPayload, MultipartStringValue} from '../../upload'
+import type {RepositoryData} from '../format-git-sourcemaps-data'
+import type {MockInstance} from 'vitest'
 
 import {TrackedFilesMatcher} from '../format-git-sourcemaps-data'
 
@@ -20,10 +20,7 @@ export const expectedRepositoryValue =
 
 // Asserts that every uploaded payload carries the unchanged 'repository' part, and that the tracked files
 // list was only serialized once for the whole command run.
-export const expectRepositoryPartBuiltOnce = (
-  payloads: MultipartPayload[],
-  rawTrackedFilesListSpy: jest.SpyInstance
-) => {
+export const expectRepositoryPartBuiltOnce = (payloads: MultipartPayload[], rawTrackedFilesListSpy: MockInstance) => {
   expect(payloads.length).toBeGreaterThanOrEqual(2)
   for (const payload of payloads) {
     const repository = payload.content.get('repository') as MultipartStringValue

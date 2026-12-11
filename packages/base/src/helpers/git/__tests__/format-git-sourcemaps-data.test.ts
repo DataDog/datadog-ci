@@ -190,7 +190,7 @@ describe('git', () => {
     })
 
     test('skips absolute paths and calls onAbsolutePath', () => {
-      const onAbsolutePath = jest.fn()
+      const onAbsolutePath = vi.fn()
       expect(normalizeSources(['/repo/src/foo/bar.ts'], '/repo/dist', '/repo', onAbsolutePath)).toStrictEqual([])
       expect(onAbsolutePath).toHaveBeenCalledWith('/repo/src/foo/bar.ts')
     })

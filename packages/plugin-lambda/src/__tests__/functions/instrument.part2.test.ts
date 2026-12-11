@@ -1,4 +1,6 @@
-jest.mock('../../loggroup')
+vi.mock('../../loggroup')
+
+import type {InstrumentationSettings} from '../../interfaces'
 
 import {Architecture, LambdaClient, Runtime} from '@aws-sdk/client-lambda'
 import {MOCK_DATADOG_API_KEY} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
@@ -6,16 +8,15 @@ import {API_KEY_ENV_VAR, CI_API_KEY_ENV_VAR} from '@datadog/datadog-ci-base/help
 import {mockClient} from 'aws-sdk-client-mock'
 
 import {CI_API_KEY_SECRET_ARN_ENV_VAR, CI_KMS_API_KEY_ENV_VAR, DEFAULT_LAYER_AWS_ACCOUNT} from '../../constants'
+import * as commons from '../../functions/commons'
 import {calculateUpdateRequest} from '../../functions/instrument'
-import type {InstrumentationSettings} from '../../interfaces'
-
 import {mockAwsAccount, mockLambdaClientCommands, mockLambdaLayers} from '../fixtures'
 
 describe('instrument', () => {
   describe('calculateUpdateRequest', () => {
     const OLD_ENV = process.env
     beforeEach(() => {
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
     })
     afterAll(() => {
@@ -92,24 +93,20 @@ describe('instrument', () => {
       const region = 'sa-east-1'
 
       const updateRequest = await calculateUpdateRequest(config, settings, region, runtime)
-      expect(updateRequest).toMatchInlineSnapshot(`
-        {
-          "Environment": {
-            "Variables": {
-              "DD_FLUSH_TO_LOG": "false",
-              "DD_LAMBDA_HANDLER": "index.handler",
-              "DD_MERGE_XRAY_TRACES": "false",
-              "DD_SITE": "datadoghq.com",
-              "DD_TRACE_ENABLED": "false",
-            },
+      expect(updateRequest).toStrictEqual({
+        Environment: {
+          Variables: {
+            DD_FLUSH_TO_LOG: 'false',
+            DD_LAMBDA_HANDLER: 'index.handler',
+            DD_MERGE_XRAY_TRACES: 'false',
+            DD_SITE: 'datadoghq.com',
+            DD_TRACE_ENABLED: 'false',
           },
-          "FunctionName": "arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world",
-          "Handler": "datadog_lambda.handler.handler",
-          "Layers": [
-            "arn:aws:lambda:sa-east-1:123456789012:layer:${layer}:71",
-          ],
-        }
-      `)
+        },
+        FunctionName: 'arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world',
+        Handler: 'datadog_lambda.handler.handler',
+        Layers: [`arn:aws:lambda:sa-east-1:123456789012:layer:${layer}:71`],
+      })
     })
 
     test.each([
@@ -141,24 +138,20 @@ describe('instrument', () => {
         const region = 'sa-east-1'
 
         const updateRequest = await calculateUpdateRequest(config, settings, region, runtime)
-        expect(updateRequest).toMatchInlineSnapshot(`
-        {
-          "Environment": {
-            "Variables": {
-              "DD_FLUSH_TO_LOG": "false",
-              "DD_LAMBDA_HANDLER": "handler.hello",
-              "DD_MERGE_XRAY_TRACES": "false",
-              "DD_SITE": "datadoghq.com",
-              "DD_TRACE_ENABLED": "false",
+        expect(updateRequest).toStrictEqual({
+          Environment: {
+            Variables: {
+              DD_FLUSH_TO_LOG: 'false',
+              DD_LAMBDA_HANDLER: 'handler.hello',
+              DD_MERGE_XRAY_TRACES: 'false',
+              DD_SITE: 'datadoghq.com',
+              DD_TRACE_ENABLED: 'false',
             },
           },
-          "FunctionName": "arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world",
-          "Handler": "datadog_lambda.handler.handler",
-          "Layers": [
-            "arn:aws:lambda:sa-east-1:123456789012:layer:${layer}:11",
-          ],
-        }
-      `)
+          FunctionName: 'arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world',
+          Handler: 'datadog_lambda.handler.handler',
+          Layers: [`arn:aws:lambda:sa-east-1:123456789012:layer:${layer}:11`],
+        })
       }
     )
 
@@ -692,6 +685,166 @@ describe('instrument', () => {
       `)
     })
 
+    describe('Java AppSec', () => {
+      const region = 'us-east-1'
+      const settings: InstrumentationSettings = {
+        appsecEnabled: true,
+        flushMetricsToLogs: false,
+        mergeXrayTraces: false,
+        tracingEnabled: true,
+        layerVersion: 31,
+        extensionVersion: 102,
+        layerAWSAccount: mockAwsAccount,
+      }
+      const config = {
+        FunctionArn: `arn:aws:lambda:${region}:${mockAwsAccount}:function:java-appsec`,
+        Runtime: Runtime.java21,
+        Handler: 'example.Handler::handleRequest',
+        Layers: [{Arn: `arn:aws:lambda:${region}:${mockAwsAccount}:layer:customer-layer:1`}],
+        Environment: {
+          Variables: {
+            DD_API_KEY: MOCK_DATADOG_API_KEY,
+            DD_APPSEC_ENABLED: 'true',
+            DD_SERVERLESS_APPSEC_ENABLED: 'true',
+            CUSTOMER_SETTING: 'keep',
+          },
+        },
+      }
+
+      test.each([Runtime.java8, Runtime.java8al2, Runtime.java11, Runtime.java17, Runtime.java21, Runtime.java25])(
+        'enables tracer AppSec and keeps the Java wrapper for %s',
+        async (runtime) => {
+          const update = await calculateUpdateRequest({...config, Runtime: runtime}, settings, region, runtime)
+          expect(update!.Environment!.Variables).toMatchObject({
+            DD_APPSEC_ENABLED: 'true',
+            AWS_LAMBDA_EXEC_WRAPPER: '/opt/datadog_wrapper',
+            CUSTOMER_SETTING: 'keep',
+          })
+          expect(update!.Environment!.Variables).not.toHaveProperty('DD_SERVERLESS_APPSEC_ENABLED')
+          expect(update!.Layers).toContain(config.Layers[0].Arn)
+        }
+      )
+
+      test('enables tracer AppSec on a function with no previous AppSec settings', async () => {
+        const update = await calculateUpdateRequest(
+          {...config, Environment: {Variables: {DD_API_KEY: MOCK_DATADOG_API_KEY}}},
+          settings,
+          region,
+          Runtime.java21
+        )
+        expect(update!.Environment!.Variables).toMatchObject({
+          DD_APPSEC_ENABLED: 'true',
+          AWS_LAMBDA_EXEC_WRAPPER: '/opt/datadog_wrapper',
+        })
+        expect(update!.Environment!.Variables).not.toHaveProperty('DD_SERVERLESS_APPSEC_ENABLED')
+      })
+
+      test.each([
+        [30, 102, false],
+        [31, 101, false],
+        [31, 102, true],
+        [32, 103, true],
+        ['none', 'none', false],
+      ] as const)('selects AppSec mode for layer %s / extension %s', async (layerVersion, extensionVersion, tracer) => {
+        const update = await calculateUpdateRequest(
+          config,
+          {...settings, layerVersion, extensionVersion},
+          region,
+          Runtime.java21
+        )
+        const variables = update!.Environment!.Variables!
+        expect(variables[tracer ? 'DD_APPSEC_ENABLED' : 'DD_SERVERLESS_APPSEC_ENABLED']).toBe('true')
+        expect(variables).not.toHaveProperty(tracer ? 'DD_SERVERLESS_APPSEC_ENABLED' : 'DD_APPSEC_ENABLED')
+      })
+
+      test('enables tracer AppSec with the default latest layer catalog', async () => {
+        const update = await calculateUpdateRequest(
+          config,
+          {...settings, layerVersion: 'latest', extensionVersion: 'latest'},
+          region,
+          Runtime.java21
+        )
+        expect(update!.Environment!.Variables).toMatchObject({
+          DD_APPSEC_ENABLED: 'true',
+          AWS_LAMBDA_EXEC_WRAPPER: '/opt/datadog_wrapper',
+        })
+        expect(update!.Environment!.Variables).not.toHaveProperty('DD_SERVERLESS_APPSEC_ENABLED')
+      })
+
+      test.each([30, 31])('resolves latest layer version %s before selecting AppSec mode', async (layerVersion) => {
+        const latestVersion = vi
+          .spyOn(commons, 'getLatestLayerVersion')
+          .mockImplementation((layer) => (layer === 'extension' ? 103 : layerVersion))
+        try {
+          const update = await calculateUpdateRequest(
+            config,
+            {...settings, layerVersion: 'latest', extensionVersion: 'latest'},
+            region,
+            Runtime.java21
+          )
+          expect(update!.Environment!.Variables).toHaveProperty(
+            layerVersion === 31 ? 'DD_APPSEC_ENABLED' : 'DD_SERVERLESS_APPSEC_ENABLED',
+            'true'
+          )
+        } finally {
+          latestVersion.mockRestore()
+        }
+      })
+
+      test.each([
+        ['none', 'none'],
+        ['none', 102],
+        [31, 'none'],
+      ] as const)(
+        'uses legacy AppSec with requested layer %s / extension %s even when compatible layers are attached',
+        async (layerVersion, extensionVersion) => {
+          const retained = {
+            ...config,
+            Layers: [
+              ...config.Layers,
+              {Arn: `arn:aws:lambda:${region}:${mockAwsAccount}:layer:dd-trace-java:31`},
+              {Arn: `arn:aws:lambda:${region}:${mockAwsAccount}:layer:Datadog-Extension:102`},
+            ],
+          }
+          const update = await calculateUpdateRequest(
+            retained,
+            {...settings, layerVersion, extensionVersion},
+            region,
+            Runtime.java21
+          )
+          expect(update!.Layers).toBeUndefined()
+          expect(update!.Environment!.Variables).toMatchObject({
+            DD_SERVERLESS_APPSEC_ENABLED: 'true',
+            AWS_LAMBDA_EXEC_WRAPPER: '/opt/datadog_wrapper',
+            CUSTOMER_SETTING: 'keep',
+          })
+          expect(update!.Environment!.Variables).not.toHaveProperty('DD_APPSEC_ENABLED')
+        }
+      )
+
+      test.each([undefined, false])('preserves legacy flags when appsecEnabled is %s', async (appsecEnabled) => {
+        const legacy = {
+          ...config,
+          Environment: {Variables: {DD_API_KEY: MOCK_DATADOG_API_KEY, DD_SERVERLESS_APPSEC_ENABLED: 'true'}},
+        }
+        const update = await calculateUpdateRequest(legacy, {...settings, appsecEnabled}, region, Runtime.java21)
+        expect(update!.Environment!.Variables).toHaveProperty('DD_SERVERLESS_APPSEC_ENABLED', 'true')
+        expect(update!.Environment!.Variables).not.toHaveProperty('DD_APPSEC_ENABLED')
+      })
+
+      test('repeating instrumentation preserves the desired environment and layers', async () => {
+        const first = (await calculateUpdateRequest(config, settings, region, Runtime.java21))!
+        const second = await calculateUpdateRequest(
+          {...config, Environment: first.Environment, Layers: first.Layers!.map((Arn) => ({Arn}))},
+          settings,
+          region,
+          Runtime.java21
+        )
+        expect(second?.Layers).toBeUndefined()
+        expect(second!.Environment).toEqual(first.Environment)
+      })
+    })
+
     describe('test universal instrumentation workflow for Java and .Net', () => {
       const region = 'us-east-1'
       const config = {
@@ -1030,7 +1183,7 @@ describe('instrument', () => {
             tracingEnabled: false,
           }
 
-          const updateRequest = await calculateUpdateRequest(config, settings, 'us-east-1', test.runtime as any)
+          const updateRequest = await calculateUpdateRequest(config, settings, 'us-east-1', test.runtime)
 
           expect(updateRequest?.Handler).toBe(expected)
         })

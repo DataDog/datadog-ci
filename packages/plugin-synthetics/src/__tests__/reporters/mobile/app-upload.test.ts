@@ -1,13 +1,17 @@
-jest.unmock('chalk')
+import type {Mock} from 'vitest'
+vi.hoisted(() => {
+  process.env.FORCE_COLOR = '1'
 
-// Force `process.platform` to have the same spinner snapshots on all platforms.
-// Without this, `ora` falls back to use a `-` on Windows, resulting in snapshot diffs (`-` instead of `⠋`).
-// See https://github.com/sindresorhus/ora#spinner
-Object.defineProperty(process, 'platform', {
-  value: 'linux',
-  configurable: true,
-  writable: true,
+  // Force `process.platform` to have the same spinner snapshots on all platforms.
+  // Without this, `ora` falls back to use a `-` on Windows, resulting in snapshot diffs (`-` instead of `⠋`).
+  // See https://github.com/sindresorhus/ora#spinner
+  Object.defineProperty(process, 'platform', {
+    value: 'linux',
+    configurable: true,
+    writable: true,
+  })
 })
+vi.unmock('chalk')
 
 import type {CommandContext} from '@datadog/datadog-ci-base'
 
@@ -17,17 +21,17 @@ import {AppUploadReporter} from '../../../reporters/mobile/app-upload'
 describe('AppUploadReporter', () => {
   let initialCiEnv: string | undefined
   let simulatedTerminalOutput: string
-  let writeMock: jest.Mock
-  let clearLine: jest.Mock
+  let writeMock: Mock
+  let clearLine: Mock
   let ttyReporter: AppUploadReporter
 
   beforeEach(() => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     initialCiEnv = process.env.CI
 
     simulatedTerminalOutput = ''
 
-    writeMock = jest.fn().mockImplementation((text: string) => {
+    writeMock = vi.fn().mockImplementation((text: string) => {
       // Ignore show/hide cursor ANSI codes.
       if (text.match(/\u001b\[\?25(l|h)/)) {
         return
@@ -36,7 +40,7 @@ describe('AppUploadReporter', () => {
       simulatedTerminalOutput += text
     })
 
-    clearLine = jest.fn().mockImplementation(() => {
+    clearLine = vi.fn().mockImplementation(() => {
       const allLinesMinusLast = simulatedTerminalOutput.split('\n').slice(0, -1)
       allLinesMinusLast.push('')
       simulatedTerminalOutput = allLinesMinusLast.join('\n')
@@ -47,8 +51,8 @@ describe('AppUploadReporter', () => {
         isTTY: true,
         write: writeMock,
         clearLine,
-        cursorTo: jest.fn(),
-        moveCursor: jest.fn(),
+        cursorTo: vi.fn(),
+        moveCursor: vi.fn(),
       },
       stderr: {
         write: writeMock,
@@ -59,7 +63,7 @@ describe('AppUploadReporter', () => {
   })
 
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
     if (initialCiEnv !== undefined) {
       process.env.CI = initialCiEnv
     } else {

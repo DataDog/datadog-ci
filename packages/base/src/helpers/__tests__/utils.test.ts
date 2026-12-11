@@ -5,9 +5,9 @@ import type {AddressInfo} from 'net'
 
 import {EnvHttpProxyAgent} from 'undici'
 
-jest.mock('../request', () => ({
-  ...jest.requireActual('../request'),
-  httpRequest: jest.fn(),
+vi.mock('../request', async () => ({
+  ...(await vi.importActual('../request')),
+  httpRequest: vi.fn(),
 }))
 
 import * as requestModule from '../request'
@@ -19,7 +19,7 @@ import {MOCK_DATADOG_API_KEY} from './testing-tools'
 
 describe('utils', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('pick', () => {
@@ -81,7 +81,7 @@ describe('utils', () => {
 
   describe('getRequestBuilder', () => {
     let capturedConfig: RequestConfig | undefined
-    const mockedHttpRequest = jest.mocked(requestModule.httpRequest)
+    const mockedHttpRequest = vi.mocked(requestModule.httpRequest)
     beforeEach(() => {
       capturedConfig = undefined
       mockedHttpRequest.mockImplementation(async (config: RequestConfig) => {
@@ -108,6 +108,26 @@ describe('utils', () => {
       })
       await request({})
       expect(capturedConfig!.headers).toStrictEqual({'DD-API-KEY': 'apiKey', 'DD-APPLICATION-KEY': 'applicationKey'})
+    })
+
+    test('should send a bearer token instead of an application key when an access token is set', async () => {
+      const request = ciUtils.getRequestBuilder({
+        accessToken: 'accessToken',
+        apiKey: 'apiKey',
+        appKey: 'applicationKey',
+        baseUrl: 'http://fake-base.url/',
+      })
+      await request({})
+      expect(capturedConfig!.headers).toStrictEqual({'DD-API-KEY': 'apiKey', Authorization: 'Bearer accessToken'})
+    })
+
+    test('should only send a bearer token when no API key is set', async () => {
+      const request = ciUtils.getRequestBuilder({
+        accessToken: 'accessToken',
+        baseUrl: 'http://fake-base.url/',
+      })
+      await request({})
+      expect(capturedConfig!.headers).toStrictEqual({Authorization: 'Bearer accessToken'})
     })
 
     describe('proxy configuration', () => {
@@ -218,6 +238,30 @@ describe('utils', () => {
       )
       expect(ciUtils.getProxyUrl({auth, protocol: 'http'})).toBe('')
     })
+
+    test.each([
+      ['pa#ss', 'john'],
+      ['pa/ss?x', 'john'],
+      ['p@ss:w%rd', 'john'],
+      ['100%25', 'john'],
+      ['pwd', 'domain\\john'],
+      ['pwd', 'john@example.com'],
+    ])('should keep password %p and username %p in the userinfo', (password, username) => {
+      const proxyUrl = ciUtils.getProxyUrl({
+        auth: {password, username},
+        host: '127.0.0.1',
+        port: 1234,
+        protocol: 'http',
+      })
+      const parsed = new URL(proxyUrl)
+
+      expect(parsed.host).toBe('127.0.0.1:1234')
+      expect(parsed.pathname).toBe('/')
+      expect(parsed.search).toBe('')
+      expect(parsed.hash).toBe('')
+      expect(decodeURIComponent(parsed.username)).toBe(username)
+      expect(decodeURIComponent(parsed.password)).toBe(password)
+    })
   })
 
   // Integration tests for proxy configuration using real HTTP servers.
@@ -227,10 +271,10 @@ describe('utils', () => {
   //   1. Direct HTTP connections work correctly (target is reachable)
   //   2. The proxy dispatcher is configured and passed through correctly (via unit tests above)
   describe('Proxy configuration', () => {
-    const mockedHttpRequest = jest.mocked(requestModule.httpRequest)
-    beforeEach(() => {
+    const mockedHttpRequest = vi.mocked(requestModule.httpRequest)
+    beforeEach(async () => {
       // Restore real implementation so integration tests hit actual servers
-      mockedHttpRequest.mockImplementation(jest.requireActual('../request').httpRequest)
+      mockedHttpRequest.mockImplementation((await vi.importActual<typeof requestModule>('../request')).httpRequest)
       delete process.env.HTTP_PROXY
     })
 
@@ -249,7 +293,7 @@ describe('utils', () => {
     })
 
     const setupTargetServer = async () => {
-      const spyTargetServer = jest.fn()
+      const spyTargetServer = vi.fn()
       const targetHttpServer = http.createServer((_, res) => {
         spyTargetServer()
         res.end('response from target http server')
@@ -284,6 +328,40 @@ describe('utils', () => {
         expect(targetServer.spy.mock.calls.length).toBe(1)
       } finally {
         await targetServer.close()
+      }
+    })
+
+    test('Send credentials with reserved characters to the proxy unchanged', async () => {
+      const auth = {password: 'pa#ss/w?rd%1', username: 'domain\\john'}
+      const proxyAuthorizationHeaders: (string | undefined)[] = []
+      const proxyServer = http.createServer()
+      proxyServer.on('connect', (req, socket) => {
+        proxyAuthorizationHeaders.push(req.headers['proxy-authorization'])
+        socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n')
+      })
+      await new Promise<void>((resolve, reject) => {
+        proxyServer.listen(0, '127.0.0.1').once('listening', resolve).once('error', reject)
+      })
+
+      try {
+        const requestBuilder = ciUtils.getRequestBuilder({
+          apiKey: 'abc',
+          baseUrl: 'https://datadog.invalid',
+          proxyOpts: {
+            auth,
+            host: '127.0.0.1',
+            port: (proxyServer.address() as AddressInfo).port,
+            protocol: 'http',
+          },
+        })
+        await expect(
+          requestBuilder({method: 'GET', url: datadogRoute('/api/v2/git/repository/packfile')})
+        ).rejects.toThrow()
+
+        const expectedCredentials = Buffer.from(`${auth.username}:${auth.password}`).toString('base64')
+        expect(proxyAuthorizationHeaders).toEqual([`Basic ${expectedCredentials}`])
+      } finally {
+        await new Promise<void>((resolve) => proxyServer.close(() => resolve()))
       }
     })
 
@@ -389,4 +467,20 @@ describe('utils', () => {
 test('removeUndefinedValues', () => {
   // eslint-disable-next-line no-null/no-null
   expect(ciUtils.removeUndefinedValues({a: 'b', c: 'd', e: undefined, g: null})).toEqual({a: 'b', c: 'd', g: null})
+})
+
+describe('getProxyAgent', () => {
+  test('reuses the same agent for repeated calls with the same proxy', () => {
+    const proxyOpts = {protocol: 'http' as const, host: 'concurrent-proxy.example', port: 3128}
+
+    const agents = [1, 2, 3].map(() => ciUtils.getProxyAgent(proxyOpts))
+    const laterAgent = ciUtils.getProxyAgent(proxyOpts)
+
+    try {
+      expect(new Set(agents).size).toBe(1)
+      expect(laterAgent).toBe(agents[0])
+    } finally {
+      new Set([...agents, laterAgent]).forEach((agent) => agent.destroy())
+    }
+  })
 })

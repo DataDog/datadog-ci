@@ -1,9 +1,9 @@
 import {Command, Option} from 'clipanion'
 
+import {BaseCommand} from '../..'
+import {apiKeyAuth} from '../../helpers/auth'
 import {executePluginCommand} from '../../helpers/plugin'
 import {isInteger} from '../../helpers/validation'
-
-import {BaseCommand} from '../..'
 
 export class SarifUploadCommand extends BaseCommand {
   public static paths = [['sarif', 'upload']]
@@ -31,6 +31,8 @@ export class SarifUploadCommand extends BaseCommand {
       ],
     ],
   })
+
+  public static authRequirement = apiKeyAuth
 
   protected fips = Option.Boolean('--fips', false)
   protected fipsIgnoreError = Option.Boolean('--fips-ignore-error', false)

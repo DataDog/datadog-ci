@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`container-app uninstrument snapshot tests prints configuration diff 1`] = `
+exports[`container-app uninstrument > snapshot tests > prints configuration diff 1`] = `
 "🐶 Beginning uninstrumentation of Azure Container App(s)
 Updating configuration for my-container-app:
 @@ -1,13 +1,9 @@
@@ -103,7 +103,7 @@ Removing tags from my-container-app
 "
 `;
 
-exports[`container-app uninstrument snapshot tests prints dry run data 1`] = `
+exports[`container-app uninstrument > snapshot tests > prints dry run data 1`] = `
 "[Dry Run] 🐶 Beginning uninstrumentation of Azure Container App(s)
 [Dry Run] Updating configuration for my-container-app:
 @@ -1,13 +1,9 @@

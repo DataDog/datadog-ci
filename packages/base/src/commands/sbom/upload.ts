@@ -1,8 +1,8 @@
 import {Command, Option} from 'clipanion'
 
-import {executePluginCommand} from '../../helpers/plugin'
-
 import {BaseCommand} from '../..'
+import {orgActionAuth} from '../../helpers/auth'
+import {executePluginCommand} from '../../helpers/plugin'
 
 export class SbomUploadCommand extends BaseCommand {
   public static paths = [['sbom', 'upload']]
@@ -16,6 +16,8 @@ export class SbomUploadCommand extends BaseCommand {
     examples: [['Upload the SBOM file: sbom.json', 'datadog-ci sbom upload sbom.json']],
   })
 
+  public static authRequirement = orgActionAuth
+
   // BASE COMMAND START
   protected fips = Option.Boolean('--fips', false)
   protected fipsIgnoreError = Option.Boolean('--fips-ignore-error', false)
@@ -23,7 +25,6 @@ export class SbomUploadCommand extends BaseCommand {
 
   protected basePath = Option.String()
   protected serviceFromCli = Option.String('--service')
-  protected env = Option.String('--env', 'ci')
   protected tags = Option.Array('--tags')
   protected gitPath = Option.String('--git-repository')
   protected debug = Option.Boolean('--debug')

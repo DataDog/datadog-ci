@@ -9,7 +9,7 @@ import {RNSourcemap} from '../interfaces'
 
 describe('interfaces', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('removeSourcesContentFromSourceMap', () => {

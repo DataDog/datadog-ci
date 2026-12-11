@@ -2,10 +2,9 @@ import fs from 'fs'
 import {Writable} from 'stream'
 import vm from 'vm'
 
+import {withTempDirectory} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {SourceMapConsumer, SourceMapGenerator} from 'source-map'
 import upath from 'upath'
-
-import {withTempDirectory} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 
 import {
   addDebugIdToPayloads,
@@ -24,7 +23,7 @@ const makeSourcemap = (minifiedFilePath: string) =>
 
 describe('extractDebugId', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('extracts a quoted debug ID key', () => {
@@ -104,7 +103,7 @@ describe('extractDebugId', () => {
       const filePath = upath.join(directory, 'first-chunk.min.js')
       fs.writeFileSync(filePath, `ddDebugId:"${DEBUG_ID}"${'x'.repeat(DEBUG_ID_SEARCH_CHUNK_BYTES * 2)}`)
       const readSync = fs.readSync
-      const readSpy = jest.spyOn(fs, 'readSync').mockImplementation(readSync)
+      const readSpy = vi.spyOn(fs, 'readSync').mockImplementation(readSync)
 
       expect(extractDebugId(filePath)).toBe(DEBUG_ID)
       expect(readSpy).toHaveBeenCalledTimes(1)
@@ -156,7 +155,7 @@ describe('extractDebugId', () => {
 
 describe('addDebugIdToPayloads', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('stores extracted debug IDs on payloads', () => {
@@ -247,7 +246,10 @@ describe('injectDebugIdSnippet', () => {
       context
     )
     const captureApplicationFrames = () =>
-      (vm.runInContext('applicationOuter()', context, {filename: 'application.js'}) as string).split('\n').slice(1)
+      (vm.runInContext('applicationOuter()', context, {filename: 'application.js'}) as string)
+        .split('\n')
+        .slice(1)
+        .filter(Boolean)
     const before = captureApplicationFrames()
     expect(before.slice(0, 3).map((frame) => frame.match(/application\w+/)?.[0])).toEqual(
       ['applicationLeaf', 'applicationMiddle', 'applicationOuter'].slice(0, limit)
@@ -469,11 +471,11 @@ describe('injectDebugIdSnippet', () => {
 
 describe('injectMissingDebugIds', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('reports unreadable files without setting a debug ID', () => {
-    jest.spyOn(fs, 'readFileSync').mockImplementation(() => {
+    vi.spyOn(fs, 'readFileSync').mockImplementation(() => {
       throw new Error('ENOENT')
     })
     const payload = makeSourcemap('a.min.js')

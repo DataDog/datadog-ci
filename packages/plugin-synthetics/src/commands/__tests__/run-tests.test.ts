@@ -1,3 +1,5 @@
+import type {RunTestsCommandConfig, UserConfigOverride, CookiesObject, ServerTest, Summary} from '../../interfaces'
+
 import {createCommand, getRequestError} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {toBoolean, toNumber, toStringMap} from '@datadog/datadog-ci-base/helpers/env'
 import {thirdParty} from '@datadog/datadog-ci-base/helpers/request/third-party'
@@ -5,9 +7,10 @@ import * as ciUtils from '@datadog/datadog-ci-base/helpers/utils'
 
 import {getApiTest, getTestSuite, mockApi, mockServerTriggerResponse} from '../../__tests__/fixtures'
 import * as api from '../../api'
+import * as buildAndTest from '../../build-and-test'
 import {PluginCommand as RunTestsCommand} from '../../commands/run-tests'
-import type {RunTestsCommandConfig, UserConfigOverride, CookiesObject, ServerTest} from '../../interfaces'
 import {ExecutionRule} from '../../interfaces'
+import * as runTestsLib from '../../run-tests-lib'
 import {getDefaultConfig} from '../../run-tests-lib'
 import * as testUtils from '../../test'
 import {toExecutionRule} from '../../utils/internal'
@@ -16,10 +19,31 @@ import * as utils from '../../utils/public'
 describe('run-tests', () => {
   beforeEach(() => {
     process.env = {}
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('resolveConfig', () => {
+    test('resolves accessToken with the precedence config file < ENV < CLI', async () => {
+      const resolveAccessToken = async (env: NodeJS.ProcessEnv, cliAccessToken?: string) => {
+        vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
+          ...baseConfig,
+          accessToken: 'config_file_access_token',
+        }))
+        process.env = env
+        const command = createCommand(RunTestsCommand)
+        command['accessToken'] = cliAccessToken
+        await command['resolveConfig']()
+
+        return command['config'].accessToken
+      }
+
+      expect(await resolveAccessToken({})).toBe('config_file_access_token')
+      expect(await resolveAccessToken({DD_ACCESS_TOKEN: 'env_access_token'})).toBe('env_access_token')
+      expect(await resolveAccessToken({DD_ACCESS_TOKEN: 'env_access_token'}, 'cli_access_token')).toBe(
+        'cli_access_token'
+      )
+    })
+
     beforeEach(() => {
       process.env = {}
     })
@@ -43,6 +67,7 @@ describe('run-tests', () => {
         DATADOG_SYNTHETICS_SELECTIVE_RERUN: 'true',
         DATADOG_SYNTHETICS_TEST_SEARCH_QUERY: 'a-search-query',
         DATADOG_SYNTHETICS_TUNNEL: 'false',
+        DATADOG_SYNTHETICS_TUNNEL_ALLOWED_DOMAINS: 'env.example.org;*.env.example.org',
         DATADOG_SYNTHETICS_OVERRIDE_ALLOW_INSECURE_CERTIFICATES: 'true',
         DATADOG_SYNTHETICS_OVERRIDE_BASIC_AUTH_PASSWORD: 'password',
         DATADOG_SYNTHETICS_OVERRIDE_BASIC_AUTH_USERNAME: 'username',
@@ -126,6 +151,7 @@ describe('run-tests', () => {
         subdomain: overrideEnv.DATADOG_SUBDOMAIN,
         testSearchQuery: overrideEnv.DATADOG_SYNTHETICS_TEST_SEARCH_QUERY,
         tunnel: toBoolean(overrideEnv.DATADOG_SYNTHETICS_TUNNEL),
+        tunnelAllowedDomains: overrideEnv.DATADOG_SYNTHETICS_TUNNEL_ALLOWED_DOMAINS.split(';'),
       })
     })
 
@@ -204,6 +230,7 @@ describe('run-tests', () => {
         subdomain: 'ppa',
         testSearchQuery: 'a-search-query',
         tunnel: true,
+        tunnelAllowedDomains: ['config-file.example.org'],
       }
 
       const command = createCommand(RunTestsCommand)
@@ -232,6 +259,7 @@ describe('run-tests', () => {
         subdomain: 'new-sub-domain',
         testSearchQuery: 'a-search-query',
         tunnel: true,
+        tunnelAllowedDomains: ['cli.example.org'],
       }
       /** Values passed to `--override`. */
       const defaultTestOverrides: UserConfigOverride = {
@@ -283,6 +311,7 @@ describe('run-tests', () => {
       command['selectiveRerun'] = overrideCLI.selectiveRerun
       command['subdomain'] = overrideCLI.subdomain
       command['tunnel'] = overrideCLI.tunnel
+      command['tunnelAllowedDomains'] = overrideCLI.tunnelAllowedDomains
       command['testSearchQuery'] = overrideCLI.testSearchQuery
       command['overrides'] = [
         `allowInsecureCertificates=${defaultTestOverrides.allowInsecureCertificates}`,
@@ -367,6 +396,7 @@ describe('run-tests', () => {
         subdomain: 'new-sub-domain',
         testSearchQuery: 'a-search-query',
         tunnel: true,
+        tunnelAllowedDomains: ['cli.example.org'],
       })
     })
 
@@ -425,10 +455,11 @@ describe('run-tests', () => {
         subdomain: 'subdomain_from_config_file',
         testSearchQuery: 'a-search-query-from-config-file',
         tunnel: false,
+        tunnelAllowedDomains: ['config-file.example.org'],
       }
 
       test('config file < ENV', async () => {
-        jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
+        vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
           ...baseConfig,
           ...configFile,
         }))
@@ -451,6 +482,7 @@ describe('run-tests', () => {
           DATADOG_SYNTHETICS_SELECTIVE_RERUN: 'true',
           DATADOG_SYNTHETICS_TEST_SEARCH_QUERY: 'a-search-query-from-env',
           DATADOG_SYNTHETICS_TUNNEL: 'true',
+          DATADOG_SYNTHETICS_TUNNEL_ALLOWED_DOMAINS: 'env.example.org;*.env.example.org',
           DATADOG_SYNTHETICS_OVERRIDE_ALLOW_INSECURE_CERTIFICATES: 'true',
           DATADOG_SYNTHETICS_OVERRIDE_BASIC_AUTH_PASSWORD: 'password-from-env',
           DATADOG_SYNTHETICS_OVERRIDE_BASIC_AUTH_USERNAME: 'username-from-env',
@@ -539,6 +571,7 @@ describe('run-tests', () => {
           subdomain: overrideEnv.DATADOG_SUBDOMAIN,
           testSearchQuery: overrideEnv.DATADOG_SYNTHETICS_TEST_SEARCH_QUERY,
           tunnel: toBoolean(overrideEnv.DATADOG_SYNTHETICS_TUNNEL),
+          tunnelAllowedDomains: overrideEnv.DATADOG_SYNTHETICS_TUNNEL_ALLOWED_DOMAINS.split(';'),
 
           // XXX: Added to make the test pass as we use well-known ENV variables to configure the proxy.
           proxy: configFile.proxy,
@@ -552,7 +585,7 @@ describe('run-tests', () => {
       })
 
       test('config file < CLI', async () => {
-        jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
+        vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
           ...baseConfig,
           ...configFile,
         }))
@@ -576,6 +609,7 @@ describe('run-tests', () => {
           subdomain: 'subdomain-from-cli',
           testSearchQuery: 'a-search-query-from-cli',
           tunnel: true,
+          tunnelAllowedDomains: ['cli.example.org'],
         }
         const defaultTestOverrides: UserConfigOverride = {
           allowInsecureCertificates: false,
@@ -634,6 +668,7 @@ describe('run-tests', () => {
         command['selectiveRerun'] = overrideCLI.selectiveRerun
         command['subdomain'] = overrideCLI.subdomain
         command['tunnel'] = overrideCLI.tunnel
+        command['tunnelAllowedDomains'] = overrideCLI.tunnelAllowedDomains
         command['testSearchQuery'] = overrideCLI.testSearchQuery
         command['overrides'] = [
           `allowInsecureCertificates=${defaultTestOverrides.allowInsecureCertificates}`,
@@ -686,7 +721,7 @@ describe('run-tests', () => {
       })
 
       test('ENV < CLI', async () => {
-        jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => baseConfig)
+        vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => baseConfig)
 
         const overrideEnv = {
           DATADOG_API_KEY: 'env_api_key',
@@ -705,6 +740,7 @@ describe('run-tests', () => {
           DATADOG_SYNTHETICS_SELECTIVE_RERUN: 'true',
           DATADOG_SYNTHETICS_TEST_SEARCH_QUERY: 'a-search-query-from-env',
           DATADOG_SYNTHETICS_TUNNEL: 'false',
+          DATADOG_SYNTHETICS_TUNNEL_ALLOWED_DOMAINS: 'env.example.org;*.env.example.org',
           DATADOG_SYNTHETICS_OVERRIDE_ALLOW_INSECURE_CERTIFICATES: 'true',
           DATADOG_SYNTHETICS_OVERRIDE_BASIC_AUTH_PASSWORD: 'password-from-env',
           DATADOG_SYNTHETICS_OVERRIDE_BASIC_AUTH_USERNAME: 'username-from-env',
@@ -751,6 +787,7 @@ describe('run-tests', () => {
           subdomain: 'subdomain-from-cli',
           testSearchQuery: 'a-search-query-from-cli',
           tunnel: true,
+          tunnelAllowedDomains: ['cli.example.org'],
         }
         const defaultTestOverrides: UserConfigOverride = {
           allowInsecureCertificates: false,
@@ -811,6 +848,7 @@ describe('run-tests', () => {
         command['selectiveRerun'] = overrideCLI.selectiveRerun
         command['subdomain'] = overrideCLI.subdomain
         command['tunnel'] = overrideCLI.tunnel
+        command['tunnelAllowedDomains'] = overrideCLI.tunnelAllowedDomains
         command['testSearchQuery'] = overrideCLI.testSearchQuery
         command['overrides'] = [
           `allowInsecureCertificates=${defaultTestOverrides.allowInsecureCertificates}`,
@@ -903,11 +941,11 @@ describe('run-tests', () => {
         variables: {testFileVar1: 'value1', testFileVar2: 'value2'},
       }
 
-      const triggerTests = jest.fn(() => {
+      const triggerTests = vi.fn(() => {
         throw getRequestError(502, {message: 'Bad Gateway'})
       })
       const apiHelper = mockApi({
-        getTest: jest.fn(async () => ({...getApiTest('publicId')})),
+        getTest: vi.fn(async () => ({...getApiTest('publicId')})),
         triggerTests,
       })
       const getExpectedTestsToTriggerArguments = (
@@ -915,7 +953,7 @@ describe('run-tests', () => {
       ): Parameters<(typeof testUtils)['getTestsToTrigger']> => {
         return [
           // Parameters we care about.
-          apiHelper as unknown as api.APIHelper,
+          apiHelper,
           [{suite: 'Suite 1', id: 'aaa-bbb-ccc', testOverrides}],
 
           // Ignore the rest of the parameters.
@@ -928,9 +966,9 @@ describe('run-tests', () => {
       const testFile = {name: 'Suite 1', content: {tests: [{id: 'aaa-bbb-ccc', testOverrides: {}}]}}
 
       test('config file < test file', async () => {
-        const getTestsToTriggerMock = jest.spyOn(testUtils, 'getTestsToTrigger')
+        const getTestsToTriggerMock = vi.spyOn(testUtils, 'getTestsToTrigger')
         const command = createCommand(RunTestsCommand)
-        jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => {
+        vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => {
           return {
             ...baseConfig,
             defaultTestOverrides: {
@@ -940,8 +978,8 @@ describe('run-tests', () => {
             testSearchQuery: undefined,
           }
         })
-        jest.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
-        jest.spyOn(utils, 'getSuites').mockResolvedValue([testFile])
+        vi.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
+        vi.spyOn(utils, 'getSuites').mockResolvedValue([testFile])
 
         testFile.content.tests[0].testOverrides = overrideTestConfig
 
@@ -953,11 +991,11 @@ describe('run-tests', () => {
       })
 
       test('ENV < test file', async () => {
-        const getTestsToTriggerMock = jest.spyOn(testUtils, 'getTestsToTrigger')
+        const getTestsToTriggerMock = vi.spyOn(testUtils, 'getTestsToTrigger')
         const command = createCommand(RunTestsCommand)
-        jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, _) => config)
-        jest.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
-        jest.spyOn(utils, 'getSuites').mockResolvedValue([testFile])
+        vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, _) => config)
+        vi.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
+        vi.spyOn(utils, 'getSuites').mockResolvedValue([testFile])
 
         testFile.content.tests[0].testOverrides = overrideTestConfig
 
@@ -999,11 +1037,11 @@ describe('run-tests', () => {
       })
 
       test('CLI < test file', async () => {
-        const getTestsToTriggerMock = jest.spyOn(testUtils, 'getTestsToTrigger')
+        const getTestsToTriggerMock = vi.spyOn(testUtils, 'getTestsToTrigger')
         const command = createCommand(RunTestsCommand)
-        jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, _) => config)
-        jest.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
-        jest.spyOn(utils, 'getSuites').mockResolvedValue([testFile])
+        vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, _) => config)
+        vi.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
+        vi.spyOn(utils, 'getSuites').mockResolvedValue([testFile])
 
         const defaultTestOverrides: UserConfigOverride = {
           allowInsecureCertificates: false,
@@ -1081,7 +1119,7 @@ describe('run-tests', () => {
     })
 
     test('fail on non-existing config file', async () => {
-      const writeMock = jest.fn()
+      const writeMock = vi.fn()
 
       const command = createCommand(RunTestsCommand, {stdout: {write: writeMock}})
       command['configPath'] = 'non-existing-config-file.json'
@@ -1091,19 +1129,63 @@ describe('run-tests', () => {
     })
   })
 
+  describe('`tunnelAllowedDomains`', () => {
+    test('rejects an entry that is not a host name', async () => {
+      const write = vi.fn()
+      const command = createCommand(RunTestsCommand, {stdout: {write}})
+      command['tunnelAllowedDomains'] = ['example.org', 'https://example.org']
+      vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, _) => config)
+      const executeTests = vi.spyOn(runTestsLib, 'executeTests')
+
+      expect(await command.execute()).toBe(1)
+      expect(executeTests).not.toHaveBeenCalled()
+      expect(write).toHaveBeenCalledWith(
+        expect.stringContaining('Invalid `tunnelAllowedDomains` entries: "https://example.org"')
+      )
+    })
+
+    test.each([
+      [['example.org'], ['example.org', '127.0.0.1']],
+      [undefined, ['127.0.0.1']],
+    ])('build-and-test with %j allows %j', async (tunnelAllowedDomains, expected) => {
+      const command = createCommand(RunTestsCommand, {stdout: {write: vi.fn()}})
+      command.path = ['synthetics', 'build-and-test']
+      command['buildCommand'] = 'yarn build'
+      command['tunnelAllowedDomains'] = tunnelAllowedDomains
+      vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, _) => config)
+      vi.spyOn(utils, 'getOrgSettings').mockResolvedValue(undefined)
+      vi.spyOn(utils, 'renderResults').mockImplementation(() => undefined)
+      vi.spyOn(buildAndTest, 'buildAssets').mockResolvedValue({
+        builds: [{outputDirectory: 'dist', publicPath: 'public/'}],
+        devServerUrl: 'http://127.0.0.1:4242',
+        stop: vi.fn(),
+      })
+      const executeTests = vi
+        .spyOn(runTestsLib, 'executeTests')
+        .mockResolvedValue({results: [], summary: {} as Summary})
+
+      await command.execute()
+
+      expect(executeTests).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({tunnel: true, tunnelAllowedDomains: expected})
+      )
+    })
+  })
+
   describe('exit code respects `failOnCriticalErrors`', () => {
     test('404 leading to `NO_TESTS_TO_RUN` never exits with 1', async () => {
-      const command = createCommand(RunTestsCommand, {stdout: {write: jest.fn()}})
+      const command = createCommand(RunTestsCommand, {stdout: {write: vi.fn()}})
       command['config'].failOnCriticalErrors = true
 
       const apiHelper = mockApi({
-        getTest: jest.fn(() => {
+        getTest: vi.fn(() => {
           throw getRequestError(404, {errors: ['Test not found']})
         }),
       })
-      jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, _) => config)
-      jest.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
-      jest.spyOn(utils, 'getSuites').mockResolvedValue([getTestSuite()])
+      vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, _) => config)
+      vi.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
+      vi.spyOn(utils, 'getSuites').mockResolvedValue([getTestSuite()])
 
       expect(await command.execute()).toBe(0)
       expect(apiHelper.getTest).toHaveBeenCalledTimes(1)
@@ -1115,72 +1197,72 @@ describe('run-tests', () => {
 
       describe.each(cases)('%s', (_, errorCode) => {
         test('unable to obtain test configurations', async () => {
-          const command = createCommand(RunTestsCommand, {stdout: {write: jest.fn()}})
+          const command = createCommand(RunTestsCommand, {stdout: {write: vi.fn()}})
           command['config'].failOnCriticalErrors = failOnCriticalErrors
           command['testSearchQuery'] = 'test:search'
 
           const apiHelper = mockApi({
-            searchTests: jest.fn(() => {
+            searchTests: vi.fn(() => {
               throw errorCode ? getRequestError(errorCode, {message: 'Error'}) : new Error('Unknown error')
             }),
           })
-          jest.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
-          jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, __) => config)
+          vi.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
+          vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, __) => config)
 
           expect(await command.execute()).toBe(expectedExit)
           expect(apiHelper.searchTests).toHaveBeenCalledTimes(1)
         })
 
         test('unavailable test config', async () => {
-          const command = createCommand(RunTestsCommand, {stdout: {write: jest.fn()}})
+          const command = createCommand(RunTestsCommand, {stdout: {write: vi.fn()}})
           command['config'].failOnCriticalErrors = failOnCriticalErrors
 
           const apiHelper = mockApi({
-            getTest: jest.fn(() => {
+            getTest: vi.fn(() => {
               throw errorCode ? getRequestError(errorCode, {message: 'Error'}) : new Error('Unknown error')
             }),
           })
-          jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, __) => config)
-          jest.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
-          jest.spyOn(utils, 'getSuites').mockResolvedValue([getTestSuite()])
+          vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, __) => config)
+          vi.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
+          vi.spyOn(utils, 'getSuites').mockResolvedValue([getTestSuite()])
 
           expect(await command.execute()).toBe(expectedExit)
           expect(apiHelper.getTest).toHaveBeenCalledTimes(1)
         })
 
         test('unable to trigger tests', async () => {
-          const command = createCommand(RunTestsCommand, {stdout: {write: jest.fn()}})
+          const command = createCommand(RunTestsCommand, {stdout: {write: vi.fn()}})
           command['config'].failOnCriticalErrors = failOnCriticalErrors
 
           const apiHelper = mockApi({
             getTest: async () => getApiTest('123-456-789'),
-            triggerTests: jest.fn(() => {
+            triggerTests: vi.fn(() => {
               throw errorCode ? getRequestError(errorCode, {message: 'Error'}) : new Error('Unknown error')
             }),
           })
-          jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, __) => config)
-          jest.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
-          jest.spyOn(utils, 'getSuites').mockResolvedValue([getTestSuite()])
+          vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, __) => config)
+          vi.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
+          vi.spyOn(utils, 'getSuites').mockResolvedValue([getTestSuite()])
 
           expect(await command.execute()).toBe(expectedExit)
           expect(apiHelper.triggerTests).toHaveBeenCalledTimes(1)
         })
 
         test('unable to poll test results', async () => {
-          const command = createCommand(RunTestsCommand, {stdout: {write: jest.fn()}})
+          const command = createCommand(RunTestsCommand, {stdout: {write: vi.fn()}})
           command['config'].failOnCriticalErrors = failOnCriticalErrors
 
           const apiHelper = mockApi({
             getBatch: async () => ({results: [], status: 'passed'}),
             getTest: async () => getApiTest('123-456-789'),
-            pollResults: jest.fn(() => {
+            pollResults: vi.fn(() => {
               throw errorCode ? getRequestError(errorCode, {message: 'Error'}) : new Error('Unknown error')
             }),
             triggerTests: async () => mockServerTriggerResponse,
           })
-          jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, __) => config)
-          jest.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
-          jest.spyOn(utils, 'getSuites').mockResolvedValue([getTestSuite()])
+          vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, __) => config)
+          vi.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
+          vi.spyOn(utils, 'getSuites').mockResolvedValue([getTestSuite()])
 
           expect(await command.execute()).toBe(expectedExit)
           expect(apiHelper.pollResults).toHaveBeenCalledTimes(1)
@@ -1214,11 +1296,11 @@ describe('run-tests', () => {
     test.each(cases)(
       '%s with failOnMissingTests=%s exits with %s',
       async (_: string, failOnMissingTests: boolean, exitCode: number, tests: string[]) => {
-        const command = createCommand(RunTestsCommand, {stdout: {write: jest.fn()}})
+        const command = createCommand(RunTestsCommand, {stdout: {write: vi.fn()}})
         command['config'].failOnMissingTests = failOnMissingTests
 
         const apiHelper = mockApi({
-          getTest: jest.fn(async (testId: string) => {
+          getTest: vi.fn(async (testId: string) => {
             if (testId === 'mis-sin-ggg') {
               throw getRequestError(404, {errors: ['Any message']})
             }
@@ -1229,9 +1311,9 @@ describe('run-tests', () => {
             return {} as ServerTest
           }),
         })
-        jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, __) => config)
-        jest.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
-        jest.spyOn(utils, 'getSuites').mockResolvedValue([
+        vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, __) => config)
+        vi.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
+        vi.spyOn(utils, 'getSuites').mockResolvedValue([
           {
             content: {
               tests: tests.map((testId) => ({id: testId})),
@@ -1248,13 +1330,13 @@ describe('run-tests', () => {
 
   describe('API errors logging', () => {
     test('enough context is provided', async () => {
-      const writeMock = jest.fn()
+      const writeMock = vi.fn()
 
       const command = createCommand(RunTestsCommand, {stdout: {write: writeMock}})
       command['config'].failOnCriticalErrors = true
 
       const apiHelper = mockApi({
-        getTest: jest.fn(async (testId: string) => {
+        getTest: vi.fn(async (testId: string) => {
           if (testId === 'for-bid-den') {
             const serverError = getRequestError(403, {errors: ['Forbidden']})
             serverError.config.url = thirdParty('tests/for-bid-den')
@@ -1267,9 +1349,9 @@ describe('run-tests', () => {
           throw Error('Not implemented')
         },
       })
-      jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, __) => config)
-      jest.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
-      jest.spyOn(utils, 'getSuites').mockResolvedValue([
+      vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, __) => config)
+      vi.spyOn(api, 'getApiHelper').mockReturnValue(apiHelper)
+      vi.spyOn(utils, 'getSuites').mockResolvedValue([
         {
           content: {
             tests: [

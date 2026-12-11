@@ -1,6 +1,8 @@
 import {Command, Option} from 'clipanion'
 import * as t from 'typanion'
 
+import {BaseCommand} from '../..'
+import {customAuth, getServerlessInstrumentAuthHelp} from '../../helpers/auth'
 import {executePluginCommand} from '../../helpers/plugin'
 import {
   DEFAULT_VOLUME_PATH,
@@ -13,8 +15,6 @@ import {TRACER_READINESS_PORT} from '../../helpers/serverless/ssi/constants'
 import {LIBCS} from '../../helpers/serverless/ssi/injection-spec'
 import {TRACER_IMAGE_TAG_REG_EXP, TRACER_INJECTION_LANGUAGES} from '../../helpers/serverless/ssi/tracer'
 
-import {BaseCommand} from '../..'
-
 import {DEFAULT_TRACER_LIBC, DEFAULT_TRACER_VERSION, TRACER_VOLUME_MEDIA, TRACING_INPUTS} from './constants'
 
 const DEFAULT_SIDECAR_IMAGE = 'gcr.io/datadoghq/serverless-init:latest'
@@ -26,6 +26,10 @@ export class CloudRunInstrumentCommand extends BaseCommand {
     category: 'Serverless',
     description: 'Apply Datadog instrumentation to a Cloud Run app.',
   })
+
+  public static authRequirement = customAuth(
+    getServerlessInstrumentAuthHelp('Google Cloud credentials', 'a Datadog API key (DD_API_KEY)')
+  )
 
   // protected configPath = Option.String('--config') implement if requested by customers
   protected dryRun = Option.Boolean('-d,--dry,--dry-run', false, {

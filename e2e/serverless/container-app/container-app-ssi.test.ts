@@ -1,7 +1,6 @@
 import crypto from 'node:crypto'
 
 import {DATADOG_CI_COMMAND, execPromiseWithRetries} from '../../helpers/exec'
-
 import {SSI_CASES as ssiCases} from '../helpers/ssi'
 import {checkTelemetryFlowing} from '../helpers/telemetry-checker'
 import {triggerTraffic} from '../helpers/traffic'
@@ -71,7 +70,7 @@ describeOrSkip('container-app automatic APM instrumentation', () => {
           `az containerapp create` +
             ` --name "${appName}"` +
             ` --resource-group "${resourceGroup}"` +
-            ` --environment "${process.env.AZURE_CONTAINER_APP_ENV}"` +
+            ` --environment "${process.env.AZURE_CONTAINER_APP_SSI_ENV}"` +
             ` --image "${applicationImage}"` +
             ` --cpu 0.25 --memory 0.5Gi` +
             ` --min-replicas 0 --max-replicas 1` +
@@ -157,6 +156,6 @@ describeOrSkip('container-app automatic APM instrumentation', () => {
         throw lifecycleError
       }
     },
-    1_200_000
+    1_800_000
   )
 })

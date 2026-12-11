@@ -1,8 +1,8 @@
+import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
 import {Command, Option} from 'clipanion'
 
-import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
-
 import {BaseCommand} from '../..'
+import {orgActionAuth} from '../../helpers/auth'
 
 export class DeploymentCorrelateImageCommand extends BaseCommand {
   public static paths = [['deployment', 'correlate-image']]
@@ -12,6 +12,8 @@ export class DeploymentCorrelateImageCommand extends BaseCommand {
     description: 'Correlate images with their source commit.',
     details: 'This command will correlate the image with a commit of the application repository.',
   })
+
+  public static authRequirement = orgActionAuth
 
   protected commitSha = Option.String('--commit-sha')
   protected repositoryUrl = Option.String('--repository-url')

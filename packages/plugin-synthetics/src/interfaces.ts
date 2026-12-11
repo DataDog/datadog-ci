@@ -1,5 +1,5 @@
 import type {TunnelInfo} from './tunnel'
-import type {RecursivePartial} from './utils/internal'
+import type {PageLevelVrt, RecursivePartial} from './utils/internal'
 import type {InitialSummary} from './utils/public'
 import type {Metadata} from '@datadog/datadog-ci-base/helpers/interfaces'
 import type {ProxyConfiguration} from '@datadog/datadog-ci-base/helpers/utils'
@@ -605,6 +605,12 @@ export interface BaseConfigOverride {
   /** Override the maximum duration in seconds for browser tests. */
   testTimeout?: number
   /**
+   * Internal only: Enable page-level visual regression testing for browser tests.
+   *
+   * @hidden
+   */
+  pageLevelVrt?: PageLevelVrt
+  /**
    * Override existing or inject new local and [global variables](https://docs.datadoghq.com/synthetics/platform/settings/?tab=specifyvalue#global-variables) in Synthetic tests.
    *
    * This object should include keys corresponding to the names of the variables to be replaced, and values representing the new values for these variables.
@@ -728,6 +734,8 @@ export interface TestSearchResult {
 }
 
 export interface APIConfiguration {
+  /** Sent as a Bearer token. Takes precedence over `appKey`. */
+  accessToken?: string
   apiKey: string
   appKey: string
   baseIntakeUrl: string
@@ -738,6 +746,8 @@ export interface APIConfiguration {
 }
 
 export interface APIHelperConfig {
+  /** Sent as a Bearer token. When set, `apiKey` and `appKey` are not required. */
+  accessToken?: string
   apiKey: string
   appKey: string
   datadogSite: string
@@ -769,6 +779,7 @@ export interface RunTestsCommandConfig extends SyntheticsCIConfig {
   subdomain: string
   testSearchQuery?: string
   tunnel: boolean
+  tunnelAllowedDomains: string[]
 }
 
 export type WrapperConfig = Partial<RunTestsCommandConfig>

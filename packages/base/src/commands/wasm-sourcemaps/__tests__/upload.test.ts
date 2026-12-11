@@ -2,24 +2,24 @@ import fs from 'fs'
 import os from 'os'
 
 import type {MultipartFileValue, MultipartPayload, MultipartStringValue} from '@datadog/datadog-ci-base/helpers/upload'
-
-import upath from 'upath'
+import type {Mock} from 'vitest'
 
 import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {UploadStatus} from '@datadog/datadog-ci-base/helpers/upload'
 import {cliVersion} from '@datadog/datadog-ci-base/version'
+import upath from 'upath'
 
 import {uploadMultipartHelper} from '../helpers'
 import {WasmSourcemapsUploadCommand} from '../upload'
 
-jest.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'),
-  getRepositoryData: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data')),
+  getRepositoryData: vi.fn(),
 }))
 
-jest.mock('../helpers', () => ({
-  ...jest.requireActual('../helpers'),
-  uploadMultipartHelper: jest.fn(() => Promise.resolve(UploadStatus.Success)),
+vi.mock('../helpers', async () => ({
+  ...(await vi.importActual('../helpers')),
+  uploadMultipartHelper: vi.fn(() => Promise.resolve(UploadStatus.Success)),
 }))
 
 describe('wasm-sourcemaps upload', () => {
@@ -27,7 +27,7 @@ describe('wasm-sourcemaps upload', () => {
 
   beforeEach(() => {
     fixtureDir = fs.mkdtempSync(upath.join(os.tmpdir(), 'wasm-sourcemaps-upload-tests-'))
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   afterEach(() => fs.rmSync(fixtureDir, {recursive: true}))
@@ -92,7 +92,7 @@ describe('wasm-sourcemaps upload', () => {
     expect(fs.existsSync(modulePath)).toBe(false)
     expect(exitCode).toBe(0)
     expect(uploadMultipartHelper).toHaveBeenCalledTimes(1)
-    const payload = (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+    const payload = (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
     expect(JSON.parse((payload.content.get('event') as MultipartStringValue).value).minified_url).toBe(
       'https://cdn.example.com/flutter/main.dart.wasm'
     )
@@ -107,7 +107,7 @@ describe('wasm-sourcemaps upload', () => {
 
     expect(exitCode).toBe(0)
     expect(uploadMultipartHelper).toHaveBeenCalledTimes(1)
-    const payload = (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+    const payload = (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
     expect(JSON.parse((payload.content.get('event') as MultipartStringValue).value)).toEqual({
       cli_version: cliVersion,
       minified_url: 'https://cdn.example.com/flutter/main.dart.wasm',
@@ -136,7 +136,7 @@ describe('wasm-sourcemaps upload', () => {
 
     expect(exitCode).toBe(0)
     expect(uploadMultipartHelper).toHaveBeenCalledTimes(1)
-    const payload = (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+    const payload = (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
     expect(JSON.parse((payload.content.get('event') as MultipartStringValue).value).minified_url).toBe(expectedUrl)
   })
 
@@ -148,7 +148,7 @@ describe('wasm-sourcemaps upload', () => {
     })
 
     expect(exitCode).toBe(0)
-    const payload = (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+    const payload = (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
     expect(JSON.parse((payload.content.get('event') as MultipartStringValue).value).minified_url).toBe(
       'https://cdn.example.com/flutter/main.dart.wasm'
     )

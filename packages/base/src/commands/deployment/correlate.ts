@@ -1,8 +1,8 @@
+import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
 import {Command, Option} from 'clipanion'
 
-import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
-
 import {BaseCommand} from '../..'
+import {apiKeyAuth} from '../../helpers/auth'
 
 /**
  * This command collects environment variables and git information to correlate commits from the
@@ -31,6 +31,8 @@ export class DeploymentCorrelateCommand extends BaseCommand {
       ],
     ],
   })
+
+  public static authRequirement = apiKeyAuth
 
   protected cdProviderParam = Option.String('--provider')
   protected configurationRepo = Option.String('--config-repo')

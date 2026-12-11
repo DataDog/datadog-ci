@@ -1,4 +1,4 @@
-import child_process from 'node:child_process'
+import childProcess from 'node:child_process'
 
 import {version} from '../packages/datadog-ci/package.json'
 
@@ -16,7 +16,7 @@ const execBinary = async (
   args: string[]
 ): Promise<{exitCode?: number; error?: string; stdout: string; stderr: string}> => {
   return new Promise((resolve) => {
-    child_process.execFile(STANDALONE_BINARY_PATH, args, (error, stdout, stderr) => {
+    childProcess.execFile(STANDALONE_BINARY_PATH, args, (error, stdout, stderr) => {
       const trimmedStdout = stdout.trim()
       const trimmedStderr = stderr.trim()
 
@@ -61,7 +61,7 @@ const timeoutPerPlatform: Record<typeof os, number> = {
 }
 
 describe('standalone binary', () => {
-  jest.setTimeout(timeoutPerPlatform[os])
+  vi.setConfig({testTimeout: timeoutPerPlatform[os]})
 
   describe('version', () => {
     it('can be called', async () => {

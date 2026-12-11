@@ -37,6 +37,7 @@ import type {
 } from '../interfaces'
 import type {Metadata} from '@datadog/datadog-ci-base/helpers/interfaces'
 import type {ProxyConfiguration} from '@datadog/datadog-ci-base/helpers/utils'
+import type {Mock} from 'vitest'
 import type WebSocket from 'ws'
 
 import {Server as WebSocketServer} from 'ws'
@@ -47,21 +48,21 @@ import {AppUploadReporter} from '../reporters/mobile/app-upload'
 import {createInitialSummary} from '../utils/public'
 
 export type MockedReporter = {
-  [K in keyof MainReporter]: jest.Mock<void, Parameters<MainReporter[K]>>
+  [K in keyof MainReporter]: Mock<(...args: Parameters<MainReporter[K]>) => void>
 }
 
 export const mockReporter: MainReporter = {
-  dryRunEnd: jest.fn(),
-  error: jest.fn(),
-  initErrors: jest.fn(),
-  log: jest.fn(),
-  reportStart: jest.fn(),
-  resultEnd: jest.fn(),
-  resultReceived: jest.fn(),
-  runEnd: jest.fn(),
-  testTrigger: jest.fn(),
-  testWait: jest.fn(),
-  testsWait: jest.fn(),
+  dryRunEnd: vi.fn(),
+  error: vi.fn(),
+  initErrors: vi.fn(),
+  log: vi.fn(),
+  reportStart: vi.fn(),
+  resultEnd: vi.fn(),
+  resultReceived: vi.fn(),
+  runEnd: vi.fn(),
+  testTrigger: vi.fn(),
+  testWait: vi.fn(),
+  testsWait: vi.fn(),
 }
 
 export const ciConfig: RunTestsCommandConfig = {
@@ -82,6 +83,7 @@ export const ciConfig: RunTestsCommandConfig = {
   subdomain: 'app',
   testSearchQuery: '',
   tunnel: false,
+  tunnelAllowedDomains: [],
 }
 
 export const getApiLocalTestDefinition = (
@@ -430,12 +432,12 @@ const mockTunnelConnectionFirstMessage = {host: 'host', id: 'tunnel-id'}
 
 export const getSyntheticsProxy = () => {
   const calls = {
-    get: jest.fn(),
-    poll: jest.fn(),
-    presignedUrl: jest.fn(),
-    search: jest.fn(),
-    trigger: jest.fn(),
-    tunnel: jest.fn(),
+    get: vi.fn(),
+    poll: vi.fn(),
+    presignedUrl: vi.fn(),
+    search: vi.fn(),
+    trigger: vi.fn(),
+    tunnel: vi.fn(),
   }
 
   const wss = new WebSocketServer({noServer: true})
@@ -443,7 +445,7 @@ export const getSyntheticsProxy = () => {
   // eslint-disable-next-line prefer-const
   let port: number
   const proxyServer = http.createServer({}, (request, response) => {
-    const mockResponse = (call: jest.Mock, responseData: any) => {
+    const mockResponse = (call: Mock, responseData: any) => {
       let body = ''
       request.on('data', (data) => (body += data.toString()))
       request.on('end', () => {
@@ -670,7 +672,7 @@ export const getMockApiConfiguration = (): APIConfiguration => ({
   baseUnstableUrl: 'http://baseUnstable',
   baseV1Url: 'http://baseV1',
   baseV2Url: 'http://baseV2',
-  proxyOpts: {protocol: 'http'} as ProxyConfiguration,
+  proxyOpts: {protocol: 'http'},
 })
 
 export const getApiHelper = () => {
@@ -679,21 +681,21 @@ export const getApiHelper = () => {
 
 export const mockApi = (override?: Partial<APIHelper>): APIHelper => {
   return {
-    getBatch: jest.fn(),
-    getMobileApplicationPresignedURLs: jest.fn(),
-    getSyntheticsSuite: jest.fn(),
-    getTest: jest.fn(),
-    getTestVersion: jest.fn(),
-    getLocalTestDefinition: jest.fn(),
-    editTest: jest.fn(),
-    getSyntheticsOrgSettings: jest.fn(),
-    getTunnelPresignedURL: jest.fn(),
-    pollResults: jest.fn(),
-    searchTests: jest.fn(),
-    triggerTests: jest.fn(),
-    uploadMobileApplicationPart: jest.fn(),
-    completeMultipartMobileApplicationUpload: jest.fn(),
-    pollMobileApplicationUploadResponse: jest.fn(),
+    getBatch: vi.fn(),
+    getMobileApplicationPresignedURLs: vi.fn(),
+    getSyntheticsSuite: vi.fn(),
+    getTest: vi.fn(),
+    getTestVersion: vi.fn(),
+    getLocalTestDefinition: vi.fn(),
+    editTest: vi.fn(),
+    getSyntheticsOrgSettings: vi.fn(),
+    getTunnelPresignedURL: vi.fn(),
+    pollResults: vi.fn(),
+    searchTests: vi.fn(),
+    triggerTests: vi.fn(),
+    uploadMobileApplicationPart: vi.fn(),
+    completeMultipartMobileApplicationUpload: vi.fn(),
+    pollMobileApplicationUploadResponse: vi.fn(),
     ...override,
   }
 }
@@ -772,10 +774,10 @@ export const APP_UPLOAD_PART_RESPONSES: MobileApplicationUploadPartResponse[] = 
 
 export const getMockAppUploadReporter = (): AppUploadReporter => {
   const reporter: AppUploadReporter = new AppUploadReporter({} as any)
-  reporter.start = jest.fn()
-  reporter.renderProgress = jest.fn()
-  reporter.reportSuccess = jest.fn()
-  reporter.reportFailure = jest.fn()
+  reporter.start = vi.fn()
+  reporter.renderProgress = vi.fn()
+  reporter.reportSuccess = vi.fn()
+  reporter.reportFailure = vi.fn()
 
   return reporter
 }

@@ -1,6 +1,6 @@
 # datadog-ci
 
-TypeScript monorepo for the Datadog CI CLI tool. Uses Yarn 4 workspaces, [Clipanion](https://github.com/arcanis/clipanion) for CLI commands, and Jest for testing.
+TypeScript monorepo for the Datadog CI CLI tool. Uses Yarn 4 workspaces, [Clipanion](https://github.com/arcanis/clipanion) for CLI commands, and Vitest for testing.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for full details on creating commands, releasing, and CI.
 
@@ -38,7 +38,7 @@ File config -> environment variables -> CLI args (highest priority).
 
 ## Code style
 
-Prettier + ESLint enforce formatting and style. Run `yarn format` to auto-fix, `yarn lint` to check. A post-commit hook runs lint automatically.
+Oxfmt and Oxlint enforce formatting and style ([`.oxfmtrc.json`](.oxfmtrc.json), [`.oxlintrc.json`](.oxlintrc.json)); ESLint only lints YAML files (`yarn lint:yaml`). Run `yarn format` to auto-fix, `yarn lint` to check. A post-commit hook runs lint automatically.
 
 Not enforced by lint -- follow manually:
 - Use `getRequestBuilder()` from `helpers/utils` or `httpRequest()` from `helpers/request` for HTTP -- not raw fetch or axios
@@ -47,10 +47,10 @@ Not enforced by lint -- follow manually:
 
 ## Testing
 
-- Jest, files in `__tests__/*.test.ts`, fixtures in `__tests__/fixtures/`
+- Vitest, files in `__tests__/*.test.ts`, fixtures in `__tests__/fixtures/`
 - Use `createMockContext()` and `makeRunCLI()` from `packages/base/src/helpers/__tests__/testing-tools.ts`
 - Use `createCommand()` to instantiate a command with mock context for unit tests
-- `jest.spyOn()` for mocking, follow existing patterns in nearby test files
+- `vi.spyOn()` for mocking, follow existing patterns in nearby test files
 
 ## Verification
 
@@ -64,6 +64,7 @@ After making changes, always verify by running:
 CI requires at least one label from [`.github/workflows/pr-required-labels.yml`](.github/workflows/pr-required-labels.yml) on every PR (`gh pr edit --add-label <labels>`). Add a label for both the scope and the type of the PR:
 - Look up the product scope label for the changed paths in [`.github/CODEOWNERS`](.github/CODEOWNERS) (each section header lists `(label: <name>)`, such as `synthetics` or `serverless`), or use `datadog-ci` for repo-wide changes.
 - Type is usually one of `bug`, `enhancement`, `chores`, `documentation`, `dependencies`, or `release`.
+- A PR that only changes dependencies (version bumps, `resolutions`, `yarn.lock`) always uses `dependencies` as its type, even when it fixes a vulnerability or the linked issue is labeled `bug`.
 
 ## Per domain info
 

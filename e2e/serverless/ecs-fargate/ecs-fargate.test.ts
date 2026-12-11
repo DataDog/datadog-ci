@@ -1,5 +1,4 @@
 import {execPromiseWithRetries} from '../../helpers/exec'
-
 import {checkTelemetryFlowing} from '../helpers/telemetry-checker'
 import {triggerTraffic} from '../helpers/traffic'
 

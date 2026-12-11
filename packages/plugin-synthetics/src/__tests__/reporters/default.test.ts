@@ -1,17 +1,16 @@
-jest.unmock('chalk')
+vi.hoisted(() => {
+  process.env.FORCE_COLOR = '1'
 
-// Force `process.platform` to have the same spinner snapshots on all platforms.
-// Without this, `ora` falls back to use a `-` on Windows, resulting in snapshot diffs (`-` instead of `⠋`).
-// See https://github.com/sindresorhus/ora#spinner
-Object.defineProperty(process, 'platform', {
-  value: 'linux',
-  configurable: true,
-  writable: true,
+  // Force `process.platform` to have the same spinner snapshots on all platforms.
+  // Without this, `ora` falls back to use a `-` on Windows, resulting in snapshot diffs (`-` instead of `⠋`).
+  // See https://github.com/sindresorhus/ora#spinner
+  Object.defineProperty(process, 'platform', {
+    value: 'linux',
+    configurable: true,
+    writable: true,
+  })
 })
-
-import type {CommandContext} from '@datadog/datadog-ci-base'
-
-import {MOCK_BASE_URL} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+vi.unmock('chalk')
 
 import type {
   MainReporter,
@@ -24,12 +23,15 @@ import type {
   TestPlan,
   UserConfigOverride,
 } from '../../interfaces'
+import type {InitialSummary} from '../../utils/public'
+import type {CommandContext} from '@datadog/datadog-ci-base'
+
+import {MOCK_BASE_URL} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+
 import {ExecutionRule} from '../../interfaces'
 import {DefaultReporter, renderApiRequestDescription} from '../../reporters/default'
 import {isTimedOutRetry} from '../../utils/internal'
-import type {InitialSummary} from '../../utils/public'
 import {createInitialSummary} from '../../utils/public'
-
 import {
   ciConfig,
   getApiResult,
@@ -44,15 +46,15 @@ import {
 } from '../fixtures'
 
 /**
- * A good amount of these tests rely on Jest snapshot assertions.
+ * A good amount of these tests rely on Vitest snapshot assertions.
  * If you make some changes in the output of the default reporter, chances are you
  * will also have to update the snapshots from `./__snapshots__/default.test.ts.snap`.
  * To do that, you can run the following command: `yarn test --updateSnapshot reporters/default.test.ts`.
- * More information on https://jestjs.io/docs/snapshot-testing.
+ * More information on https://vitest.dev/guide/snapshot.html.
  */
 
 describe('Default reporter', () => {
-  const writeMock = jest.fn()
+  const writeMock = vi.fn()
   const mockContext: unknown = {
     context: {
       stdout: {
@@ -175,12 +177,12 @@ describe('Default reporter', () => {
     let initialCiEnv: string | undefined
 
     beforeAll(() => {
-      jest.useFakeTimers()
+      vi.useFakeTimers()
       initialCiEnv = process.env.CI
     })
 
     afterAll(() => {
-      jest.useRealTimers()
+      vi.useRealTimers()
       if (initialCiEnv !== undefined) {
         process.env.CI = initialCiEnv
       } else {
@@ -204,7 +206,7 @@ describe('Default reporter', () => {
     test.each([false, true])('the spinner text is updated and cleared at the end (in CI: %s)', async (inCI) => {
       let simulatedTerminalOutput = ''
 
-      const write = jest.fn().mockImplementation((text: string) => {
+      const write = vi.fn().mockImplementation((text: string) => {
         // Ignore show/hide cursor ANSI codes.
         if (text.match(/\u001b\[\?25(l|h)/)) {
           return
@@ -213,7 +215,7 @@ describe('Default reporter', () => {
         simulatedTerminalOutput += text
       })
 
-      const clearLine = jest.fn().mockImplementation(() => {
+      const clearLine = vi.fn().mockImplementation(() => {
         simulatedTerminalOutput = simulatedTerminalOutput.split('\n').slice(0, -1).join('\n')
       })
 
@@ -229,8 +231,8 @@ describe('Default reporter', () => {
             isTTY: true,
             write,
             clearLine,
-            cursorTo: jest.fn(),
-            moveCursor: jest.fn(),
+            cursorTo: vi.fn(),
+            moveCursor: vi.fn(),
           },
         },
       }
@@ -476,12 +478,38 @@ describe('Default reporter', () => {
       const output = writeMock.mock.calls.map((c) => c[0]).join('')
       expect(output).toMatchSnapshot()
     })
+
+    test('renders object assertion values as JSON', () => {
+      const errorMessage = JSON.stringify([
+        {
+          actual: {id: 2},
+          operator: 'validatesJSONPath',
+          target: {jsonPath: '$.id', operator: 'is', targetValue: 1},
+          type: 'body',
+        },
+      ])
+      const result = getApiResult('1', apiTest)
+
+      reporter.resultEnd(
+        {
+          ...result,
+          passed: false,
+          result: {...result.result, failure: {code: 'INCORRECT_ASSERTION', message: errorMessage}},
+        },
+        MOCK_BASE_URL,
+        '123'
+      )
+
+      const output = writeMock.mock.calls.map((c) => c[0]).join('')
+      expect(output).toContain('{"jsonPath":"$.id","operator":"is","targetValue":1}')
+      expect(output).toContain('{"id":2}')
+    })
   })
 
   describe('runEnd', () => {
     beforeEach(() => {
       writeMock.mockClear()
-      jest.useFakeTimers()
+      vi.useFakeTimers()
       reporter.reportStart({startTime: Date.now() - 567890}) // 9m 28s
     })
 

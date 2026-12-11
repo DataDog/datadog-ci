@@ -1,9 +1,9 @@
+import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
 import {Command, Option} from 'clipanion'
 import * as t from 'typanion'
 
-import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
-
 import {BaseCommand} from '../..'
+import {orgActionAuth} from '../../helpers/auth'
 
 /**
  * This command allows to evaluate a deployment gate in Datadog.
@@ -43,6 +43,8 @@ export class DeploymentGateCommand extends BaseCommand {
       ],
     ],
   })
+
+  public static authRequirement = orgActionAuth
 
   // Required parameters
   protected service = Option.String('--service', {

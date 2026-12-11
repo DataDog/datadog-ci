@@ -1,21 +1,28 @@
-import child_process from 'child_process'
+import childProcess from 'child_process'
 import fs from 'fs'
-import fspromises from 'fs/promises'
+import {mkdtemp} from 'fs/promises'
 import os from 'os'
 
+import type * as fsPromises from 'fs/promises'
 import type * as simpleGit from 'simple-git'
+import type {Mock} from 'vitest'
 
 import upath from 'upath'
 
-jest.mock('../../../helpers/request', () => ({
-  ...jest.requireActual('../../../helpers/request'),
-  httpRequest: jest.fn(),
+vi.mock('fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof fsPromises>()
+
+  return {...actual, mkdtemp: vi.fn(actual.mkdtemp)}
+})
+
+vi.mock('../../../helpers/request', async () => ({
+  ...(await vi.importActual('../../../helpers/request')),
+  httpRequest: vi.fn(),
 }))
 
 import {Logger, LogLevel} from '../../../helpers/logger'
 import * as requestModule from '../../../helpers/request'
 import {getRequestBuilder} from '../../../helpers/utils'
-
 import {uploadPackfile, uploadToGitDB} from '../gitdb'
 
 describe('gitdb', () => {
@@ -26,25 +33,25 @@ describe('gitdb', () => {
 
   beforeAll(() => {
     process.env.DD_API_KEY = 'api-key'
-    jest.spyOn(global.Math, 'random').mockReturnValue(0.1)
+    vi.spyOn(global.Math, 'random').mockReturnValue(0.1)
   })
 
   beforeEach(() => {
     fs.mkdirSync(tmpdir, {
       recursive: true,
     })
-    jest.spyOn(fspromises, 'mkdtemp').mockResolvedValue(tmpdir)
+    vi.mocked(mkdtemp).mockResolvedValue(tmpdir)
     fs.writeFileSync(temporaryPackFile, '')
     fs.writeFileSync(secondTemporaryPackFile, '')
   })
 
   afterEach(() => {
-    jest.spyOn(fspromises, 'mkdtemp').mockRestore()
+    vi.mocked(mkdtemp).mockReset()
   })
 
   afterAll(() => {
     delete process.env.DD_API_KEY
-    jest.spyOn(global.Math, 'random').mockRestore()
+    vi.spyOn(global.Math, 'random').mockRestore()
   })
 
   const logger = new Logger((_) => {}, LogLevel.INFO)
@@ -126,16 +133,16 @@ describe('gitdb', () => {
 
   class MockAll {
     public simpleGit: {
-      getConfig: jest.Mock
-      fetch: jest.Mock
-      getRemotes: jest.Mock
-      log: jest.Mock
-      raw: jest.Mock
-      revparse: jest.Mock
-      version: jest.Mock
+      getConfig: Mock
+      fetch: Mock
+      getRemotes: Mock
+      log: Mock
+      raw: Mock
+      revparse: Mock
+      version: Mock
     }
-    public execSync: jest.Mock
-    public httpRequest: jest.Mock
+    public execSync: Mock
+    public httpRequest: Mock
 
     private getConfigMetExpectations: () => void
     private fetchMetExpectations: () => void
@@ -154,18 +161,18 @@ describe('gitdb', () => {
 
     constructor(mockParams: MockParams) {
       this.simpleGit = {
-        getConfig: jest.fn(),
-        fetch: jest.fn(),
-        getRemotes: jest.fn(),
-        log: jest.fn(),
-        raw: jest.fn(),
-        revparse: jest.fn(),
-        version: jest.fn(),
+        getConfig: vi.fn(),
+        fetch: vi.fn(),
+        getRemotes: vi.fn(),
+        log: vi.fn(),
+        raw: vi.fn(),
+        revparse: vi.fn(),
+        version: vi.fn(),
       }
       // call spyOn on these two mocks to make sure the underlying implementation is never called
       // as the default behavior of spyOn is to actually call the initial implem if not overridden
-      this.execSync = jest.spyOn(child_process, 'execSync').mockImplementation(() => '') as jest.Mock
-      this.httpRequest = jest.mocked(requestModule.httpRequest)
+      this.execSync = vi.spyOn(childProcess, 'execSync').mockImplementation(() => '') as Mock
+      this.httpRequest = vi.mocked(requestModule.httpRequest)
       this.httpRequest.mockResolvedValue({
         data: {},
         status: 200,
@@ -174,7 +181,7 @@ describe('gitdb', () => {
         config: {},
       })
 
-      const initMockWithParams = <I, O>(mock: jest.Mock, params: MockParam<I, O>[], promise: boolean, name = '') => {
+      const initMockWithParams = <I, O>(mock: Mock, params: MockParam<I, O>[], promise: boolean, name = '') => {
         params.forEach((param) => {
           if (param.output instanceof Error) {
             mock = mock.mockImplementationOnce((..._: any) => {
@@ -239,6 +246,7 @@ describe('gitdb', () => {
           return param.output
         })
       })
+      /* eslint-disable jest/no-standalone-expect -- called from tests through expectCalls() */
       this.httpRequestMetExpectations = () => {
         expect(this.httpRequest.mock.calls).toHaveLength(mockParams.httpRequest.length)
         mockParams.httpRequest.forEach((param, i) => {
@@ -251,6 +259,7 @@ describe('gitdb', () => {
           }
         })
       }
+      /* eslint-enable jest/no-standalone-expect */
     }
 
     public expectCalls() {
@@ -1340,7 +1349,7 @@ describe('gitdb', () => {
   })
 
   test('includes response details when a packfile request fails', async () => {
-    const httpRequest = jest.mocked(requestModule.httpRequest)
+    const httpRequest = vi.mocked(requestModule.httpRequest)
     httpRequest.mockRejectedValue(
       new requestModule.RequestError(
         'Request failed with status code 400',

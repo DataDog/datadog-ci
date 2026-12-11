@@ -1,12 +1,14 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "noEmit": true
+    "noEmit": true,
+    "isolatedModules": true // Ensure files can be transpiled in isolation (Vitest, tsdown)
   },
   // All plugins are listed here so they keep being built even when we drop them from `@datadog/datadog-ci` in the future.
   "references": [
     {"path": "./packages/base"},
     {"path": "./packages/datadog-ci"},
+    {"path": "./packages/ci-visibility"},
     {"path": "./packages/plugin-aas"},
     {"path": "./packages/plugin-cloud-run"},
     {"path": "./packages/plugin-container-app"},

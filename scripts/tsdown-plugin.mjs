@@ -1,15 +1,17 @@
-import {access, mkdir, readFile, readdir, writeFile} from 'node:fs/promises'
+import {access, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 
 import chalk from 'chalk'
 // eslint-disable-next-line no-restricted-imports
 import {glob} from 'glob'
-import {build} from 'tsdown'
 
 import {
   REPO_ROOT,
+  assertBundlesParse,
+  buildJsAndDts,
   createOutExtensions,
   createOutputOptions,
+  createQuickjsWasmInlining,
   formatBundleSizeMb,
   summarizeBundle,
   writeLegalFiles,
@@ -75,16 +77,16 @@ try {
   hasIndex = false
 }
 
-const temporaryEntryPath = path.join(packageDir, 'dist', '.bundle-entry.ts')
+const temporaryEntryPath = path.join(packageDir, 'src', '__bundle-entry.ts')
 const commandWrapperPaths = commands.map((command) => path.join(packageDir, 'dist', 'commands', `${command}.js`))
 const toCommandImportName = (command) => `command_${command.replaceAll(/[^a-zA-Z0-9_$]+/g, '_')}`
 const virtualEntryLines = [
-  ...(hasIndex ? [`export * from '../src/index'`] : []),
+  ...(hasIndex ? [`export * from './index'`] : []),
 
   ...commands.map((command) => {
     const commandImportName = toCommandImportName(command)
 
-    return `import {PluginCommand as ${commandImportName}} from ${JSON.stringify(`../src/commands/${command}`)}`
+    return `import {PluginCommand as ${commandImportName}} from ${JSON.stringify(`./commands/${command}`)}`
   }),
   '',
   `export const commands = {`,
@@ -99,8 +101,10 @@ try {
   const buildOptions = {
     cwd: packageDir,
     outDir: path.join(packageDir, 'dist'),
-    format: ['cjs'],
-    target: 'node20',
+    format: ['esm'],
+    // Bundled CommonJS dependencies use `__dirname` and `__filename`.
+    shims: true,
+    target: 'node22',
     platform: 'node',
     clean: false,
     sourcemap: true,
@@ -111,9 +115,10 @@ try {
       neverBundle: ['cpu-features'],
       onlyBundle: false,
     },
+    plugins: [createQuickjsWasmInlining()],
   }
 
-  const mainBundles = await build({
+  const {bundles: mainBundles} = await buildJsAndDts({
     ...buildOptions,
     entry: {
       bundle: temporaryEntryPath,
@@ -126,14 +131,16 @@ try {
           ...buildOptions.deps,
           neverBundle: [
             ...buildOptions.deps.neverBundle,
-            ...extraBundleExternalPatterns.map((prefix) => new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)),
+            ...extraBundleExternalPatterns.map(
+              (prefix) => new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
+            ),
           ],
         }
       : buildOptions.deps
 
   const extraBundles = []
   for (const {outputName, sourcePath} of extraBundleEntries) {
-    const entryBundles = await build({
+    const {bundles: entryBundles} = await buildJsAndDts({
       ...buildOptions,
       deps: extraBuildDeps,
       outputOptions: createOutputOptions(),
@@ -151,11 +158,12 @@ try {
     commandWrapperPaths.map((commandWrapperPath, index) =>
       writeFile(
         commandWrapperPath,
-        `"use strict"\nmodule.exports = require("../bundle.js").commands["${commands[index]}"]\n`
+        `import {commands} from "../bundle.js"\nexport const {PluginCommand} = commands[${JSON.stringify(commands[index])}]\n`
       )
     )
   )
 
+  assertBundlesParse(outputPaths)
   await writeLegalFiles([outputPaths[0]], mainBundles)
   if (outputPaths.length > 1) {
     await writeLegalFiles(outputPaths.slice(1), extraBundles)
@@ -185,5 +193,7 @@ try {
   console.log(`  Bundle size: ${formatBundleSizeMb(summary.totalBytes)} MB`)
 } catch (error) {
   console.error(chalk.red(`Failed to bundle ${pluginName}:`), error)
-  process.exit(1)
+  process.exitCode = 1
+} finally {
+  await rm(temporaryEntryPath, {force: true})
 }

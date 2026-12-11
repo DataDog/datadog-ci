@@ -1,3 +1,5 @@
+import type {MobileAppUploadResult, UploadApplicationCommandConfig} from '../../interfaces'
+
 import {createCommand, getRequestError} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {toBoolean} from '@datadog/datadog-ci-base/helpers/env'
 import * as ciUtils from '@datadog/datadog-ci-base/helpers/utils'
@@ -5,16 +7,36 @@ import * as ciUtils from '@datadog/datadog-ci-base/helpers/utils'
 import {EndpointError} from '../../api'
 import {PluginCommand as UploadApplicationCommand} from '../../commands/upload-application'
 import {CriticalError} from '../../errors'
-import type {MobileAppUploadResult, UploadApplicationCommandConfig} from '../../interfaces'
 import * as mobile from '../../mobile'
 
 describe('upload-application', () => {
   beforeEach(() => {
     process.env = {}
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('resolveConfig', () => {
+    test('resolves accessToken with the precedence config file < ENV < CLI', async () => {
+      const resolveAccessToken = async (env: NodeJS.ProcessEnv, cliAccessToken?: string) => {
+        vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
+          ...baseConfig,
+          accessToken: 'config_file_access_token',
+        }))
+        process.env = env
+        const command = createCommand(UploadApplicationCommand)
+        command['accessToken'] = cliAccessToken
+        await command['resolveConfig']()
+
+        return command['config'].accessToken
+      }
+
+      expect(await resolveAccessToken({})).toBe('config_file_access_token')
+      expect(await resolveAccessToken({DD_ACCESS_TOKEN: 'env_access_token'})).toBe('env_access_token')
+      expect(await resolveAccessToken({DD_ACCESS_TOKEN: 'env_access_token'}, 'cli_access_token')).toBe(
+        'cli_access_token'
+      )
+    })
+
     beforeEach(() => {
       process.env = {}
     })
@@ -101,7 +123,7 @@ describe('upload-application', () => {
     })
 
     test('override from config file < ENV < CLI', async () => {
-      jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
+      vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
         ...baseConfig,
         apiKey: 'api_key_config_file',
         appKey: 'app_key_config_file',
@@ -137,13 +159,13 @@ describe('upload-application', () => {
 
   describe('reporting version UUID', () => {
     test('UUID is reported when present', async () => {
-      jest.spyOn(mobile, 'uploadMobileApplicationVersion').mockResolvedValue({
+      vi.spyOn(mobile, 'uploadMobileApplicationVersion').mockResolvedValue({
         valid_app_result: {
           app_version_uuid: 'fake-uuid',
         },
       } as MobileAppUploadResult)
 
-      const writeMock = jest.fn()
+      const writeMock = vi.fn()
       const command = createCommand(UploadApplicationCommand, {stdout: {write: writeMock}})
 
       expect(await command['execute']()).toBe(0)
@@ -151,11 +173,11 @@ describe('upload-application', () => {
     })
 
     test('the command fails when no UUID is present', async () => {
-      jest.spyOn(mobile, 'uploadMobileApplicationVersion').mockResolvedValue({
+      vi.spyOn(mobile, 'uploadMobileApplicationVersion').mockResolvedValue({
         valid_app_result: undefined,
       } as MobileAppUploadResult)
 
-      const writeMock = jest.fn()
+      const writeMock = vi.fn()
       const command = createCommand(UploadApplicationCommand, {stdout: {write: writeMock}})
 
       expect(await command['execute']()).toBe(1)
@@ -180,10 +202,10 @@ describe('upload-application', () => {
       ],
       ['Unknown error', new Error('Unknown error'), 'An unexpected error occurred: Error: Unknown error\n    at '],
     ])('%s', async (_, error, expectedMessage) => {
-      const writeMock = jest.fn()
+      const writeMock = vi.fn()
       const command = createCommand(UploadApplicationCommand, {stdout: {write: writeMock}})
 
-      jest.spyOn(mobile, 'uploadMobileApplicationVersion').mockImplementation(() => {
+      vi.spyOn(mobile, 'uploadMobileApplicationVersion').mockImplementation(() => {
         throw error
       })
 

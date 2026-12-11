@@ -96,7 +96,8 @@ export const makeRunCLI =
     cli.register(commandClass)
 
     if (!opts?.skipResetEnv) {
-      process.env = getEnvVarPlaceholders()
+      // Vitest exposes `process.env` to subprocesses, so keep `PATH` for tools such as `objcopy`.
+      process.env = {...getEnvVarPlaceholders(), PATH: process.env.PATH}
     }
 
     process.env = {

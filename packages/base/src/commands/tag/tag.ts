@@ -1,18 +1,19 @@
+import type {RequestError} from '../../helpers/request'
+
 import chalk from 'chalk'
 import {Command, Option} from 'clipanion'
 
+import {BaseCommand} from '../..'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '../../constants'
 import {getDatadogSite} from '../../helpers/api'
+import {apiKeyAuth} from '../../helpers/auth'
 import {getCIEnv, parseLevels, processLevels} from '../../helpers/ci'
 import {toBoolean} from '../../helpers/env'
 import {enableFips} from '../../helpers/fips'
-import type {RequestError} from '../../helpers/request'
 import {datadogRoute} from '../../helpers/request/datadog-route'
 import {retryRequest} from '../../helpers/retry'
 import {parseTags, parseTagsFile} from '../../helpers/tags'
 import {getApiHostForSite, getRequestBuilder} from '../../helpers/utils'
-
-import {BaseCommand} from '../..'
 
 export class TagCommand extends BaseCommand {
   public static paths = [['tag']]
@@ -32,8 +33,11 @@ export class TagCommand extends BaseCommand {
     ],
   })
 
+  public static authRequirement = apiKeyAuth
+
   private level = Option.String('--level')
   private noFail = Option.Boolean('--no-fail')
+  private noRetry = Option.Boolean('--no-retry')
   private silent = Option.Boolean('--silent')
   private dryRun = Option.Boolean('--dry-run', false)
   private tags = Option.Array('--tags')
@@ -181,7 +185,7 @@ export class TagCommand extends BaseCommand {
             chalk.yellow(`[attempt ${attempt}] Could not send tags. Retrying...: ${(e as Error).message}\n`)
           )
         },
-        retries: 5,
+        retries: this.noRetry === true ? 0 : 5,
       })
     } catch (error) {
       this.handleError(error as RequestError)

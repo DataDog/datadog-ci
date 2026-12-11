@@ -1,4 +1,5 @@
 import type {IContainer, IService} from '../types'
+import type {Mock} from 'vitest'
 
 import {makeRunCLI} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {
@@ -20,30 +21,33 @@ import * as utils from '../utils'
 const SSI_INJECTION_MODE_LABEL = 'dd_sls_injection_mode'
 const SINGLE_LANGUAGE_SSI_MODE = 'single_language'
 
-jest.mock('../utils', () => ({
-  ...jest.requireActual('../utils'),
-  checkAuthentication: jest.fn(),
+vi.mock('../utils', async () => ({
+  ...(await vi.importActual('../utils')),
+  checkAuthentication: vi.fn(),
 }))
 
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
+vi.mock('@datadog/datadog-ci-base/version', async () => ({cliVersion: 'XXXX'}))
 
-const mockServicesClient = {
-  servicePath: jest.fn(),
-  getService: jest.fn(),
-  updateService: jest.fn(),
-}
+const mockServicesClient = vi.hoisted(() => ({
+  servicePath: vi.fn(),
+  getService: vi.fn(),
+  updateService: vi.fn(),
+}))
 
-jest.mock('@google-cloud/run', () => ({
-  ...jest.requireActual('@google-cloud/run'),
-  ServicesClient: jest.fn(() => mockServicesClient),
+vi.mock('@google-cloud/run', async () => ({
+  ...(await vi.importActual('@google-cloud/run')),
+  // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+  ServicesClient: vi.fn(function () {
+    return mockServicesClient
+  }),
 }))
 
 describe('UninstrumentCommand', () => {
   const runCLI = makeRunCLI(UninstrumentCommand, ['cloud-run', 'uninstrument'])
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(utils.checkAuthentication as jest.Mock).mockResolvedValue(true)
+    vi.clearAllMocks()
+    ;(utils.checkAuthentication as Mock).mockResolvedValue(true)
     mockServicesClient.servicePath.mockImplementation(
       (project: string, region: string, service: string) =>
         `projects/${project}/locations/${region}/services/${service}`
@@ -51,7 +55,8 @@ describe('UninstrumentCommand', () => {
     mockServicesClient.updateService.mockImplementation(({service}) => [
       {
         metadata: service,
-        promise: jest.fn().mockResolvedValue([service]),
+        on: vi.fn(),
+        promise: vi.fn().mockResolvedValue([service]),
       },
     ])
   })
@@ -74,7 +79,7 @@ describe('UninstrumentCommand', () => {
 
   describe('main uninstrument command flow', () => {
     test('should fail if GCP credentials are invalid', async () => {
-      ;(utils.checkAuthentication as jest.Mock).mockResolvedValue(false)
+      ;(utils.checkAuthentication as Mock).mockResolvedValue(false)
       const {code, context} = await runCLI([
         '--project',
         'test-project',
@@ -88,10 +93,8 @@ describe('UninstrumentCommand', () => {
     })
 
     test('should succeed with valid parameters', async () => {
-      const mockUninstrumentSidecar = jest.fn().mockResolvedValue(undefined)
-      jest
-        .spyOn(UninstrumentCommand.prototype as any, 'uninstrumentSidecar')
-        .mockImplementation(mockUninstrumentSidecar)
+      const mockUninstrumentSidecar = vi.fn().mockResolvedValue(undefined)
+      vi.spyOn(UninstrumentCommand.prototype as any, 'uninstrumentSidecar').mockImplementation(mockUninstrumentSidecar)
 
       const {code} = await runCLI([
         '--project',
@@ -136,8 +139,8 @@ describe('UninstrumentCommand', () => {
 
     beforeEach(() => {
       mockServicesClient.getService.mockResolvedValue([mockService])
-      jest.restoreAllMocks()
-      ;(utils.checkAuthentication as jest.Mock).mockResolvedValue(true)
+      vi.restoreAllMocks()
+      ;(utils.checkAuthentication as Mock).mockResolvedValue(true)
     })
 
     test('prints dry run data', async () => {
@@ -155,10 +158,10 @@ describe('UninstrumentCommand', () => {
     })
 
     test('interactive mode', async () => {
-      jest.spyOn(cloudRunPromptModule, 'requestGCPProject').mockResolvedValue('interactive-project')
-      jest.spyOn(cloudRunPromptModule, 'requestGCPRegion').mockResolvedValue('us-west1')
-      jest.spyOn(cloudRunPromptModule, 'requestServiceName').mockResolvedValue('interactive-service')
-      jest.spyOn(cloudRunPromptModule, 'requestConfirmation').mockResolvedValue(true)
+      vi.spyOn(cloudRunPromptModule, 'requestGCPProject').mockResolvedValue('interactive-project')
+      vi.spyOn(cloudRunPromptModule, 'requestGCPRegion').mockResolvedValue('us-west1')
+      vi.spyOn(cloudRunPromptModule, 'requestServiceName').mockResolvedValue('interactive-service')
+      vi.spyOn(cloudRunPromptModule, 'requestConfirmation').mockResolvedValue(true)
 
       const {code, context} = await runCLI(['--interactive'])
       expect(code).toBe(0)
@@ -168,17 +171,17 @@ describe('UninstrumentCommand', () => {
 
   describe('createUninstrumentedServiceConfig', () => {
     let command: UninstrumentCommand
-    let writeStdout: jest.Mock
+    let writeStdout: Mock
 
     beforeEach(() => {
       command = new UninstrumentCommand()
-      writeStdout = jest.fn()
+      writeStdout = vi.fn()
       ;(command as any).sidecarName = 'datadog-sidecar'
       ;(command as any).sharedVolumeName = 'shared-volume'
       ;(command as any).envVars = []
       ;(command as any).context = {
         stdout: {write: writeStdout},
-        stderr: {write: jest.fn()},
+        stderr: {write: vi.fn()},
       }
     })
 

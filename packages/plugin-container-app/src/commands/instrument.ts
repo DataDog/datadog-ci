@@ -15,6 +15,8 @@ import {newApiKeyValidator} from '@datadog/datadog-ci-base/helpers/apikey'
 import {renderError, renderSoftWarning} from '@datadog/datadog-ci-base/helpers/renderer'
 import {ensureAzureAuth, formatError} from '@datadog/datadog-ci-base/helpers/serverless/azure'
 import {
+  AGENT_TRACE_PORT,
+  assertAppPortsAvoidSidecarPorts,
   createInstrumentedTemplate,
   generateConfigDiff,
   sortedEqual,
@@ -23,9 +25,11 @@ import {
   DD_SOURCE_ENV_VAR,
   DD_TRACE_ENABLED_ENV_VAR,
   DEFAULT_HEALTH_CHECK_PORT,
+  HEALTH_PORT_ENV_VAR,
   SIDECAR_IMAGE,
 } from '@datadog/datadog-ci-base/helpers/serverless/constants'
 import {handleSourceCodeIntegration} from '@datadog/datadog-ci-base/helpers/serverless/source-code-integration'
+import {isInjection, renderScaleToZeroWarning} from '@datadog/datadog-ci-base/helpers/serverless/ssi/config'
 import {
   MULTI_LANGUAGE_SSI_MODE,
   SINGLE_LANGUAGE_SSI_MODE,
@@ -254,15 +258,8 @@ export class PluginCommand extends ContainerAppInstrumentCommand {
       `${this.dryRunPrefix}Updating configuration for ${chalk.bold(containerApp.name)}:\n${configDiff}\n`
     )
 
-    if (
-      (ssiConfig.kind === 'single-language' || ssiConfig.kind === 'multi-language') &&
-      (containerApp.template?.scale?.minReplicas ?? 0) === 0
-    ) {
-      this.context.stdout.write(
-        renderSoftWarning(
-          `Automatic APM instrumentation can increase cold-start delays for ${containerApp.name} because scale-to-zero is enabled. Prefer manual instrumentation for scale-to-zero workloads.`
-        )
-      )
+    if (isInjection(ssiConfig) && (containerApp.template?.scale?.minReplicas ?? 0) === 0) {
+      this.context.stdout.write(renderScaleToZeroWarning(containerApp.name!, 'minimum replicas'))
     }
 
     if (!hasSsi(containerApp) && hasManagedTracerNames(containerApp)) {
@@ -311,6 +308,13 @@ export class PluginCommand extends ContainerAppInstrumentCommand {
     } else if (ssiConfig.tracing === 'disabled') {
       envVarsByName[DD_TRACE_ENABLED_ENV_VAR] = {name: DD_TRACE_ENABLED_ENV_VAR, value: 'false'}
     }
+    // serverless-init binds its health port from DD_HEALTH_PORT, which the sidecar takes from
+    // --env-vars first, then from its existing environment.
+    const existingHealthPort = sourceApp.template?.containers
+      ?.find(({name}) => name === config.sidecarName)
+      ?.env?.find(({name}) => name === HEALTH_PORT_ENV_VAR)?.value
+    const healthPort =
+      Number(envVarsByName[HEALTH_PORT_ENV_VAR]?.value ?? existingHealthPort) || DEFAULT_HEALTH_CHECK_PORT
     // Build base sidecar container
     const baseSidecar: Container = {
       name: config.sidecarName,
@@ -323,7 +327,7 @@ export class PluginCommand extends ContainerAppInstrumentCommand {
         {
           type: 'Startup',
           tcpSocket: {
-            port: DEFAULT_HEALTH_CHECK_PORT,
+            port: healthPort,
           },
           initialDelaySeconds: 0,
           periodSeconds: 10,
@@ -344,6 +348,14 @@ export class PluginCommand extends ContainerAppInstrumentCommand {
         volumeMountNameKey: 'volumeName',
       },
       envVarsByName
+    )
+    const ingress = sourceApp.configuration?.ingress
+    // The sidecar shares the replica's network namespace with the app containers.
+    assertAppPortsAvoidSidecarPorts(
+      [ingress?.targetPort, ...(ingress?.additionalPortMappings ?? []).map(({targetPort}) => targetPort)].flatMap(
+        (port) => (port ? [{port, source: `the ingress of container app '${containerApp.name}'`}] : [])
+      ),
+      [{port: healthPort, name: 'Datadog Agent health port'}, AGENT_TRACE_PORT]
     )
     const secrets = sourceApp.configuration?.secrets ?? []
     const hasApiKey = secrets.some(({name}) => name === DD_API_KEY_SECRET_NAME)

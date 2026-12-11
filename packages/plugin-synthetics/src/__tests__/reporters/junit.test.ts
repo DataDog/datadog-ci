@@ -1,17 +1,16 @@
 import fs from 'fs'
 import fsp from 'fs/promises'
 
+import type {Device, Result, ServerTest} from '../../interfaces'
+import type {Args, XMLTestCase} from '../../reporters/junit'
 import type {CommandContext} from '@datadog/datadog-ci-base'
 import type {Writable} from 'stream'
+import type {Mock} from 'vitest'
 
 import {MOCK_BASE_URL} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 
-import type {PluginCommand as RunTestsCommand} from '../../commands/run-tests'
-import type {Device, Result, ServerTest} from '../../interfaces'
 import {ExecutionRule} from '../../interfaces'
-import type {Args, XMLTestCase} from '../../reporters/junit'
 import {getDefaultSuiteStats, getDefaultTestCaseStats, JUnitReporter, stripInvalidXmlChars} from '../../reporters/junit'
-
 import {
   BATCH_ID,
   getApiResult,
@@ -37,7 +36,7 @@ const globalBrowserResultMock = getBrowserResult('1', globalBrowserTestMock)
 const globalSummaryMock = getSummary()
 
 describe('Junit reporter', () => {
-  const writeMock: Writable['write'] = jest.fn()
+  const writeMock: Writable['write'] = vi.fn()
   const commandMock: Args = {
     context: {stdout: {write: writeMock}} as unknown as CommandContext,
     jUnitReport: 'junit',
@@ -48,7 +47,7 @@ describe('Junit reporter', () => {
 
   describe('constructor', () => {
     beforeEach(() => {
-      reporter = new JUnitReporter(commandMock as RunTestsCommand)
+      reporter = new JUnitReporter(commandMock)
     })
 
     it("should append '.xml' to destination if isn't there", () => {
@@ -62,9 +61,9 @@ describe('Junit reporter', () => {
 
   describe('runEnd', () => {
     beforeEach(() => {
-      reporter = new JUnitReporter(commandMock as RunTestsCommand)
-      jest.spyOn(fs, 'writeFileSync')
-      jest.spyOn(reporter['builder'], 'buildObject')
+      reporter = new JUnitReporter(commandMock)
+      vi.spyOn(fs, 'writeFileSync')
+      vi.spyOn(reporter['builder'], 'buildObject')
     })
 
     it('should build the xml', async () => {
@@ -104,7 +103,7 @@ describe('Junit reporter', () => {
       expect(writeMock).not.toHaveBeenCalledWith(expect.stringContaining("Couldn't write the JUnit report"))
       expect(fs.writeFileSync).toHaveBeenCalledWith('junit.xml', expect.any(String), 'utf8')
 
-      const xml = (fs.writeFileSync as jest.Mock).mock.calls[0][1] as string
+      const xml = (fs.writeFileSync as Mock).mock.calls[0][1] as string
       expect(xml).toContain('https://example.com/?q= binary')
       expect(xml).not.toMatch(/[\u0000-\u0008]/)
 
@@ -113,7 +112,7 @@ describe('Junit reporter', () => {
     })
 
     it('should gracefully fail', async () => {
-      jest.spyOn(reporter['builder'], 'buildObject').mockImplementation(() => {
+      vi.spyOn(reporter['builder'], 'buildObject').mockImplementation(() => {
         throw new Error('Fail')
       })
 
@@ -145,7 +144,7 @@ describe('Junit reporter', () => {
     })
 
     it('testsuites contains summary properties', async () => {
-      jest.spyOn(fs, 'writeFileSync').mockImplementation(() => {})
+      vi.spyOn(fs, 'writeFileSync').mockImplementation(() => {})
 
       reporter.runEnd(
         {
@@ -178,7 +177,7 @@ describe('Junit reporter', () => {
 
   describe('resultEnd', () => {
     beforeEach(() => {
-      reporter = new JUnitReporter(commandMock as RunTestsCommand)
+      reporter = new JUnitReporter(commandMock)
     })
 
     it('should give a default suite name', () => {
@@ -362,7 +361,7 @@ describe('Junit reporter', () => {
 
   describe('getTestCase', () => {
     beforeEach(() => {
-      reporter = new JUnitReporter(commandMock as RunTestsCommand)
+      reporter = new JUnitReporter(commandMock)
     })
 
     it('should add stats to the test case - api test', () => {
@@ -444,7 +443,7 @@ describe('Junit reporter', () => {
 })
 
 describe('GitLab test report compatibility', () => {
-  const writeMock: Writable['write'] = jest.fn()
+  const writeMock: Writable['write'] = vi.fn()
   const commandMock: Args = {
     context: {stdout: {write: writeMock}} as unknown as CommandContext,
     jUnitReport: 'junit',
@@ -454,7 +453,7 @@ describe('GitLab test report compatibility', () => {
   let reporter: JUnitReporter
 
   beforeEach(() => {
-    reporter = new JUnitReporter(commandMock as RunTestsCommand)
+    reporter = new JUnitReporter(commandMock)
   })
 
   test('all test case names are unique', () => {
@@ -637,6 +636,35 @@ describe('GitLab test report compatibility', () => {
       {
         $: {step: 'Test name', type: 'INCORRECT_ASSERTION'},
         _: '- Assertion failed:\n    ▶ responseTime should be less than 1000. Actual: 1234',
+      },
+    ])
+  })
+
+  test('object assertion targets are rendered as JSON', () => {
+    const errorMessage = JSON.stringify([
+      {
+        actual: {id: 2},
+        operator: 'validatesJSONPath',
+        target: {jsonPath: '$.id', operator: 'is', targetValue: 1},
+        type: 'body',
+      },
+    ])
+    const failure = {code: 'INCORRECT_ASSERTION', message: errorMessage}
+
+    const baseResult = getApiResult('1', globalApiTestMock)
+    const result: Result = {
+      ...baseResult,
+      passed: false,
+      result: {...baseResult.result, failure},
+    }
+
+    reporter['resultEnd'](result, '', '')
+
+    const testCase = reporter['json'].testsuites.testsuite[0].testcase[0]
+    expect(testCase.failure).toStrictEqual([
+      {
+        $: {step: 'Test name', type: 'INCORRECT_ASSERTION'},
+        _: '- Assertion failed:\n    ▶ body assert on JSONPath extracted value {"jsonPath":"$.id","operator":"is","targetValue":1}. Actual: {"id":2}',
       },
     ])
   })

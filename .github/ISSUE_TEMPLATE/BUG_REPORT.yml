@@ -35,9 +35,11 @@ body:
         - dsyms
         - flutter-symbols
         - git-metadata
+        - jvm-mappings
         - junit
         - lambda
         - metric
+        - ndk-symbols
         - react-native
         - sourcemaps
         - synthetics

@@ -1,9 +1,9 @@
 import {Command, Option} from 'clipanion'
 
+import {BaseCommand} from '../..'
+import {customAuth, getCloudCredentialsOnlyAuthHelp} from '../../helpers/auth'
 import {executePluginCommand} from '../../helpers/plugin'
 import {DEFAULT_SIDECAR_NAME, DEFAULT_VOLUME_NAME} from '../../helpers/serverless/constants'
-
-import {BaseCommand} from '../..'
 
 export class CloudRunUninstrumentCommand extends BaseCommand {
   public static paths = [['cloud-run', 'uninstrument']]
@@ -12,6 +12,8 @@ export class CloudRunUninstrumentCommand extends BaseCommand {
     category: 'Serverless',
     description: 'Revert Datadog instrumentation in a Cloud Run app.',
   })
+
+  public static authRequirement = customAuth(getCloudCredentialsOnlyAuthHelp('Google Cloud credentials'))
 
   protected dryRun = Option.Boolean('-d,--dry,--dry-run', false, {
     description:

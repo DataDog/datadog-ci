@@ -1,6 +1,10 @@
-jest.mock('@datadog/datadog-ci-base/helpers/request', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/request'),
-  httpRequest: jest.fn(),
+vi.hoisted(() => {
+  process.env.DATADOG_SYNTHETICS_CI_TRIGGER_APP = 'env_default'
+})
+
+vi.mock('@datadog/datadog-ci-base/helpers/request', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/request')),
+  httpRequest: vi.fn(),
 }))
 
 import type {BaseResult, Batch, PollResult, Result, ResultInBatch, ServerResult, Test, TriggerInfo} from '../interfaces'
@@ -10,8 +14,6 @@ import type {ProxyConfiguration} from '@datadog/datadog-ci-base/helpers/utils'
 import {MOCK_BASE_URL, getRequestError} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import * as requestModule from '@datadog/datadog-ci-base/helpers/request'
 import deepExtend from 'deep-extend'
-
-process.env.DATADOG_SYNTHETICS_CI_TRIGGER_APP = 'env_default'
 
 import {apiConstructor} from '../api'
 import {getResultsToReport, reportReceivedResults, runTests, waitForResults} from '../batch'
@@ -52,20 +54,20 @@ const DEFAULT_COMMAND_CONFIG = getDefaultConfig()
 
 describe('runTests', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   const fakeId = '123-456-789'
 
   test('should run test', async () => {
-    jest.spyOn(api, 'triggerTests').mockImplementation(async () => mockServerTriggerResponse)
+    vi.spyOn(api, 'triggerTests').mockImplementation(async () => mockServerTriggerResponse)
     const output = await runTests(api, [{public_id: fakeId, executionRule: ExecutionRule.NON_BLOCKING}], mockReporter)
     expect(output).toStrictEqual(mockTriggerInfo)
   })
 
   test('runTests sends batch metadata', async () => {
-    const payloadMetadataSpy = jest.fn()
-    jest.mocked(requestModule.httpRequest).mockImplementation(((request: any) => {
+    const payloadMetadataSpy = vi.fn()
+    vi.mocked(requestModule.httpRequest).mockImplementation(((request: any) => {
       payloadMetadataSpy(request.data.metadata)
       if (request.url === '/synthetics/tests/trigger/ci') {
         return Promise.resolve({
@@ -87,9 +89,9 @@ describe('runTests', () => {
   })
 
   test('runTests api call has the right payload and trigger app header', async () => {
-    const testsPayloadSpy = jest.fn()
-    const headersMetadataSpy = jest.fn()
-    jest.mocked(requestModule.httpRequest).mockImplementation(((request: any) => {
+    const testsPayloadSpy = vi.fn()
+    const headersMetadataSpy = vi.fn()
+    vi.mocked(requestModule.httpRequest).mockImplementation(((request: any) => {
       testsPayloadSpy(request.data.tests)
       headersMetadataSpy(request.headers)
       if (request.url === '/synthetics/tests/trigger/ci') {
@@ -124,7 +126,7 @@ describe('runTests', () => {
   })
 
   test('should run test with publicId from url', async () => {
-    jest.spyOn(api, 'triggerTests').mockImplementation(async () => mockServerTriggerResponse)
+    vi.spyOn(api, 'triggerTests').mockImplementation(async () => mockServerTriggerResponse)
     const output = await runTests(
       api,
       [
@@ -139,7 +141,7 @@ describe('runTests', () => {
   })
 
   test('triggerTests throws', async () => {
-    jest.spyOn(api, 'triggerTests').mockImplementation(() => {
+    vi.spyOn(api, 'triggerTests').mockImplementation(() => {
       throw getRequestError(502, {message: 'Server Error'})
     })
 
@@ -151,13 +153,13 @@ describe('runTests', () => {
 
 describe('waitForResults', () => {
   beforeEach(() => {
-    jest.useFakeTimers({now: 123})
-    jest.spyOn(internalUtils, 'wait').mockImplementation(async () => jest.advanceTimersByTime(5000))
+    vi.useFakeTimers({now: 123})
+    vi.spyOn(internalUtils, 'wait').mockImplementation(async () => vi.advanceTimersByTime(5000))
   })
 
   afterEach(() => {
-    jest.useRealTimers()
-    jest.restoreAllMocks()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   const batch: Batch = getBatch()
@@ -201,11 +203,11 @@ describe('waitForResults', () => {
     getBatchImplementation?(): Promise<Batch>
     pollResultsImplementation?(): Promise<PollResult[]>
   } = {}) => {
-    const getBatchMock = jest
+    const getBatchMock = vi
       .spyOn(api, 'getBatch')
       .mockImplementation(getBatchImplementation || (async () => deepExtend({}, batch)))
 
-    const pollResultsMock = jest
+    const pollResultsMock = vi
       .spyOn(api, 'pollResults')
       .mockImplementation(pollResultsImplementation || (async () => [deepExtend({}, pollResult)]))
 
@@ -251,7 +253,7 @@ describe('waitForResults', () => {
         ...deepExtend({}, batch),
         results: [{...getPassedResultInBatch(), test_name: 'Member test', test_public_id: 'member-pid'}],
       }),
-      pollResultsImplementation: async () => [{...deepExtend({}, pollResult), test: {}} as PollResult],
+      pollResultsImplementation: async () => [{...deepExtend({}, pollResult), test: {}}],
     })
 
     const suiteTest: Test = {
@@ -259,7 +261,7 @@ describe('waitForResults', () => {
       public_id: 'suite-pid',
       type: 'suite',
       memberPublicIds: ['member-pid'],
-    } as Test
+    }
 
     const results = await waitForResults(
       api,
@@ -285,7 +287,7 @@ describe('waitForResults', () => {
   })
 
   test('should show results as they arrive', async () => {
-    jest.spyOn(internalUtils, 'wait').mockImplementation(async () => waiter.resolve())
+    vi.spyOn(internalUtils, 'wait').mockImplementation(async () => waiter.resolve())
 
     const tests = [result.test, {...result.test, public_id: 'other-public-id'}]
 
@@ -503,7 +505,7 @@ describe('waitForResults', () => {
   })
 
   test('skipped results are reported as received', async () => {
-    jest.spyOn(internalUtils, 'wait').mockImplementation(async () => waiter.resolve())
+    vi.spyOn(internalUtils, 'wait').mockImplementation(async () => waiter.resolve())
 
     const tests = [result.test, {...result.test, public_id: 'other-public-id'}]
 
@@ -593,7 +595,7 @@ describe('waitForResults', () => {
   })
 
   test('should wait for incomplete results', async () => {
-    jest.spyOn(internalUtils, 'wait').mockImplementation(async () => waiter.resolve())
+    vi.spyOn(internalUtils, 'wait').mockImplementation(async () => waiter.resolve())
 
     const tests = [result.test, {...result.test, public_id: 'other-public-id'}]
 
@@ -724,7 +726,7 @@ describe('waitForResults', () => {
   })
 
   test('should wait for incomplete results caused by 404', async () => {
-    jest.spyOn(internalUtils, 'wait').mockImplementation(async () => waiter.resolve())
+    vi.spyOn(internalUtils, 'wait').mockImplementation(async () => waiter.resolve())
 
     const tests = [result.test, {...result.test, public_id: 'other-public-id'}]
 

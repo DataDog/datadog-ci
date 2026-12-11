@@ -1,9 +1,9 @@
 import {Command, Option} from 'clipanion'
 import * as t from 'typanion'
 
-import {executePluginCommand} from '../../helpers/plugin'
-
 import {BaseCommand} from '../..'
+import {customAuth, getCloudCredentialsOnlyAuthHelp} from '../../helpers/auth'
+import {executePluginCommand} from '../../helpers/plugin'
 
 export class LambdaCloudwatchCommand extends BaseCommand {
   public static paths = [['lambda', 'cloudwatch']]
@@ -12,6 +12,8 @@ export class LambdaCloudwatchCommand extends BaseCommand {
     category: 'Serverless',
     description: 'Disable or Re-Enable CloudWatch Logs for Lambda functions by managing IAM deny policies.',
   })
+
+  public static authRequirement = customAuth(getCloudCredentialsOnlyAuthHelp('AWS credentials'))
 
   public action = Option.String({validator: t.isEnum(['disable', 'enable'] as const)})
 

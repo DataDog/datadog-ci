@@ -1,6 +1,6 @@
 {
   "name": "@datadog/datadog-ci",
-  "version": "5.27.0",
+  "version": "5.30.0",
   "description": "Use Datadog from your CI.",
   "license": "Apache-2.0",
   "keywords": [
@@ -17,8 +17,9 @@
     "directory": "packages/datadog-ci"
   },
   "engines": {
-    "node": ">=20"
+    "node": "^22.18.0 || >=24.2.0"
   },
+  "type": "module",
   "bin": "dist/bundle.js",
   "main": "dist/bundle.js",
   "types": "dist/bundle.d.ts",
@@ -54,7 +55,6 @@
     "@datadog/datadog-ci-plugin-junit": "workspace:*",
     "@datadog/datadog-ci-plugin-sarif": "workspace:*",
     "@datadog/datadog-ci-plugin-sbom": "workspace:*",
-    "@types/jest": "29.5.3",
     "clipanion": "3.2.1",
     "typanion": "3.14.0"
   }

@@ -4,12 +4,12 @@ import * as requestModule from '@datadog/datadog-ci-base/helpers/request'
 
 import {checkExistingDebugIds} from '../checkExists'
 
-jest.mock('@datadog/datadog-ci-base/helpers/request', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/request'),
-  httpRequest: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/request', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/request')),
+  httpRequest: vi.fn(),
 }))
 
-const mockedHttpRequest = jest.mocked(requestModule.httpRequest)
+const mockedHttpRequest = vi.mocked(requestModule.httpRequest)
 
 const successResponse = (results: Record<string, boolean>): RequestResponse => ({
   config: {},

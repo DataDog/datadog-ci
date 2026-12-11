@@ -340,22 +340,21 @@ const serviceConfigOptions = (
   sharedVolumePath: '/shared-volume',
 })
 
-const serviceWithWorker = (): IService =>
-  ({
-    template: {
-      containers: [
-        {
-          name: 'app',
-          ports: [{containerPort: 8080}],
-          env: [{name: 'NODE_OPTIONS', value: '--inspect'}],
-          volumeMounts: [],
-        },
-        {name: 'worker', env: [{name: 'WORKER', value: 'true'}], volumeMounts: []},
-      ],
-      volumes: [],
-      revision: 'service-1',
-    },
-  }) as IService
+const serviceWithWorker = (): IService => ({
+  template: {
+    containers: [
+      {
+        name: 'app',
+        ports: [{containerPort: 8080}],
+        env: [{name: 'NODE_OPTIONS', value: '--inspect'}],
+        volumeMounts: [],
+      },
+      {name: 'worker', env: [{name: 'WORKER', value: 'true'}], volumeMounts: []},
+    ],
+    volumes: [],
+    revision: 'service-1',
+  },
+})
 
 describe('SSI service preparation', () => {
   test('rejects invalid configuration', () => {
@@ -404,11 +403,12 @@ describe('SSI service preparation', () => {
       image: 'gcr.io/datadoghq/dd-lib-js-init:latest',
       command: ['/bin/sh'],
       volumeMounts: [{name: 'datadog-tracer', mountPath: '/datadog-lib'}],
+      resources: {limits: {memory: '512Mi'}},
       startupProbe: {
         tcpSocket: {port: 18999},
         initialDelaySeconds: 0,
-        periodSeconds: 5,
-        failureThreshold: 48,
+        periodSeconds: 1,
+        failureThreshold: 240,
         timeoutSeconds: 1,
       },
     })
@@ -423,7 +423,25 @@ describe('SSI service preparation', () => {
     )
     expect(result.template?.volumes?.find((volume) => volume.name === 'datadog-tracer')).toEqual({
       name: 'datadog-tracer',
-      emptyDir: {medium: 1, sizeLimit: '500Mi'},
+      emptyDir: {medium: 1, sizeLimit: '256Mi'},
+    })
+  })
+
+  test.each([
+    ['java', '256Mi', '512Mi'],
+    ['nodejs', '256Mi', '512Mi'],
+    ['csharp', '256Mi', '512Mi'],
+    ['ruby', '256Mi', '512Mi'],
+    ['python', '500Mi', '1Gi'],
+    ['php', '500Mi', '1Gi'],
+  ] as const)('sizes the %s tracer volume as %s within a %s tracer memory limit', (language, volumeSize, memory) => {
+    const result = instrumentServiceConfig(serviceWithWorker(), serviceConfigOptions(language))
+    const tracer = result.template?.containers?.find((container) => container.name === TRACER_CONTAINER_NAME)
+
+    expect(tracer?.resources).toEqual({limits: {memory}})
+    expect(result.template?.volumes?.find((volume) => volume.name === TRACER_CONTAINER_NAME)?.emptyDir).toEqual({
+      medium: 1,
+      sizeLimit: volumeSize,
     })
   })
 
@@ -446,7 +464,7 @@ describe('SSI service preparation', () => {
     expect(tracer).toMatchObject({
       image: COMPOSITE_TRACER_IMAGE,
       volumeMounts: [{name: TRACER_CONTAINER_NAME, mountPath: COMPOSITE_TRACER_MOUNT_PATH}],
-      resources: {limits: {memory: '2Gi'}},
+      resources: {limits: {memory: '3Gi'}},
     })
     expect(tracer?.args?.slice(2)).toEqual([
       TRACER_CONTAINER_NAME,
@@ -489,6 +507,9 @@ describe('SSI service preparation', () => {
 
     const result = instrumentServiceConfig(service, serviceConfigOptions('nodejs', 'disk'))
 
+    expect(
+      result.template?.containers?.find((container) => container.name === TRACER_CONTAINER_NAME)?.resources
+    ).toBeUndefined()
     expect(result.launchStage).toBe(expectedLaunchStage)
     expect(result.description).toBe('keep me')
     expect(result.template).toMatchObject({
@@ -512,7 +533,7 @@ describe('SSI service preparation', () => {
     })
     expect(retry).toEqual(disk)
     expect(memoryAgain.template?.volumes?.find((volume) => volume.name === 'datadog-tracer')).toMatchObject({
-      emptyDir: {medium: 1, sizeLimit: '500Mi'},
+      emptyDir: {medium: 1, sizeLimit: '256Mi'},
     })
     expect(memoryAgain.launchStage).toBe('BETA')
     expect(memoryAgain.template?.executionEnvironment).toBe(2)
@@ -628,11 +649,46 @@ describe('SSI service preparation', () => {
     service.template!.containers!.push({
       name: 'datadog-sidecar',
       env: [{name: 'DD_HEALTH_PORT', value: String(TRACER_READINESS_PORT)}],
-    } as IContainer)
+    })
 
     expect(() => instrumentServiceConfig(service, serviceConfigOptions())).toThrow(
       /Datadog Agent health port 18999.*container 'datadog-sidecar'/
     )
+  })
+
+  describe.each([
+    ['manual', 'none'],
+    ['inject', 'nodejs'],
+  ] as const)('with --tracing %s', (_tracing, language) => {
+    const serviceListeningOn = (port: number) => {
+      const service = serviceWithWorker()
+      service.template!.containers![0].ports = [{containerPort: port}]
+
+      return service
+    }
+
+    test.each([
+      [
+        DEFAULT_HEALTH_CHECK_PORT,
+        undefined,
+        "Datadog Agent health port 5555. Change the port on container 'app' or --health-check-port.",
+      ],
+      [9000, 9000, "Datadog Agent health port 9000. Change the port on container 'app' or --health-check-port."],
+      [8126, undefined, "Datadog Agent trace port 8126. Change the port on container 'app'."],
+    ])('rejects app port %s that the Agent binds', (port, healthCheckPort, message) => {
+      expect(() =>
+        instrumentServiceConfig(serviceListeningOn(port), {...serviceConfigOptions(language), healthCheckPort})
+      ).toThrow(`Port ${port} on container 'app' conflicts with ${message}`)
+    })
+
+    test.each([
+      ['the default health port when the Agent uses another', DEFAULT_HEALTH_CHECK_PORT, 9000],
+      ['the DogStatsD port, which the Agent binds on UDP only', 8125, undefined],
+    ])('accepts %s', (_name, port, healthCheckPort) => {
+      expect(() =>
+        instrumentServiceConfig(serviceListeningOn(port), {...serviceConfigOptions(language), healthCheckPort})
+      ).not.toThrow()
+    })
   })
 
   test('uses an explicit health port for the Agent environment and startup probe', () => {
@@ -640,7 +696,7 @@ describe('SSI service preparation', () => {
     service.template!.containers!.push({
       name: 'datadog-sidecar',
       env: [{name: 'DD_HEALTH_PORT', value: '8128'}],
-    } as IContainer)
+    })
 
     const result = instrumentServiceConfig(service, {...serviceConfigOptions(), healthCheckPort: 8127})
     const sidecar = result.template?.containers?.find((container) => container.name === 'datadog-sidecar')
@@ -654,7 +710,7 @@ describe('SSI service preparation', () => {
     service.template!.containers!.push({
       name: 'datadog-sidecar',
       env: [{name: 'DD_HEALTH_PORT', value: '8127'}],
-    } as IContainer)
+    })
 
     const result = instrumentServiceConfig(service, serviceConfigOptions())
     const sidecar = result.template?.containers?.find((container) => container.name === 'datadog-sidecar')
@@ -671,13 +727,22 @@ describe('SSI service preparation', () => {
     expect(sidecar?.env).toContainEqual({name: 'DD_HEALTH_PORT', value: String(DEFAULT_HEALTH_CHECK_PORT)})
   })
 
-  test('keeps an unnamed main container unnamed during injection and replacement', () => {
+  test.each([
+    [[], 'app'],
+    [['app'], 'app-1'],
+    [['app', 'app-1'], 'app-2'],
+  ])('names an unnamed main container when other containers are named %j', (otherNames, expectedName) => {
     const service = serviceWithWorker()
     service.template!.containers![0].name = ''
+    service.template!.containers!.push(...otherNames.map((name) => ({name, image: 'other'})))
 
     const injected = instrumentServiceConfig(service, serviceConfigOptions())
-    expect(injected.template?.containers?.[0].name).toBe('')
-    expect(instrumentServiceConfig(injected, serviceConfigOptions('python')).template?.containers?.[0].name).toBe('')
+    const main = injected.template?.containers?.[0]
+    expect(main?.name).toBe(expectedName)
+    expect(main?.dependsOn).toEqual(['datadog-tracer', 'datadog-sidecar'])
+    expect(instrumentServiceConfig(injected, serviceConfigOptions('python')).template?.containers?.[0].name).toBe(
+      expectedName
+    )
   })
 
   test('replaces owned SSI and removes stale injection from other containers', () => {
@@ -707,7 +772,7 @@ describe('SSI service preparation', () => {
 
   test('rejects an unowned tracer container', () => {
     const service = serviceWithWorker()
-    service.template!.containers!.push({name: TRACER_CONTAINER_NAME, image: 'customer-image'} as IContainer)
+    service.template!.containers!.push({name: TRACER_CONTAINER_NAME, image: 'customer-image'})
 
     expect(() => instrumentServiceConfig(service, serviceConfigOptions('python'))).toThrow(
       "the service already has a container named 'datadog-tracer' that is not managed by datadog-ci"
@@ -743,7 +808,7 @@ describe('SSI service preparation', () => {
     )
     expect(result.template!.volumes!.map((volume) => volume.name)).not.toContain('datadog-tracer')
     expect(app).toMatchObject({
-      name: '',
+      name: 'app',
       env: expect.arrayContaining([
         {name: 'NODE_OPTIONS', value: '--inspect'},
         {name: DD_TRACE_ENABLED_ENV_VAR, value: traceEnabled},

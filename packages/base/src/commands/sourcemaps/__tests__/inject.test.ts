@@ -2,9 +2,8 @@ import fs from 'fs'
 import os from 'os'
 import vm from 'vm'
 
-import upath from 'upath'
-
 import {makeRunCLI} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+import upath from 'upath'
 
 import {SourcemapsInjectCommand} from '../inject'
 
@@ -33,7 +32,7 @@ describe('sourcemaps inject', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     fs.rmSync(directory, {recursive: true, force: true})
   })
 
@@ -58,6 +57,23 @@ describe('sourcemaps inject', () => {
     expect(context.stdout.toString()).toContain('failed 0 file(s)')
   })
 
+  test('injects a separate debug ID into each bundle in a mixed build', async () => {
+    const lazyPath = upath.join(directory, 'lazy.js')
+    const lazyMapPath = `${lazyPath}.map`
+    fs.writeFileSync(lazyPath, 'run();')
+    fs.copyFileSync(sourcemapPath, lazyMapPath)
+
+    const {code} = await runCLI([directory])
+    expect(code).toBe(0)
+    const entryId = JSON.parse(fs.readFileSync(sourcemapPath, 'utf-8')).debug_id
+    const lazyId = JSON.parse(fs.readFileSync(lazyMapPath, 'utf-8')).debug_id
+    expect(entryId).toEqual(expect.any(String))
+    expect(lazyId).toEqual(expect.any(String))
+    expect(lazyId).not.toBe(entryId)
+    expect(fs.readFileSync(jsPath, 'utf-8')).toContain(entryId)
+    expect(fs.readFileSync(lazyPath, 'utf-8')).toContain(lazyId)
+  })
+
   test('preserves semicolonless directives and strict mode through the command', async () => {
     fs.writeFileSync(
       jsPath,
@@ -79,7 +95,7 @@ describe('sourcemaps inject', () => {
   })
 
   test('reads each sourcemap only once during injection', async () => {
-    const readFileSpy = jest.spyOn(fs, 'readFileSync')
+    const readFileSpy = vi.spyOn(fs, 'readFileSync')
 
     expect((await runCLI([directory])).code).toBe(0)
 
@@ -309,7 +325,7 @@ describe('sourcemaps inject', () => {
     const originalSourcemap = fs.readFileSync(sourcemapPath, 'utf-8')
     const renameSync = fs.renameSync
     let shouldFailSourcemapPromotion = true
-    const renameSpy = jest.spyOn(fs, 'renameSync').mockImplementation((oldPath, newPath) => {
+    const renameSpy = vi.spyOn(fs, 'renameSync').mockImplementation((oldPath, newPath) => {
       if (shouldFailSourcemapPromotion && String(oldPath).endsWith('.tmp') && String(newPath) === sourcemapPath) {
         shouldFailSourcemapPromotion = false
         throw new Error('simulated sourcemap promotion failure')

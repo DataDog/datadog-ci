@@ -1,13 +1,14 @@
-import type {ResultInBatch} from '../../interfaces'
+import type {Assertion, ResultInBatch} from '../../interfaces'
+
 import {ExecutionRule} from '../../interfaces'
 import {
+  formatAssertionValue,
   getOverriddenExecutionRule,
   hasResultPassed,
   parseOverrideValue,
   toExecutionRule,
   validateAndParseOverrides,
 } from '../../utils/internal'
-
 import {getApiTest} from '../fixtures'
 
 describe('utils', () => {
@@ -37,6 +38,21 @@ describe('utils', () => {
         ).toEqual(expectedRule)
       }
     )
+  })
+
+  describe('formatAssertionValue', () => {
+    test.each([
+      ['a string', 'text', 'text'],
+      ['a number', 1234, '1234'],
+      [
+        'an object',
+        {jsonPath: '$.id', operator: 'is', targetValue: 1},
+        '{"jsonPath":"$.id","operator":"is","targetValue":1}',
+      ],
+      ['an array', [1, 2], '[1,2]'],
+    ])('formats %s', (_, value, expected) => {
+      expect(formatAssertionValue(value as Assertion['target'])).toBe(expected)
+    })
   })
 
   describe('hasResultPassed', () => {

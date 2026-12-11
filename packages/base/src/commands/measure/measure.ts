@@ -1,7 +1,5 @@
+import type {RequestError} from '../../helpers/request'
 import type {CILevel} from '@datadog/datadog-ci-base/helpers/ci'
-
-import chalk from 'chalk'
-import {Command, Option} from 'clipanion'
 
 import {BaseCommand} from '@datadog/datadog-ci-base'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
@@ -12,8 +10,10 @@ import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
 import {retryRequest} from '@datadog/datadog-ci-base/helpers/retry'
 import {parseMeasuresFile} from '@datadog/datadog-ci-base/helpers/tags'
 import {getApiHostForSite, getRequestBuilder} from '@datadog/datadog-ci-base/helpers/utils'
+import chalk from 'chalk'
+import {Command, Option} from 'clipanion'
 
-import type {RequestError} from '../../helpers/request'
+import {apiKeyAuth} from '../../helpers/auth'
 import {datadogRoute} from '../../helpers/request/datadog-route'
 
 export const parseMeasures = (measures: string[]) =>
@@ -53,6 +53,8 @@ export class MeasureCommand extends BaseCommand {
       ['Add measures in bulk using a JSON file', 'datadog-ci measure --level job --measures-file my_measures.json'],
     ],
   })
+
+  public static authRequirement = apiKeyAuth
 
   private level = Option.String('--level')
   private measures = Option.Array('--measures')

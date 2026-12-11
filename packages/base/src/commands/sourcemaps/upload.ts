@@ -7,10 +7,6 @@ import type {RepositoryData} from '@datadog/datadog-ci-base/helpers/git/format-g
 import type {RequestBuilder} from '@datadog/datadog-ci-base/helpers/interfaces'
 import type {MetricsLogger} from '@datadog/datadog-ci-base/helpers/metrics'
 
-import chalk from 'chalk'
-import {Command, Option} from 'clipanion'
-import upath from 'upath'
-
 import {BaseCommand} from '@datadog/datadog-ci-base'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
 import {getDatadogSite, getDatadogSiteFromEnv} from '@datadog/datadog-ci-base/helpers/api'
@@ -31,6 +27,11 @@ import {upload, UploadStatus} from '@datadog/datadog-ci-base/helpers/upload'
 import {getRequestBuilder, buildPath} from '@datadog/datadog-ci-base/helpers/utils'
 import * as validation from '@datadog/datadog-ci-base/helpers/validation'
 import {cliVersion} from '@datadog/datadog-ci-base/version'
+import chalk from 'chalk'
+import {Command, Option} from 'clipanion'
+import upath from 'upath'
+
+import {apiKeyAuth} from '../../helpers/auth'
 
 import {addDebugIdToPayloads, extractDebugId, filterExistingDebugIds} from './debugId'
 import {findSourcemaps} from './findSourcemaps'
@@ -77,8 +78,11 @@ export class SourcemapsUploadCommand extends BaseCommand<SourcemapsUploadContext
     ],
   })
 
+  public static authRequirement = apiKeyAuth
+
   private basePath = Option.String({required: true})
   private disableGit = Option.Boolean('--disable-git')
+  private strict = Option.Boolean('--strict', false)
   private quiet = Option.Boolean('--quiet', false)
   private dryRun = Option.Boolean('--dry-run', false)
   private maxConcurrency = Option.String('--max-concurrency', '20', {validator: validation.isInteger()})
@@ -88,7 +92,9 @@ export class SourcemapsUploadCommand extends BaseCommand<SourcemapsUploadContext
   private repositoryURL = Option.String('--repository-url')
   private commitSha = Option.String('--commit-sha')
   private debugId = Option.Boolean('--debug-id', false)
-  private experimentalDuplicateCheck = Option.Boolean('--experimental-duplicate-check', false)
+  private duplicateCheck = Option.Boolean('--duplicate-check,--experimental-duplicate-check', true, {
+    description: 'Skip existing sourcemaps in Debug-ID mode. Specify `--no-duplicate-check` to disable.',
+  })
   private service = Option.String('--service')
 
   private cliVersion = cliVersion
@@ -143,7 +149,7 @@ export class SourcemapsUploadCommand extends BaseCommand<SourcemapsUploadContext
     })
     const useGit = this.disableGit === undefined || !this.disableGit
     const initialTime = Date.now()
-    const payloads = await this.getPayloadsToUpload(useGit)
+    const {payloads, discoverySkips} = await this.getPayloadsToUpload(useGit)
     if (this.debugId) {
       if (payloads.length > 0 && !addDebugIdToPayloads(payloads)) {
         this.context.stderr.write(renderNoDebugIdFound())
@@ -165,12 +171,13 @@ export class SourcemapsUploadCommand extends BaseCommand<SourcemapsUploadContext
     const requestBuilder = this.getRequestBuilder()
     const uploadMultipart = this.upload(requestBuilder, metricsLogger, apiKeyValidator)
     try {
-      const results = await doWithMaxConcurrency(this.maxConcurrency, payloadsToUpload, uploadMultipart)
+      const uploads = await doWithMaxConcurrency(this.maxConcurrency, payloadsToUpload, uploadMultipart)
+      const results = uploads.concat(discoverySkips)
       const totalTime = (Date.now() - initialTime) / 1000
       this.context.stdout.write(renderSuccessfulCommand(results, totalTime, this.dryRun, skippedExisting))
       metricsLogger.logger.gauge('duration', totalTime)
 
-      return 0
+      return this.strict && (payloads.length === 0 || results.some((status) => status !== UploadStatus.Success)) ? 1 : 0
     } catch (error) {
       if (error instanceof InvalidConfigurationError) {
         this.context.stdout.write(renderConfigurationError(error))
@@ -231,10 +238,9 @@ export class SourcemapsUploadCommand extends BaseCommand<SourcemapsUploadContext
     }
   }
 
-  // Looks for the sourcemaps and minified files on disk and returns
-  // the associated payloads.
-  private getMatchingSourcemapFiles = async (): Promise<Sourcemap[]> => {
-    return findSourcemaps(
+  private getPayloadsToUpload = async (useGit: boolean) => {
+    const discoverySkips: UploadStatus[] = []
+    const payloads = await findSourcemaps(
       this.basePath,
       this.maxConcurrency,
       (minifiedFilePath, sourcemapPath) => {
@@ -242,25 +248,22 @@ export class SourcemapsUploadCommand extends BaseCommand<SourcemapsUploadContext
 
         return new Sourcemap(minifiedFilePath, minifiedURL, sourcemapPath, relativePath, this.minifiedPathPrefix)
       },
-      (message) => this.context.stdout.write(renderDiscoveryWarning(message))
+      (message) => {
+        this.context.stdout.write(renderDiscoveryWarning(message))
+        discoverySkips.push(UploadStatus.Skipped)
+      }
     )
+    if (useGit) {
+      await this.addRepositoryDataToPayloads(payloads)
+    }
+
+    return {payloads, discoverySkips}
   }
 
   private getMinifiedURLAndRelativePath(minifiedFilePath: string): [string, string] {
     const relativePath = upath.relative(this.basePath, minifiedFilePath)
 
     return [buildPath(this.minifiedPathPrefix ?? '', relativePath), relativePath]
-  }
-
-  private getPayloadsToUpload = async (useGit: boolean): Promise<Sourcemap[]> => {
-    const payloads = await this.getMatchingSourcemapFiles()
-    if (!useGit) {
-      return payloads
-    }
-
-    await this.addRepositoryDataToPayloads(payloads)
-
-    return payloads
   }
 
   // GetRepositoryPayload generates the repository payload for a specific sourcemap.
@@ -331,12 +334,11 @@ export class SourcemapsUploadCommand extends BaseCommand<SourcemapsUploadContext
     }
   }
 
-  // Applies the opt-in duplicate check before upload; failures fall back to uploading everything.
   private maybeFilterExistingDebugIds = async (
     payloads: Sourcemap[],
     metricsLogger: MetricsLogger
   ): Promise<[Sourcemap[], number]> => {
-    if (!this.experimentalDuplicateCheck || !this.debugId || payloads.length === 0 || !this.config.apiKey) {
+    if (!this.duplicateCheck || !this.debugId || payloads.length === 0 || !this.config.apiKey) {
       return [payloads, 0]
     }
     try {

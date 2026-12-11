@@ -1,11 +1,10 @@
-/* eslint-disable @typescript-eslint/member-ordering */
 import {Command, Option} from 'clipanion'
 
+import {BaseCommand} from '../..'
+import {orgActionAuth} from '../../helpers/auth'
 import {executePluginCommand} from '../../helpers/plugin'
 import {makeTerminalLink} from '../../helpers/terminal-link'
 import * as validation from '../../helpers/validation'
-
-import {BaseCommand} from '../..'
 
 const datadogDocsBaseUrl = 'https://docs.datadoghq.com'
 const datadogAppBaseUrl = 'https://app.datadoghq.com'
@@ -57,6 +56,8 @@ export class SyntheticsRunTestsCommand extends BaseCommand {
     ],
   })
 
+  public static authRequirement = orgActionAuth
+
   // JUnit options
   public jUnitReport = Option.String('-j,--jUnitReport', {
     description: 'The filename for a JUnit report if you want to generate one.',
@@ -69,6 +70,9 @@ export class SyntheticsRunTestsCommand extends BaseCommand {
   })
 
   // BASE COMMAND START
+  protected accessToken = Option.String('--accessToken', {
+    description: `A Datadog access token, sent as a Bearer token instead of the application key, for example from a Workload Identity Federation identity mapping. When set, the API key and the application key are not required. This token is a short-lived secret.`,
+  })
   protected apiKey = Option.String('--apiKey', {
     description: `Your Datadog API key. This key is ${$B1`created in your Datadog organization`} and should be stored as a secret.`,
   })
@@ -128,6 +132,10 @@ export class SyntheticsRunTestsCommand extends BaseCommand {
   })
   public tunnel = Option.Boolean('-t,--tunnel', {
     description: `Use the ${$5`Continuous Testing tunnel`} to launch tests against internal environments.`,
+  })
+  public tunnelAllowedDomains = Option.Array('--tunnelAllowedDomains', {
+    description:
+      'Hosts the tests can reach through the tunnel, such as `example.com` or `*.example.com`. Connections to any other host are blocked. If no value is provided, all hosts are allowed.',
   })
 
   public buildCommand = Option.String('--buildCommand', {

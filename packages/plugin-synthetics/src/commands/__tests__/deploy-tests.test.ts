@@ -1,16 +1,38 @@
+import type {DeployTestsCommandConfig} from '../../interfaces'
+
 import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import * as ciUtils from '@datadog/datadog-ci-base/helpers/utils'
 
 import {PluginCommand as DeployTestsCommand} from '../../commands/deploy-tests'
-import type {DeployTestsCommandConfig} from '../../interfaces'
 
 describe('deploy-tests', () => {
   beforeEach(() => {
     process.env = {}
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('resolveConfig', () => {
+    test('resolves accessToken with the precedence config file < ENV < CLI', async () => {
+      const resolveAccessToken = async (env: NodeJS.ProcessEnv, cliAccessToken?: string) => {
+        vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
+          ...baseConfig,
+          accessToken: 'config_file_access_token',
+        }))
+        process.env = env
+        const command = createCommand(DeployTestsCommand)
+        command['accessToken'] = cliAccessToken
+        await command['resolveConfig']()
+
+        return command['config'].accessToken
+      }
+
+      expect(await resolveAccessToken({})).toBe('config_file_access_token')
+      expect(await resolveAccessToken({DD_ACCESS_TOKEN: 'env_access_token'})).toBe('env_access_token')
+      expect(await resolveAccessToken({DD_ACCESS_TOKEN: 'env_access_token'}, 'cli_access_token')).toBe(
+        'cli_access_token'
+      )
+    })
+
     beforeEach(() => {
       process.env = {}
     })
@@ -96,7 +118,7 @@ describe('deploy-tests', () => {
     })
 
     test('override from config file < ENV < CLI', async () => {
-      jest.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
+      vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementationOnce(async <T>(baseConfig: T) => ({
         ...baseConfig,
         apiKey: 'api_key_config_file',
         appKey: 'app_key_config_file',

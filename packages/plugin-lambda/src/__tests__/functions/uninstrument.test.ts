@@ -1,5 +1,20 @@
-jest.mock('../../loggroup')
-jest.mock('../../renderers/instrument-uninstrument-renderer')
+vi.mock('../../loggroup')
+vi.mock('../../renderers/instrument-uninstrument-renderer', async (importOriginal) => {
+  const makeMockSpinner = () => () => ({
+    fail: vi.fn(),
+    start: vi.fn(),
+    succeed: vi.fn(),
+    warn: vi.fn(),
+  })
+
+  return {
+    ...(await importOriginal<Record<string, unknown>>()),
+    fetchingFunctionsConfigSpinner: makeMockSpinner(),
+    fetchingFunctionsSpinner: makeMockSpinner(),
+    updatingFunctionsConfigFromRegionSpinner: makeMockSpinner(),
+    updatingFunctionsSpinner: makeMockSpinner(),
+  }
+})
 
 import {CloudWatchLogsClient} from '@aws-sdk/client-cloudwatch-logs'
 import {LambdaClient, ListFunctionsCommand, Runtime} from '@aws-sdk/client-lambda'
@@ -16,8 +31,8 @@ import {
   DD_LLMOBS_ML_APP_ENV_VAR,
 } from '@datadog/datadog-ci-base/helpers/serverless/constants'
 import {mockClient} from 'aws-sdk-client-mock'
+import 'aws-sdk-client-mock-jest/vitest'
 
-import 'aws-sdk-client-mock-jest'
 import {
   API_KEY_SECRET_ARN_ENV_VAR,
   AWS_LAMBDA_EXEC_WRAPPER,
@@ -39,7 +54,6 @@ import {
   getUninstrumentedFunctionConfigsFromRegEx,
 } from '../../functions/uninstrument'
 import * as loggroup from '../../loggroup'
-
 import {mockLambdaClientCommands, mockLambdaConfigurations} from '../fixtures'
 
 describe('uninstrument', () => {
@@ -51,7 +65,7 @@ describe('uninstrument', () => {
     beforeEach(() => {
       cloudWatchLogsClientMock.reset()
       lambdaClientMock.reset()
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
 
       mockLambdaClientCommands(lambdaClientMock)
@@ -182,7 +196,7 @@ describe('uninstrument', () => {
 
     describe('handlers using AWS_LAMBDA_EXEC_WRAPPER', () => {
       beforeEach(() => {
-        jest.resetModules()
+        vi.resetModules()
         process.env = {}
 
         mockLambdaClientCommands(lambdaClientMock)
@@ -202,7 +216,7 @@ describe('uninstrument', () => {
           Runtime: Runtime.dotnet6,
         }
 
-        const updateRequest = calculateUpdateRequest(config, config.Runtime as any)
+        const updateRequest = calculateUpdateRequest(config, config.Runtime)
         expect(updateRequest).toMatchInlineSnapshot(`
           {
             "Environment": {
@@ -234,7 +248,7 @@ describe('uninstrument', () => {
           FunctionArn: 'arn:aws:lambda:us-east-1:000000000000:function:java',
           Runtime: Runtime.java11,
         }
-        const updateRequest = calculateUpdateRequest(config, config.Runtime as any)
+        const updateRequest = calculateUpdateRequest(config, config.Runtime)
         expect(updateRequest).toMatchInlineSnapshot(`
           {
             "Environment": {
@@ -256,7 +270,7 @@ describe('uninstrument', () => {
           FunctionArn: 'arn:aws:lambda:us-east-1:000000000000:function:dotnet-custom',
           Runtime: Runtime.dotnet6,
         }
-        const updateRequest = calculateUpdateRequest(config, config.Runtime as any)
+        const updateRequest = calculateUpdateRequest(config, config.Runtime)
         expect(updateRequest).toMatchInlineSnapshot(`
           {
             "Environment": {
@@ -275,7 +289,7 @@ describe('uninstrument', () => {
     beforeEach(() => {
       cloudWatchLogsClientMock.reset()
       lambdaClientMock.reset()
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
 
       mockLambdaClientCommands(lambdaClientMock)
@@ -432,7 +446,7 @@ describe('uninstrument', () => {
     beforeEach(() => {
       cloudWatchLogsClientMock.reset()
       lambdaClientMock.reset()
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
 
       mockLambdaClientCommands(lambdaClientMock)
@@ -527,7 +541,7 @@ describe('uninstrument', () => {
     beforeEach(() => {
       cloudWatchLogsClientMock.reset()
       lambdaClientMock.reset()
-      jest.resetModules()
+      vi.resetModules()
       process.env = {}
 
       mockLambdaClientCommands(lambdaClientMock)

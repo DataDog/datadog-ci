@@ -1,15 +1,16 @@
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
-
-const fromIni = jest.fn()
-jest.mock('@aws-sdk/credential-providers', () => ({
-  fromIni,
-  fromNodeProviderChain: jest.fn(
-    () => () => Promise.resolve({accessKeyId: 'access-key', secretAccessKey: 'secret-key'})
-  ),
+const {fromIni, promptInput} = vi.hoisted(() => ({
+  fromIni: vi.fn(),
+  promptInput: vi.fn().mockResolvedValue('123456'),
 }))
 
-const promptInput = jest.fn().mockResolvedValue('123456')
-jest.mock('@inquirer/prompts', () => ({input: promptInput}))
+vi.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
+
+vi.mock('@aws-sdk/credential-providers', () => ({
+  fromIni,
+  fromNodeProviderChain: vi.fn(() => () => Promise.resolve({accessKeyId: 'access-key', secretAccessKey: 'secret-key'})),
+}))
+
+vi.mock('@inquirer/prompts', () => ({input: promptInput}))
 
 import type {ContainerDefinition} from '@aws-sdk/client-ecs'
 import type {FromIniInit} from '@aws-sdk/credential-provider-ini'
@@ -231,7 +232,7 @@ describe('ecs-fargate uninstrument', () => {
     test('reads the task definitions from the configuration file', async () => {
       const runWithConfig = makeRunCLI(PluginCommand, ['ecs-fargate', 'uninstrument', '-r', MOCK_REGION])
 
-      const {code} = await runWithConfig(['--config', `${__dirname}/config/datadog-ci.json`])
+      const {code} = await runWithConfig(['--config', `${import.meta.dirname}/config/datadog-ci.json`])
 
       expect(code).toBe(0)
       expect(ecsMock.commandCalls(DescribeTaskDefinitionCommand)[0].args[0].input).toMatchObject({
@@ -240,7 +241,7 @@ describe('ecs-fargate uninstrument', () => {
     })
 
     test('reports a configuration file it cannot read', async () => {
-      const {code, context} = await runCLI(['--config', `${__dirname}/config/does-not-exist.json`])
+      const {code, context} = await runCLI(['--config', `${import.meta.dirname}/config/does-not-exist.json`])
 
       expect(code).toBe(1)
       expect(context.stdout.toString()).toContain('Could not read the configuration file: Config file not found')

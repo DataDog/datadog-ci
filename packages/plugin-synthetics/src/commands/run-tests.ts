@@ -1,10 +1,10 @@
-/* eslint-disable @typescript-eslint/member-ordering */
 import type {MainReporter, Reporter, Result, RunTestsCommandConfig, Summary} from '../interfaces'
 import type {RecursivePartial} from '../utils/internal'
 
 import {SyntheticsRunTestsCommand} from '@datadog/datadog-ci-base/commands/synthetics/run-tests'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
 import {getDatadogSiteFromEnv} from '@datadog/datadog-ci-base/helpers/api'
+import {getAccessTokenFromEnv} from '@datadog/datadog-ci-base/helpers/auth'
 import {toBoolean, toNumber, toStringMap} from '@datadog/datadog-ci-base/helpers/env'
 import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
 import {
@@ -21,6 +21,7 @@ import {DefaultReporter} from '../reporters/default'
 import {JSONReporter} from '../reporters/json'
 import {JUnitReporter} from '../reporters/junit'
 import {planDryRun, executeTests, getDefaultConfig} from '../run-tests-lib'
+import {getInvalidAllowedDomains} from '../tunnel/allowed-domains'
 import {toExecutionRule, validateAndParseOverrides} from '../utils/internal'
 import {getExitReason, getOrgSettings, renderResults, toExitCode, reportExitLogs, getReporter} from '../utils/public'
 
@@ -130,6 +131,7 @@ export class PluginCommand extends SyntheticsRunTestsCommand {
           resourceUrlSubstitutionRegexes,
         },
       })
+      this.config.tunnelAllowedDomains = [...this.config.tunnelAllowedDomains, new URL(devServerUrl).hostname]
     }
 
     try {
@@ -184,6 +186,7 @@ export class PluginCommand extends SyntheticsRunTestsCommand {
     return {
       // ...super.resolveConfigFromEnv(),
       // BASE COMMAND START
+      accessToken: getAccessTokenFromEnv(),
       apiKey: process.env.DATADOG_API_KEY || process.env.DD_API_KEY,
       appKey: process.env.DATADOG_APP_KEY || process.env.DD_APP_KEY,
       configPath: process.env.DATADOG_SYNTHETICS_CONFIG_PATH, // Only used for debugging
@@ -224,6 +227,7 @@ export class PluginCommand extends SyntheticsRunTestsCommand {
       subdomain: process.env.DATADOG_SUBDOMAIN,
       testSearchQuery: process.env.DATADOG_SYNTHETICS_TEST_SEARCH_QUERY,
       tunnel: toBoolean(process.env.DATADOG_SYNTHETICS_TUNNEL),
+      tunnelAllowedDomains: process.env.DATADOG_SYNTHETICS_TUNNEL_ALLOWED_DOMAINS?.split(';'),
     }
   }
 
@@ -261,6 +265,7 @@ export class PluginCommand extends SyntheticsRunTestsCommand {
     return {
       // ...super.resolveConfigFromCli(),
       // BASE COMMAND START
+      accessToken: this.accessToken,
       apiKey: this.apiKey,
       appKey: this.appKey,
       configPath: this.configPath,
@@ -301,6 +306,7 @@ export class PluginCommand extends SyntheticsRunTestsCommand {
       subdomain: this.subdomain,
       testSearchQuery: this.testSearchQuery,
       tunnel: this.tunnel,
+      tunnelAllowedDomains: this.tunnelAllowedDomains,
     }
   }
 
@@ -338,6 +344,16 @@ export class PluginCommand extends SyntheticsRunTestsCommand {
       !this.config.defaultTestOverrides.setCookies.value
     ) {
       throw new CiError('INVALID_CONFIG', 'SetCookies value cannot be empty.')
+    }
+
+    const invalidAllowedDomains = getInvalidAllowedDomains(this.config.tunnelAllowedDomains)
+    if (invalidAllowedDomains.length > 0) {
+      throw new CiError(
+        'INVALID_CONFIG',
+        `Invalid \`tunnelAllowedDomains\` entries: ${invalidAllowedDomains
+          .map((domain) => JSON.stringify(domain))
+          .join(', ')}. Use a host name (\`example.com\`), a wildcard (\`*.example.com\`) or an IP address.`
+      )
     }
   }
 

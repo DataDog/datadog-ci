@@ -2,7 +2,11 @@ import type {SsiConfigResult} from './ssi'
 import type {IContainer, IEnvVar, IService, IServiceTemplate, IVolume} from './types'
 
 import {CLOUD_RUN_TRACER_REGISTRY, type TracerVolumeMedium} from '@datadog/datadog-ci-base/commands/cloud-run/constants'
-import {createInstrumentedTemplate} from '@datadog/datadog-ci-base/helpers/serverless/common'
+import {
+  AGENT_TRACE_PORT,
+  assertAppPortsAvoidSidecarPorts,
+  createInstrumentedTemplate,
+} from '@datadog/datadog-ci-base/helpers/serverless/common'
 import {
   DD_TRACE_ENABLED_ENV_VAR,
   HEALTH_PORT_ENV_VAR,
@@ -15,7 +19,11 @@ import {
   TRACER_VOLUME_NAME,
   TRACER_VOLUME_SIZE_LIMIT,
 } from '@datadog/datadog-ci-base/helpers/serverless/ssi/constants'
-import {getTracerCopyCompletionMarker, LANGUAGE_METADATA} from '@datadog/datadog-ci-base/helpers/serverless/ssi/tracer'
+import {
+  getTracerCopyCompletionMarker,
+  LANGUAGE_METADATA,
+  type Language,
+} from '@datadog/datadog-ci-base/helpers/serverless/ssi/tracer'
 import {SERVERLESS_CLI_VERSION_TAG_NAME, SERVERLESS_CLI_VERSION_TAG_VALUE} from '@datadog/datadog-ci-base/helpers/tags'
 
 import {
@@ -42,13 +50,47 @@ const MULTI_LANGUAGE_SSI_MODE = 'multi_language'
 const LEGACY_TRACER_CONTAINER_NAME = 'datadog-tracer-copy'
 const MANAGED_TRACER_CONTAINER_NAMES = new Set([TRACER_CONTAINER_NAME, LEGACY_TRACER_CONTAINER_NAME])
 const MANAGED_TRACER_MOUNT_PATHS = new Set([TRACER_MOUNT_PATH, COMPOSITE_TRACER_MOUNT_PATH])
-const MULTI_LANGUAGE_VOLUME_SIZE_LIMIT = '1.5Gi'
-const MULTI_LANGUAGE_TRACER_MEMORY_LIMIT = '2Gi'
+
+// Files in a memory volume count against the tracer container that copies them. On the second generation execution
+// environment, copying also fills reclaimable page cache, so peak usage is about 2.5 times the package size. Each
+// memory limit holds that peak, so the copy never runs at the limit. Each volume is half its memory limit, so a tracer
+// that outgrows its tier fails to deploy instead of being killed on later instance starts.
+interface TracerMemorySizing {
+  readonly volumeSize: string
+  readonly memoryLimit: string
+}
+// Java, Node.js, .NET, and Ruby peak at 220 MiB.
+const SMALL_TRACER_MEMORY: TracerMemorySizing = {volumeSize: '256Mi', memoryLimit: '512Mi'}
+// Python and PHP peak at 710 MiB.
+const LARGE_TRACER_MEMORY: TracerMemorySizing = {volumeSize: TRACER_VOLUME_SIZE_LIMIT, memoryLimit: '1Gi'}
+const SINGLE_LANGUAGE_TRACER_MEMORY: Record<Language, TracerMemorySizing> = {
+  java: SMALL_TRACER_MEMORY,
+  nodejs: SMALL_TRACER_MEMORY,
+  csharp: SMALL_TRACER_MEMORY,
+  ruby: SMALL_TRACER_MEMORY,
+  python: LARGE_TRACER_MEMORY,
+  php: LARGE_TRACER_MEMORY,
+}
+// The composite tracer peaks at 2.1 GiB.
+const MULTI_LANGUAGE_TRACER_MEMORY: TracerMemorySizing = {volumeSize: '1.5Gi', memoryLimit: '3Gi'}
 const UNIFIED_SERVICE_TAG_LABELS = {
   service: 'service',
   environment: 'env',
   version: 'version',
 } as const
+// GCP label values allow only lowercase or international letters, digits, `_`, and `-`, up to 63 characters
+// and 128 UTF-8 bytes.
+export const toLabelValue = (value: string): string =>
+  Array.from(value.toLowerCase().replace(/[^\p{Ll}\p{Lo}\p{N}_-]/gu, '_'))
+    .slice(0, 63)
+    .reduce(
+      (label, char) => {
+        const bytes = label.bytes + Buffer.byteLength(char)
+
+        return label.full || bytes > 128 ? {...label, full: true} : {value: label.value + char, bytes, full: false}
+      },
+      {value: '', bytes: 0, full: false}
+    ).value
 const INSTRUMENTATION_LABELS = new Set([
   ...Object.values(UNIFIED_SERVICE_TAG_LABELS),
   SERVERLESS_CLI_VERSION_TAG_NAME,
@@ -99,6 +141,7 @@ export const instrumentServiceConfig = (service: IService, options: InstrumentSe
   }
   const hasSsi = hasSsiState(service)
   const sourceContainers = sourceTemplate.containers ?? []
+  assertAgentPortsAvailable(sourceContainers, options.sidecarName, healthCheckPort)
   const hasTracerContainer = sourceContainers.some(isManagedTracerContainer)
   const hasTracerVolume = sourceTemplate.volumes?.some((volume) => volume.name === TRACER_VOLUME_NAME) ?? false
   const shouldRemoveSsi = hasSsi && ssiConfig.kind === 'no-injection' && ssiConfig.tracing !== undefined
@@ -138,7 +181,16 @@ export const instrumentServiceConfig = (service: IService, options: InstrumentSe
     )
     assertTracerMountPathAvailable(updatedMainContainer, getTracerMountPath(ssiConfig))
     assertInjectionEnvCanBeMerged(updatedMainContainer.env, ssiConfig)
-    targetContainers = new Set([updatedMainContainer])
+    const namedMainContainer = updatedMainContainer.name
+      ? updatedMainContainer
+      : {...updatedMainContainer, name: freeAppContainerName(sourceTemplate.containers ?? [], options.sidecarName)}
+    sourceTemplate = {
+      ...sourceTemplate,
+      containers: sourceTemplate.containers?.map((container) =>
+        container === updatedMainContainer ? namedMainContainer : container
+      ),
+    }
+    targetContainers = new Set([namedMainContainer])
     envVarsByName[DD_TRACE_ENABLED_ENV_VAR] = {name: DD_TRACE_ENABLED_ENV_VAR, value: 'true'}
   }
 
@@ -196,9 +248,9 @@ export const instrumentServiceConfig = (service: IService, options: InstrumentSe
         mountPath,
         readinessPort: tracerReadinessPort,
         tracerVolumeMedium: ssiConfig.tracerVolumeMedium,
-        memoryVolumeSize: isMultiLanguage ? MULTI_LANGUAGE_VOLUME_SIZE_LIMIT : TRACER_VOLUME_SIZE_LIMIT,
-        memoryLimit:
-          isMultiLanguage && ssiConfig.tracerVolumeMedium === 'memory' ? MULTI_LANGUAGE_TRACER_MEMORY_LIMIT : undefined,
+        memorySizing: isMultiLanguage
+          ? MULTI_LANGUAGE_TRACER_MEMORY
+          : SINGLE_LANGUAGE_TRACER_MEMORY[ssiConfig.language],
       },
       configuredMainContainer,
       [options.sidecarName]
@@ -271,8 +323,7 @@ interface TracerContainerConfig {
   mountPath: string
   readinessPort: number
   tracerVolumeMedium: TracerVolumeMedium
-  memoryVolumeSize: string
-  memoryLimit: string | undefined
+  memorySizing: TracerMemorySizing
 }
 
 const buildTracerContainer = (config: TracerContainerConfig): IContainer => ({
@@ -288,13 +339,13 @@ const buildTracerContainer = (config: TracerContainerConfig): IContainer => ({
     String(config.readinessPort),
   ],
   volumeMounts: [{name: TRACER_VOLUME_NAME, mountPath: config.mountPath}],
-  ...(config.memoryLimit ? {resources: {limits: {memory: config.memoryLimit}}} : {}),
+  ...(config.tracerVolumeMedium === 'memory' ? {resources: {limits: {memory: config.memorySizing.memoryLimit}}} : {}),
   startupProbe: {
     tcpSocket: {port: config.readinessPort},
     initialDelaySeconds: 0,
-    // Poll every 5 seconds (48 times) for Cloud Run's maximum 240-second startup window.
-    periodSeconds: 5,
-    failureThreshold: 48,
+    // Poll every second (240 times) for Cloud Run's maximum 240-second startup window.
+    periodSeconds: 1,
+    failureThreshold: 240,
     timeoutSeconds: 1,
   },
 })
@@ -332,7 +383,7 @@ const applyTracerContainer = (
       ...(template.volumes ?? []),
       {
         name: TRACER_VOLUME_NAME,
-        emptyDir: tracerVolumeConfig(config.tracerVolumeMedium, config.memoryVolumeSize),
+        emptyDir: tracerVolumeConfig(config.tracerVolumeMedium, config.memorySizing.volumeSize),
       },
     ],
   }
@@ -381,6 +432,22 @@ const assertTracerReadinessPortAvailable = (
     )
   }
 }
+
+const assertAgentPortsAvailable = (
+  containers: readonly IContainer[],
+  sidecarName: string,
+  healthCheckPort: number
+): void =>
+  assertAppPortsAvoidSidecarPorts(
+    containers
+      .filter((container) => container.name !== sidecarName)
+      .flatMap((container) =>
+        (container.ports ?? []).flatMap(({containerPort}) =>
+          containerPort ? [{port: containerPort, source: `container '${container.name || '<unnamed>'}'`}] : []
+        )
+      ),
+    [{port: healthCheckPort, name: 'Datadog Agent health port', flag: '--health-check-port'}, AGENT_TRACE_PORT]
+  )
 
 const hasSsiState = (service: IService): boolean =>
   service.labels?.[SSI_INJECTION_MODE_LABEL] !== undefined || hasCompleteSsiSignature(service.template)
@@ -442,6 +509,17 @@ const isManagedSingleLanguageTracerImage = (image: string | null | undefined): b
 
 const reservedContainerNames = (sidecarName: string): ReadonlySet<string> =>
   new Set([sidecarName, ...MANAGED_TRACER_CONTAINER_NAMES])
+
+// gcloud cannot update a service whose unnamed container has dependencies, so SSI names the app container.
+const freeAppContainerName = (containers: readonly IContainer[], sidecarName: string): string => {
+  const taken = new Set([...reservedContainerNames(sidecarName), ...containers.map((container) => container.name)])
+  let name = 'app'
+  for (let suffix = 1; taken.has(name); suffix++) {
+    name = `app-${suffix}`
+  }
+
+  return name
+}
 
 const removeDependencies = (container: IContainer, names: ReadonlySet<string>): IContainer =>
   [...names].reduce((updated, name) => removeDependency(updated, name), container)

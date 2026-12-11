@@ -7,12 +7,12 @@ import upath from 'upath'
 
 import {generateFileFixes} from '../file-fixes'
 
-jest.mock('fs/promises')
-jest.mock('@datadog/datadog-ci-base/helpers/file-finder')
+vi.mock('fs/promises')
+vi.mock('@datadog/datadog-ci-base/helpers/file-finder')
 
 const mockGit = {
-  raw: jest.fn(),
-  revparse: jest.fn().mockResolvedValue('/repo'),
+  raw: vi.fn(),
+  revparse: vi.fn().mockResolvedValue('/repo'),
 } as any
 
 // Decode a bitmap entry back to 1-indexed line numbers for easier assertions
@@ -45,7 +45,7 @@ const hasLine = (fileFixes: FileFixes, file: string, line: number): boolean => {
   return (buf[byteIndex] & (1 << bitOffset)) !== 0
 }
 
-const mockFsPromises = jest.mocked(fsPromises)
+const mockFsPromises = vi.mocked(fsPromises)
 
 const mockLstat = (size: number) => mockFsPromises.lstat.mockResolvedValue({size, isFile: () => true} as any)
 const mockLstatSequence = (sizes: number[]) => {
@@ -53,11 +53,11 @@ const mockLstatSequence = (sizes: number[]) => {
     mockFsPromises.lstat.mockResolvedValueOnce({size, isFile: () => true} as any)
   }
 }
-const mockReadFile = (content: string) => mockFsPromises.readFile.mockResolvedValue(content as any)
+const mockReadFile = (content: string) => mockFsPromises.readFile.mockResolvedValue(content)
 
 describe('generateFileFixes', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('file filtering', () => {
@@ -610,7 +610,7 @@ describe('generateFileFixes', () => {
 
       const result = await generateFileFixes(mockGit)
 
-      expect(result).not.toHaveProperty('main.go')
+      expect(result).toStrictEqual({'main.go': {lines: 1, bitmap: 'AQ=='}})
     })
   })
 
@@ -652,7 +652,7 @@ describe('generateFileFixes', () => {
   })
 
   describe('filesystem fallback (no git)', () => {
-    const mockFindFiles = jest.mocked(findFiles)
+    const mockFindFiles = vi.mocked(findFiles)
 
     it('walks filesystem when git is undefined', async () => {
       const resolvedRoot = upath.resolve('/workspace')

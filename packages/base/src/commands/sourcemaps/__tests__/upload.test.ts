@@ -2,25 +2,29 @@ import fs from 'fs'
 
 import type {MetricsLogger} from '@datadog/datadog-ci-base/helpers/metrics'
 
-import chalk from 'chalk'
-import upath from 'upath'
-
-import {createCommand, makeRunCLI, withTempDirectory} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+import {
+  createCommand,
+  getRequestError,
+  makeRunCLI,
+  withTempDirectory,
+} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {TrackedFilesMatcher} from '@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'
 import * as requestModule from '@datadog/datadog-ci-base/helpers/request'
+import chalk from 'chalk'
+import upath from 'upath'
 
 import {checkExistingDebugIds} from '../checkExists'
 import {Sourcemap} from '../interfaces'
 import {SourcemapsUploadCommand} from '../upload'
 
-jest.mock('../checkExists', () => ({
-  ...jest.requireActual('../checkExists'),
-  checkExistingDebugIds: jest.fn(),
+vi.mock('../checkExists', async () => ({
+  ...(await vi.importActual('../checkExists')),
+  checkExistingDebugIds: vi.fn(),
 }))
 
-jest.mock('@datadog/datadog-ci-base/helpers/request', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/request'),
-  httpRequest: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/request', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/request')),
+  httpRequest: vi.fn(),
 }))
 
 // Always posix, even on Windows.
@@ -210,7 +214,7 @@ describe('upload', () => {
 
   describe('addRepositoryDataToPayloads', () => {
     test('repository url and commit still defined without payload', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(SourcemapsUploadCommand, {stdout: {write}})
       const sourcemaps = new Array<Sourcemap>(
         new Sourcemap(
@@ -231,7 +235,7 @@ describe('upload', () => {
     })
 
     test('should include payload', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(SourcemapsUploadCommand, {stdout: {write}})
       const sourcemaps = new Array<Sourcemap>(
         new Sourcemap(
@@ -254,7 +258,7 @@ describe('upload', () => {
     })
 
     test('skips git when both --repository-url and --commit-sha are provided', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(SourcemapsUploadCommand, {stdout: {write}})
       command['repositoryURL'] = 'https://github.com/my-org/my-repo'
       command['commitSha'] = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
@@ -286,7 +290,7 @@ describe('upload', () => {
     }
 
     test('uses git data provided by a parent command instead of invoking git', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(SourcemapsUploadCommand, {stdout: {write}})
       command.context = {...command.context, repositoryData: parentRepositoryData}
       const sourcemaps = new Array<Sourcemap>(
@@ -307,7 +311,7 @@ describe('upload', () => {
     })
 
     test('git data provided by a parent command takes precedence over --repository-url and --commit-sha', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(SourcemapsUploadCommand, {stdout: {write}})
       command.context = {...command.context, repositoryData: parentRepositoryData}
       command['repositoryURL'] = 'https://github.com/my-org/my-repo'
@@ -327,7 +331,7 @@ describe('upload', () => {
     })
 
     test('reads repository-url and commit-sha from env vars', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const savedEnv = process.env
       process.env = {
         ...savedEnv,
@@ -545,6 +549,39 @@ describe('execute', () => {
     })
   })
 
+  test('discovers conventional maps alongside explicitly referenced maps', async () => {
+    await withTempDirectory(async (directory) => {
+      const map = JSON.stringify({version: 3, sources: ['original.js'], mappings: 'AAAA'})
+      fs.writeFileSync(upath.join(directory, 'entry.mjs'), 'run();\n//# sourceMappingURL=entry-digest.js.map')
+      fs.writeFileSync(upath.join(directory, 'entry-digest.js.map'), map)
+      fs.writeFileSync(upath.join(directory, 'entry.mjs.map'), map)
+      fs.writeFileSync(upath.join(directory, 'entry-digest.js'), 'run();')
+      fs.writeFileSync(
+        upath.join(directory, 'cdn.js'),
+        'run();\n//# sourceMappingURL=https://cdn.example.com/cdn.js.map'
+      )
+      fs.writeFileSync(upath.join(directory, 'cdn.js.map'), map)
+      for (const extension of ['js', 'mjs', 'cjs']) {
+        fs.writeFileSync(upath.join(directory, `lazy.${extension}`), 'run();')
+        fs.writeFileSync(upath.join(directory, `lazy.${extension}.map`), map)
+      }
+
+      const {context, code} = await runCLI([directory])
+      const output = context.stdout.toString()
+
+      expect(code).toBe(0)
+      expect(output).toContain('[DRYRUN] Handled 5 sourcemaps with success')
+      expect(output).toContain('entry-digest.js.map for JS file available at https://static.com/js/entry.mjs')
+      expect(output).toContain('cdn.js.map for JS file available at https://static.com/js/cdn.js')
+      for (const extension of ['js', 'mjs', 'cjs']) {
+        expect(output).toContain(
+          `lazy.${extension}.map for JS file available at https://static.com/js/lazy.${extension}`
+        )
+      }
+      expect(output).not.toContain('entry.mjs.map')
+    })
+  })
+
   test('absolute URL in sourceMappingURL falls back to legacy method', async () => {
     const {context, code} = await runCLI(['./src/commands/sourcemaps/__tests__/fixtures/with-absolute-sourcemap-url'])
     const output = context.stdout.toString().split('\n')
@@ -576,6 +613,33 @@ describe('execute', () => {
         'src/commands/sourcemaps/__tests__/fixtures/with-encoded-sourcemap-url/[some-bundler]_runtime.js.map',
       ],
       version: '1234',
+    })
+  })
+
+  test.each([
+    ['basic', 0, '[DRYRUN] Handled 1 sourcemap'],
+    ['doesnotexist', 1, 'No sourcemaps detected'],
+    ['stdout-output/mixed', 1, '1 sourcemap was skipped'],
+  ] as const)('strict upload of %s exits with %i', async (fixture, expectedCode, summary) => {
+    const {context, code} = await runCLI(['--strict', `./src/commands/sourcemaps/__tests__/fixtures/${fixture}`])
+    expect(context.stdout.toString()).toContain(summary)
+    expect(code).toBe(expectedCode)
+  })
+
+  test.each([
+    {options: [], code: 0},
+    {options: ['--strict'], code: 1},
+  ])('returns $code with $options when discovery skips one of two map references', async ({options, code}) => {
+    await withTempDirectory(async (directory) => {
+      fs.cpSync('./src/commands/sourcemaps/__tests__/fixtures/with-sourcemap-url', directory, {recursive: true})
+      fs.writeFileSync(upath.join(directory, 'other.js'), '//# sourceMappingURL=../other.js.map')
+
+      const result = await runCLI([...options, directory])
+
+      expect(result.code).toBe(code)
+      const output = result.context.stdout.toString()
+      expect(output).toContain('[DRYRUN] Uploading sourcemap')
+      expect(output).toContain('1 sourcemap was skipped')
     })
   })
 
@@ -646,10 +710,10 @@ const checkConsoleOutput = (output: string[], expected: ExpectedOutput) => {
 }
 
 describe('maybeFilterExistingDebugIds', () => {
-  const mockedCheckExistingDebugIds = jest.mocked(checkExistingDebugIds)
+  const mockedCheckExistingDebugIds = vi.mocked(checkExistingDebugIds)
 
   const stubMetricsLogger = (): MetricsLogger =>
-    ({logger: {increment: jest.fn()}, flush: jest.fn()}) as unknown as MetricsLogger
+    ({logger: {increment: vi.fn()}, flush: vi.fn()}) as unknown as MetricsLogger
 
   const makePayload = (debugId?: string): Sourcemap => {
     const payload = new Sourcemap('a.min.js', 'http://example/a.min.js', 'a.min.js.map', 'a.min.js.map')
@@ -661,7 +725,6 @@ describe('maybeFilterExistingDebugIds', () => {
   const createDebugIdCommand = () => {
     const command = createCommand(SourcemapsUploadCommand)
     command['debugId'] = true
-    command['experimentalDuplicateCheck'] = true
     command['config'].apiKey = 'test-api-key'
 
     return command
@@ -730,7 +793,6 @@ describe('maybeFilterExistingDebugIds', () => {
   test('does not run the check without --debug-id', async () => {
     const command = createCommand(SourcemapsUploadCommand)
     command['debugId'] = false
-    command['experimentalDuplicateCheck'] = true
     command['config'].apiKey = 'test-api-key'
 
     await command['maybeFilterExistingDebugIds']([makePayload('id-a')], stubMetricsLogger())
@@ -751,14 +813,13 @@ describe('maybeFilterExistingDebugIds', () => {
 })
 
 describe('execute with check_exists', () => {
-  const mockedCheckExistingDebugIds = jest.mocked(checkExistingDebugIds)
-  const mockedHttpRequest = jest.mocked(requestModule.httpRequest)
+  const mockedCheckExistingDebugIds = vi.mocked(checkExistingDebugIds)
+  const mockedHttpRequest = vi.mocked(requestModule.httpRequest)
 
   const runCLIWithDebugIdNoDryRun = makeRunCLI(SourcemapsUploadCommand, [
     'sourcemaps',
     'upload',
     '--debug-id',
-    '--experimental-duplicate-check',
     '--disable-git',
   ])
 
@@ -766,6 +827,7 @@ describe('execute with check_exists', () => {
     'sourcemaps',
     'upload',
     '--debug-id',
+    '--no-duplicate-check',
     '--disable-git',
   ])
 
@@ -773,7 +835,6 @@ describe('execute with check_exists', () => {
     'sourcemaps',
     'upload',
     '--debug-id',
-    '--experimental-duplicate-check',
     '--dry-run',
     '--disable-git',
   ])
@@ -787,7 +848,7 @@ describe('execute with check_exists', () => {
     mockedHttpRequest.mockResolvedValue({config: {}, data: {}, headers: {}, status: 200, statusText: 'OK'})
   })
 
-  test('does not query for duplicates without --experimental-duplicate-check', async () => {
+  test('does not query for duplicates with --no-duplicate-check', async () => {
     const {context, code} = await runCLIWithDebugIdNoDuplicateCheck([debugIdFixture])
 
     expect(code).toBe(0)
@@ -796,19 +857,33 @@ describe('execute with check_exists', () => {
     expect(context.stdout.toString()).toContain('Uploading sourcemap')
   })
 
-  test('skips the upload when the debug ID already exists in Datadog', async () => {
-    mockedCheckExistingDebugIds.mockResolvedValue({[fixtureDebugId]: true})
+  test.each([
+    {options: [], code: 0},
+    {options: ['--strict'], code: 1},
+  ])('returns $code when the intake rejects the upload with $options', async ({options, code}) => {
+    mockedHttpRequest.mockRejectedValue(getRequestError(413, {message: 'Payload too large'}))
 
-    const {context, code} = await runCLIWithDebugIdNoDryRun([debugIdFixture])
-
-    expect(code).toBe(0)
-    expect(mockedCheckExistingDebugIds).toHaveBeenCalledTimes(1)
-    expect(mockedHttpRequest).not.toHaveBeenCalled()
-    const stdout = context.stdout.toString()
-    expect(stdout).toContain('Skipping sourcemap')
-    expect(stdout).toContain('1 sourcemap already exists in Datadog, nothing to upload.')
-    expect(stdout).not.toContain('Uploading sourcemap')
+    const result = await runCLIWithDebugIdNoDuplicateCheck([...options, debugIdFixture])
+    expect(result.context.stdout.toString()).toContain('Some sourcemaps have not been uploaded correctly')
+    expect(result.code).toBe(code)
   })
+
+  test.each([{options: []}, {options: ['--strict']}, {options: ['--experimental-duplicate-check']}])(
+    'skips an existing debug ID with $options',
+    async ({options}) => {
+      mockedCheckExistingDebugIds.mockResolvedValue({[fixtureDebugId]: true})
+
+      const {context, code} = await runCLIWithDebugIdNoDryRun([...options, debugIdFixture])
+
+      expect(code).toBe(0)
+      expect(mockedCheckExistingDebugIds).toHaveBeenCalledTimes(1)
+      expect(mockedHttpRequest).not.toHaveBeenCalled()
+      const stdout = context.stdout.toString()
+      expect(stdout).toContain('Skipping sourcemap')
+      expect(stdout).toContain('1 sourcemap already exists in Datadog, nothing to upload.')
+      expect(stdout).not.toContain('Uploading sourcemap')
+    }
+  )
 
   test('uploads when the debug ID does not exist in Datadog', async () => {
     mockedCheckExistingDebugIds.mockResolvedValue({[fixtureDebugId]: false})

@@ -1,8 +1,9 @@
+/// <reference path="../untyped-modules.d.ts" />
 import {timingSafeEqual} from 'crypto'
 import {Socket} from 'net'
 import {pipeline} from 'stream'
 
-import type {ProxyAgent} from 'proxy-agent'
+import type {Agent} from 'http'
 import type {
   AuthContext,
   Connection as SSHConnection,
@@ -13,21 +14,23 @@ import type {
 import type {Duplex} from 'stream'
 import type {Config as MultiplexerConfig} from 'yamux-js'
 
-import {Server as SSHServer} from 'ssh2'
+import createDebug from 'debug'
+import ssh2 from 'ssh2'
+import SSH_CONSTANTS from 'ssh2/lib/protocol/constants.js'
+import kex from 'ssh2/lib/protocol/kex.js'
 import {Server as Multiplexer} from 'yamux-js'
 
+import {isAllowedHost} from './allowed-domains'
 import {generateOpenSSHKeys, parseSSHKey} from './crypto'
 import {WebSocket} from './websocket'
 
 /**
  * Use `DEBUG=synthetics:tunnel` to enable debug logs.
  */
-// eslint-disable-next-line @typescript-eslint/no-var-requires, @typescript-eslint/no-unsafe-call
-const debug = require('debug')('synthetics:tunnel') as (arg: string) => void
-// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-var-requires -- SW-1310
-const SSH_CONSTANTS = require('ssh2/lib/protocol/constants')
-// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-var-requires -- SW-1310
-const {KexInit} = require('ssh2/lib/protocol/kex')
+const debug = createDebug('synthetics:tunnel')
+
+const {Server: SSHServer} = ssh2
+const {KexInit} = kex
 
 export interface TunnelInfo {
   host: string
@@ -56,12 +59,14 @@ export class Tunnel {
   private ws: WebSocket
   private multiplexer?: Multiplexer
   private forwardedSockets: Set<Socket> = new Set()
+  private blockedHosts: Set<string> = new Set()
 
   constructor(
     private url: string,
     private testIDs: string[],
-    proxyAgent?: ProxyAgent,
-    private reporter?: TunnelReporter
+    proxyAgent?: Agent,
+    private reporter?: TunnelReporter,
+    private allowedDomains: string[] = []
   ) {
     // Setup SSH
     const {privateKey: hostPrivateKey} = generateOpenSSHKeys()
@@ -105,6 +110,13 @@ export class Tunnel {
     process.addListener('SIGINT', this.handleSIGINT)
 
     this.reporter?.log(`Opening tunnel for ${this.testIDs.length} tests…`)
+    if (this.allowedDomains.length > 0) {
+      this.reporter?.log(`Tunnel connections are restricted to: ${this.allowedDomains.join(', ')}`)
+    } else {
+      this.reporter?.warn(
+        'Tunnel connections are not restricted: tests can reach any host this machine can reach. Use `tunnelAllowedDomains` to restrict them.'
+      )
+    }
     this.reporter?.log('Generating encryption key, setting up SSH and opening WebSocket connection…')
     try {
       // Establish a WebSocket connection to the tunnel service
@@ -186,6 +198,17 @@ export class Tunnel {
         })
       })
       .on('tcpip', (accept, reject, {destIP, destPort}) => {
+        if (this.allowedDomains.length > 0 && !isAllowedHost(destIP, this.allowedDomains)) {
+          if (!this.blockedHosts.has(destIP)) {
+            this.blockedHosts.add(destIP)
+            this.reporter?.warn(
+              `Blocked connection to ${JSON.stringify(destIP)}: host is not in \`tunnelAllowedDomains\``
+            )
+          }
+
+          return reject()
+        }
+
         // Forward packets
         // See https://github.com/mscdex/ssh2/issues/479#issuecomment-250416559
         let src: SSHServerChannel

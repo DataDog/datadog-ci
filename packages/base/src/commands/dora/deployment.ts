@@ -1,9 +1,9 @@
+import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
 import {Command, Option} from 'clipanion'
 import * as t from 'typanion'
 
-import {executePluginCommand} from '@datadog/datadog-ci-base/helpers/plugin'
-
 import {BaseCommand} from '../..'
+import {apiKeyAuth} from '../../helpers/auth'
 
 export class DoraDeploymentCommand extends BaseCommand {
   public static paths = [['dora', 'deployment']]
@@ -42,6 +42,8 @@ export class DoraDeploymentCommand extends BaseCommand {
       ],
     ],
   })
+
+  public static authRequirement = apiKeyAuth
 
   protected serviceParam = Option.String('--service', {env: 'DD_SERVICE'})
   protected env = Option.String('--env', {env: 'DD_ENV'})

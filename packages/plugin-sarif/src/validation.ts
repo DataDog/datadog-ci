@@ -5,7 +5,7 @@ import type {ErrorObject} from 'ajv'
 import Ajv from 'ajv'
 import addFormats from 'ajv-formats'
 
-import sarifJsonSchema from './json-schema/sarif-schema-2.1.0.json'
+import sarifJsonSchema from './json-schema/sarif-schema-2.1.0.json' with {type: 'json'}
 
 const maxSarifFileSize = 100 * 1024 * 1024 // 100MB in bytes
 

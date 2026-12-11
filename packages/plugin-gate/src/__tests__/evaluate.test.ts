@@ -1,7 +1,8 @@
 import fs from 'fs'
 
 import type {EvaluationResponse, EvaluationResponsePayload, Payload} from '../interfaces'
-import type {RequestConfig, RequestResponse} from '@datadog/datadog-ci-base/helpers/request'
+import type {RequestResponse} from '@datadog/datadog-ci-base/helpers/request'
+import type {Mock} from 'vitest'
 
 import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 
@@ -13,12 +14,12 @@ describe('evaluate', () => {
     test('prints deprecation warning at start of execute()', async () => {
       process.env = {DD_API_KEY: 'PLACEHOLDER', DD_APP_KEY: 'PLACEHOLDER'}
 
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stdout: {write}})
 
       // Avoid running the real evaluation logic; we only care about the notice
-      command['getApiHelper'] = jest.fn().mockReturnValue({})
-      command['evaluateRules'] = jest.fn().mockResolvedValue(0)
+      command['getApiHelper'] = vi.fn().mockReturnValue({})
+      command['evaluateRules'] = vi.fn().mockResolvedValue(0)
 
       await command.execute()
 
@@ -33,25 +34,38 @@ describe('evaluate', () => {
   describe('getApiHelper', () => {
     test('should throw an error if API key is undefined', () => {
       process.env = {}
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stdout: {write}})
 
-      expect(command['getApiHelper'].bind(command)).toThrow('API key is missing')
-      expect(write.mock.calls[0][0]).toContain('DD_API_KEY')
+      expect(command['getApiHelper'].bind(command)).toThrow('Datadog credentials are missing')
+      expect(write.mock.calls[0][0]).toContain(
+        '`gate evaluate` needs an access token (DD_ACCESS_TOKEN), or an API key (DD_API_KEY) and an application key (DD_APP_KEY).'
+      )
     })
 
     test('should throw an error if App key is undefined', () => {
       process.env = {DD_API_KEY: 'PLACEHOLDER'}
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stdout: {write}})
 
-      expect(command['getApiHelper'].bind(command)).toThrow('App key is missing')
-      expect(write.mock.calls[0][0]).toContain('DD_APP_KEY')
+      expect(command['getApiHelper'].bind(command)).toThrow('Datadog credentials are missing')
+      expect(write.mock.calls[0][0]).toContain(
+        '`gate evaluate` needs an application key (DD_APP_KEY) or an access token (DD_ACCESS_TOKEN).'
+      )
+    })
+
+    test('should accept an access token without an API key or an App key', () => {
+      process.env = {DD_ACCESS_TOKEN: 'access-token'}
+      const write = vi.fn()
+      const command = createCommand(GateEvaluateCommand, {stdout: {write}})
+
+      expect(command['getApiHelper'].bind(command)).not.toThrow()
+      expect(write).not.toHaveBeenCalled()
     })
   })
   describe('handleEvaluationSuccess', () => {
     test('should fail the command if gate evaluation failed', () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stdout: {write}})
 
       const response: EvaluationResponse = {
@@ -62,7 +76,7 @@ describe('evaluate', () => {
     })
 
     test('should pass the command if gate evaluation passed', () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stdout: {write}})
 
       const response: EvaluationResponse = {
@@ -73,7 +87,7 @@ describe('evaluate', () => {
     })
 
     test('should render the rule URL and rule name', () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stdout: {write}})
 
       const response: EvaluationResponse = {
@@ -89,7 +103,7 @@ describe('evaluate', () => {
 
     test('should render the rule URL for datad0g', () => {
       process.env = {DD_SITE: 'datad0g.com', DD_SUBDOMAIN: 'dd'}
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stdout: {write}})
 
       const response: EvaluationResponse = {
@@ -104,7 +118,7 @@ describe('evaluate', () => {
 
     test('should render the rule URL for ap1.datadoghq.com', () => {
       process.env = {DD_SITE: 'ap1.datadoghq.com'}
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stdout: {write}})
 
       const response: EvaluationResponse = {
@@ -119,7 +133,7 @@ describe('evaluate', () => {
 
     test('should render the rule URL for ap2.datadoghq.com', () => {
       process.env = {DD_SITE: 'ap2.datadoghq.com'}
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stdout: {write}})
 
       const response: EvaluationResponse = {
@@ -133,7 +147,7 @@ describe('evaluate', () => {
     })
 
     test('should pass the command on empty evaluation status by default', () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stdout: {write}})
 
       const response: EvaluationResponse = {
@@ -145,7 +159,7 @@ describe('evaluate', () => {
     })
 
     test('should fail the command on empty result if the override option is provided', () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stdout: {write}})
       command['failOnEmpty'] = true
 
@@ -158,7 +172,7 @@ describe('evaluate', () => {
     })
 
     test('should pass the command on dry run evaluation status', () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stdout: {write}})
 
       const response: EvaluationResponse = {
@@ -171,7 +185,7 @@ describe('evaluate', () => {
   })
   describe('handleEvaluationError', () => {
     test('should fail the command if the error is 4xx', () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stderr: {write}})
 
       const error = createError(400, 'validation failure')
@@ -183,7 +197,7 @@ describe('evaluate', () => {
     })
 
     test('should fail the command if the error is 5xx and fail-if-unavailable option is enabled', () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stderr: {write}})
       command['failIfUnavailable'] = true
 
@@ -197,7 +211,7 @@ describe('evaluate', () => {
     })
 
     test('should pass the command if the error is 5xx and fail-if-unavailable option is not enabled', () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stderr: {write}})
 
       const error = createError(500, 'internal issue')
@@ -210,7 +224,7 @@ describe('evaluate', () => {
     })
 
     test('should pass the command if the error is timeout and fail-if-unavailable option is not enabled', () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stderr: {write}})
 
       const error = new Error('wait')
@@ -220,7 +234,7 @@ describe('evaluate', () => {
     })
 
     test('should fail the command if the error is timeout and fail-if-unavailable option is enabled', () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stderr: {write}})
       command['failIfUnavailable'] = true
 
@@ -232,7 +246,7 @@ describe('evaluate', () => {
   })
   describe('evaluateRules', () => {
     process.env = {DD_API_KEY: 'PLACEHOLDER', DD_APP_KEY: 'PLACEHOLDER'}
-    const api = apiConstructor('', '', '')
+    const api = apiConstructor('', {apiKey: '', appKey: ''})
     const mockRequest = (): Payload => {
       return {
         requestId: '123',
@@ -250,7 +264,7 @@ describe('evaluate', () => {
         status: 200,
         statusText: 'OK',
         headers: {},
-        config: {} as RequestConfig,
+        config: {},
         data: {
           data: {
             attributes: {
@@ -268,7 +282,7 @@ describe('evaluate', () => {
       status: 200,
       statusText: 'OK',
       headers: {},
-      config: {} as RequestConfig,
+      config: {},
       data: {
         data: {
           attributes: {
@@ -280,11 +294,10 @@ describe('evaluate', () => {
     }
 
     test('should pass the command after waiting if the status is passed on the retry', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stderr: {write}})
 
-      jest
-        .spyOn(api, 'evaluateGateRules')
+      vi.spyOn(api, 'evaluateGateRules')
         .mockResolvedValueOnce(waitMockResponse(1))
         .mockResolvedValueOnce(passedMockResponse)
 
@@ -300,10 +313,10 @@ describe('evaluate', () => {
     })
 
     test('should pass the command after exhausting all retries and fail-if-unavailable option is not enabled', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stderr: {write}})
 
-      jest.spyOn(api, 'evaluateGateRules').mockResolvedValue(waitMockResponse(1))
+      vi.spyOn(api, 'evaluateGateRules').mockResolvedValue(waitMockResponse(1))
 
       return command['evaluateRules']
         .bind(command)
@@ -318,11 +331,11 @@ describe('evaluate', () => {
     })
 
     test('should fail the command after exhausting all retries and fail-if-unavailable option is enabled', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stderr: {write}})
       command['failIfUnavailable'] = true
 
-      jest.spyOn(api, 'evaluateGateRules').mockResolvedValue(waitMockResponse(1))
+      vi.spyOn(api, 'evaluateGateRules').mockResolvedValue(waitMockResponse(1))
 
       return command['evaluateRules']
         .bind(command)
@@ -337,10 +350,10 @@ describe('evaluate', () => {
     })
 
     test('should pass the command if the timeout is 0 and fail-if-unavailable option is not enabled', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stderr: {write}})
       command['timeoutInSeconds'] = 0
-      jest.spyOn(api, 'evaluateGateRules').mockResolvedValueOnce(waitMockResponse(1))
+      vi.spyOn(api, 'evaluateGateRules').mockResolvedValueOnce(waitMockResponse(1))
 
       return command['evaluateRules']
         .bind(command)
@@ -354,11 +367,11 @@ describe('evaluate', () => {
     })
 
     test('should fail the command if the timeout is 0 and fail-if-unavailable option is enabled', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stderr: {write}})
       command['timeoutInSeconds'] = 0
       command['failIfUnavailable'] = true
-      jest.spyOn(api, 'evaluateGateRules').mockResolvedValueOnce(waitMockResponse(1))
+      vi.spyOn(api, 'evaluateGateRules').mockResolvedValueOnce(waitMockResponse(1))
 
       return command['evaluateRules']
         .bind(command)
@@ -372,10 +385,10 @@ describe('evaluate', () => {
     })
 
     test('should pass the command if wait time is greater than the timeout and fail-if-unavailable option is not enabled', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stderr: {write}})
       command['timeoutInSeconds'] = 1
-      jest.spyOn(api, 'evaluateGateRules').mockResolvedValueOnce(waitMockResponse(1100))
+      vi.spyOn(api, 'evaluateGateRules').mockResolvedValueOnce(waitMockResponse(1100))
 
       return command['evaluateRules']
         .bind(command)
@@ -390,11 +403,11 @@ describe('evaluate', () => {
     })
 
     test('should fail the command if wait time is greater than the timeout and fail-if-unavailable option is enabled', async () => {
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stderr: {write}})
       command['timeoutInSeconds'] = 1
       command['failIfUnavailable'] = true
-      jest.spyOn(api, 'evaluateGateRules').mockResolvedValueOnce(waitMockResponse(1100))
+      vi.spyOn(api, 'evaluateGateRules').mockResolvedValueOnce(waitMockResponse(1100))
 
       return command['evaluateRules']
         .bind(command)
@@ -429,15 +442,15 @@ describe('evaluate', () => {
         })
       )
 
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(GateEvaluateCommand, {stderr: {write}})
       command['timeoutInSeconds'] = 1
       command['failIfUnavailable'] = true
-      command['getApiHelper'] = jest.fn().mockReturnValue(api)
-      jest.spyOn(api, 'evaluateGateRules').mockResolvedValueOnce(waitMockResponse(100))
+      command['getApiHelper'] = vi.fn().mockReturnValue(api)
+      vi.spyOn(api, 'evaluateGateRules').mockResolvedValueOnce(waitMockResponse(100))
 
       await command.execute()
-      expect((api.evaluateGateRules as jest.Mock).mock.calls[0][0].options.pull_request_sha).toEqual(HEAD_SHA)
+      expect((api.evaluateGateRules as Mock).mock.calls[0][0].options.pull_request_sha).toEqual(HEAD_SHA)
 
       process.env.GITHUB_ACTIONS = oldEnvGitHubActions
       process.env.GITHUB_EVENT_PATH = oldEnvGitHubEventPath

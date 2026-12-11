@@ -2,9 +2,9 @@ import {existsSync, promises} from 'fs'
 import {platform} from 'os'
 
 import type {Dsym, GitData} from '../interfaces'
-
-import {Cli} from 'clipanion'
-import upath from 'upath'
+import type * as dsymUtils from '../utils'
+import type * as formatGitSourcemapsData from '@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'
+import type {Mock} from 'vitest'
 
 import {createMockContext, getEnvVarPlaceholders} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import * as APIKeyHelpers from '@datadog/datadog-ci-base/helpers/apikey'
@@ -15,17 +15,24 @@ import {
 import {TrackedFilesMatcher, getRepositoryData} from '@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'
 import {globSync} from '@datadog/datadog-ci-base/helpers/glob'
 import {buildPath} from '@datadog/datadog-ci-base/helpers/utils'
+import {Cli} from 'clipanion'
+import upath from 'upath'
 
 import {CompressedDsym} from '../interfaces'
 import {DsymsUploadCommand} from '../upload'
-import {createUniqueTmpDirectory, deleteDirectory} from '../utils'
+import {createUniqueTmpDirectory, deleteDirectory, executeDwarfdump, executeLipo} from '../utils'
 
-jest.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'),
-  getRepositoryData: jest.fn(
-    jest.requireActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data').getRepositoryData
-  ),
-}))
+vi.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', async (importOriginal) => {
+  const actual = await importOriginal<typeof formatGitSourcemapsData>()
+
+  return {...actual, getRepositoryData: vi.fn(actual.getRepositoryData)}
+})
+
+vi.mock('../utils', async (importOriginal) => {
+  const actual = await importOriginal<typeof dsymUtils>()
+
+  return {...actual, executeDwarfdump: vi.fn(actual.executeDwarfdump), executeLipo: vi.fn(actual.executeLipo)}
+})
 
 /**
  * `dwarfdump` and `lipo` are only available in macOS, so we mock their behaviour when running tests on other platforms.
@@ -33,13 +40,13 @@ jest.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', () 
 const mockDwarfdumpAndLipoIfNotMacOS = () => {
   if (platform() !== 'darwin') {
     // For `dwarfdump --uuid` mock, return the same output as the command would give on macOS:
-    require('../utils').executeDwarfdump = jest.fn().mockImplementation((dsymPath: string) => {
+    vi.mocked(executeDwarfdump).mockImplementation(async (dsymPath: string) => {
       let fixture = dsymPath.includes('multiple-archs') ? fatDSYMFixture : undefined
       fixture = fixture || (dsymPath.includes('single-arch') ? slimDSYMFixture : undefined)
 
       if (fixture !== undefined) {
         const outputLines = fixture.dwarf.map((dwarf) => {
-          const objectPathInDsym = upath.relative(fixture!.bundle, dwarf.object)
+          const objectPathInDsym = upath.relative(fixture.bundle, dwarf.object)
           const objectPathInMockedDSYM = buildPath(dsymPath, objectPathInDsym)
 
           return `UUID: ${dwarf.uuid} (${dwarf.arch}) ${objectPathInMockedDSYM}`
@@ -52,13 +59,11 @@ const mockDwarfdumpAndLipoIfNotMacOS = () => {
     })
 
     // For `lipo -thin` mock, just copy the object to new location (without extracting the slice as macOS would do):
-    require('../utils').executeLipo = jest
-      .fn()
-      .mockImplementation(async (objectPath: string, arch: string, newObjectPath: string) => {
-        await promises.copyFile(objectPath, newObjectPath)
+    vi.mocked(executeLipo).mockImplementation(async (objectPath: string, arch: string, newObjectPath: string) => {
+      await promises.copyFile(objectPath, newObjectPath)
 
-        return {stderr: '', stdout: ''}
-      })
+      return {stderr: '', stdout: ''}
+    })
   }
 }
 
@@ -400,7 +405,7 @@ describe('execute', () => {
   })
 
   test('Should use API Key from env over config from JSON file', async () => {
-    const apiKeyValidatorSpy = jest.spyOn(APIKeyHelpers, 'newApiKeyValidator')
+    const apiKeyValidatorSpy = vi.spyOn(APIKeyHelpers, 'newApiKeyValidator')
 
     const {context, code} = await runCLI('src/commands/dsyms/__tests__/fixtures/', {
       configPath: 'src/commands/dsyms/__tests__/fixtures/datadog-ci.json',
@@ -426,8 +431,8 @@ describe('execute', () => {
 describe('git data', () => {
   test('builds the repository part once and attaches it to every dSYM', async () => {
     const repositoryData = makeFakeRepositoryData()
-    jest.mocked(getRepositoryData).mockResolvedValueOnce(repositoryData)
-    const spy = jest.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
+    vi.mocked(getRepositoryData).mockResolvedValueOnce(repositoryData)
+    const spy = vi.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
     const makeDsym = (uuid: string): Dsym => ({
       bundle: `/path/to/${uuid}.dSYM`,
       dwarf: [{object: `/path/to/${uuid}.dSYM/Contents/Resources/DWARF/test`, uuid, arch: 'arm64'}],
@@ -601,7 +606,7 @@ describe('git data', () => {
 
   describe('addRepositoryDataToPayloads', () => {
     test('Should warn and keep payloads without git data when git is unavailable', async () => {
-      ;(getRepositoryData as jest.Mock).mockRejectedValueOnce(new Error('not a git repository'))
+      ;(getRepositoryData as Mock).mockRejectedValueOnce(new Error('not a git repository'))
 
       const cli = new Cli()
       cli.register(DsymsUploadCommand)
@@ -643,7 +648,7 @@ describe('git data', () => {
         ],
       }
       const payload = new CompressedDsym('/tmp/test.zip', dsym)
-      ;(getRepositoryData as jest.Mock).mockClear()
+      ;(getRepositoryData as Mock).mockClear()
       await (command as any).addRepositoryDataToPayloads([payload])
 
       expect(getRepositoryData).not.toHaveBeenCalled()

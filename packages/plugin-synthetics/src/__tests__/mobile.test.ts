@@ -1,9 +1,13 @@
+import * as crypto from 'crypto'
 import fs from 'fs'
+import {Readable} from 'stream'
 
 import type {MobileTestWithOverride, TriggerConfig} from '../interfaces'
+import type {MockInstance} from 'vitest'
 
 import upath from 'upath'
 
+import * as apiModule from '../api'
 import {EndpointError} from '../api'
 import {CiError, CriticalError} from '../errors'
 import * as mobile from '../mobile'
@@ -15,13 +19,46 @@ import {
   getApiHelper,
   getMobileTest,
   getTestPayload,
-  APP_UPLOAD_SIZE_AND_PARTS,
   APP_UPLOAD_PART_RESPONSES,
   getMobileTriggerConfig,
   getMobileTestWithOverride,
   uploadCommandConfig,
   getMockAppUploadReporter,
 } from './fixtures'
+
+vi.mock('../api', {spy: true})
+
+const APP_FILE_CONTENTS = ['content1', 'content2']
+const APP_UPLOAD_PARTS = APP_FILE_CONTENTS.map((content, index) => ({
+  partNumber: index + 1,
+  md5: crypto.createHash('md5').update(content).digest('base64'),
+  blob: Buffer.from(content),
+}))
+
+const mockAppFileStream = () =>
+  vi
+    .spyOn(fs, 'createReadStream')
+    .mockImplementation(
+      () => Object.assign(Readable.from(APP_FILE_CONTENTS.map((c) => Buffer.from(c))), {bytesRead: 1000}) as any
+    )
+
+const mockUploadApi = (api: ReturnType<typeof getApiHelper>) => ({
+  getMobileApplicationPresignedURLsSpy: vi
+    .spyOn(api, 'getMobileApplicationPresignedURLs')
+    .mockImplementation(async (appId: string) => ({
+      ...MOBILE_PRESIGNED_URLS_PAYLOAD,
+      file_name: `fileName-${appId}`,
+    })),
+  uploadMobileApplicationPartSpy: vi
+    .spyOn(api, 'uploadMobileApplicationPart')
+    .mockImplementation(async () => APP_UPLOAD_PART_RESPONSES),
+  completeMultipartMobileApplicationUploadSpy: vi
+    .spyOn(api, 'completeMultipartMobileApplicationUpload')
+    .mockImplementation(async () => 'jobId'),
+  pollMobileApplicationUploadResponseSpy: vi
+    .spyOn(api, 'pollMobileApplicationUploadResponse')
+    .mockImplementation(async () => APP_UPLOAD_POLL_RESULTS),
+})
 
 describe('mobile', () => {
   describe('getSizeAndPartsFromFile', () => {
@@ -52,42 +89,31 @@ describe('mobile', () => {
 
   describe('uploadMobileApplication', () => {
     const api = getApiHelper()
-    let getSizeAndPartsFromFileSpy: jest.SpyInstance
-    let getMobileApplicationPresignedURLsSpy: jest.SpyInstance
-    let uploadMobileApplicationPartSpy: jest.SpyInstance
-    let completeMultipartMobileApplicationUploadSpy: jest.SpyInstance
-    let pollMobileApplicationUploadResponseSpy: jest.SpyInstance
+    let createReadStreamSpy: MockInstance
+    let getMobileApplicationPresignedURLsSpy: MockInstance
+    let uploadMobileApplicationPartSpy: MockInstance
+    let completeMultipartMobileApplicationUploadSpy: MockInstance
+    let pollMobileApplicationUploadResponseSpy: MockInstance
     const jobId = 'jobId'
 
     beforeEach(() => {
-      getSizeAndPartsFromFileSpy = jest
-        .spyOn(mobile, 'getSizeAndPartsFromFile')
-        .mockImplementation(async () => APP_UPLOAD_SIZE_AND_PARTS)
-      getMobileApplicationPresignedURLsSpy = jest
-        .spyOn(api, 'getMobileApplicationPresignedURLs')
-        .mockImplementation(async () => MOBILE_PRESIGNED_URLS_PAYLOAD)
-      uploadMobileApplicationPartSpy = jest
-        .spyOn(api, 'uploadMobileApplicationPart')
-        .mockImplementation(async () => APP_UPLOAD_PART_RESPONSES)
-      completeMultipartMobileApplicationUploadSpy = jest
-        .spyOn(api, 'completeMultipartMobileApplicationUpload')
-        .mockImplementation(async () => jobId)
-      pollMobileApplicationUploadResponseSpy = jest
-        .spyOn(api, 'pollMobileApplicationUploadResponse')
-        .mockImplementation(async () => APP_UPLOAD_POLL_RESULTS)
+      createReadStreamSpy = mockAppFileStream()
+      ;({
+        getMobileApplicationPresignedURLsSpy,
+        uploadMobileApplicationPartSpy,
+        completeMultipartMobileApplicationUploadSpy,
+        pollMobileApplicationUploadResponseSpy,
+      } = mockUploadApi(api))
+      getMobileApplicationPresignedURLsSpy.mockImplementation(async () => MOBILE_PRESIGNED_URLS_PAYLOAD)
     })
 
     test('happy path', async () => {
       const result = await mobile.uploadMobileApplication(api, 'new-application-path.ipa', 'mobileAppUuid')
 
-      expect(getSizeAndPartsFromFileSpy).toHaveBeenCalledWith('new-application-path.ipa')
-      expect(getMobileApplicationPresignedURLsSpy).toHaveBeenCalledWith(
-        'mobileAppUuid',
-        APP_UPLOAD_SIZE_AND_PARTS.appSize,
-        APP_UPLOAD_SIZE_AND_PARTS.parts
-      )
+      expect(createReadStreamSpy).toHaveBeenCalledWith('new-application-path.ipa', expect.anything())
+      expect(getMobileApplicationPresignedURLsSpy).toHaveBeenCalledWith('mobileAppUuid', 1000, APP_UPLOAD_PARTS)
       expect(uploadMobileApplicationPartSpy).toHaveBeenCalledWith(
-        APP_UPLOAD_SIZE_AND_PARTS.parts,
+        APP_UPLOAD_PARTS,
         MOBILE_PRESIGNED_URLS_PAYLOAD.multipart_presigned_urls_params
       )
       expect(completeMultipartMobileApplicationUploadSpy).toHaveBeenCalledWith(
@@ -117,14 +143,10 @@ describe('mobile', () => {
         newVersionParams
       )
 
-      expect(getSizeAndPartsFromFileSpy).toHaveBeenCalledWith('new-application-path.ipa')
-      expect(getMobileApplicationPresignedURLsSpy).toHaveBeenCalledWith(
-        'mobileAppUuid',
-        APP_UPLOAD_SIZE_AND_PARTS.appSize,
-        APP_UPLOAD_SIZE_AND_PARTS.parts
-      )
+      expect(createReadStreamSpy).toHaveBeenCalledWith('new-application-path.ipa', expect.anything())
+      expect(getMobileApplicationPresignedURLsSpy).toHaveBeenCalledWith('mobileAppUuid', 1000, APP_UPLOAD_PARTS)
       expect(uploadMobileApplicationPartSpy).toHaveBeenCalledWith(
-        APP_UPLOAD_SIZE_AND_PARTS.parts,
+        APP_UPLOAD_PARTS,
         MOBILE_PRESIGNED_URLS_PAYLOAD.multipart_presigned_urls_params
       )
       expect(completeMultipartMobileApplicationUploadSpy).toHaveBeenCalledWith(
@@ -299,44 +321,40 @@ describe('mobile', () => {
 
   describe('uploadMobileApplicationsAndOverrideConfigs', () => {
     const api = getApiHelper()
-    const triggerConfigs = [
-      getMobileTriggerConfig('appPath1'),
-      getMobileTriggerConfig('appPath2'),
-      getMobileTriggerConfig('appPath1'),
-      getMobileTriggerConfig('appPath3'),
-      getMobileTriggerConfig(undefined, 'appVersion1'),
-    ]
-    const testsAndConfigsOverride = [
-      getMobileTestWithOverride('appId1'),
-      getMobileTestWithOverride('appId2'),
-      getMobileTestWithOverride('appId1'),
-      getMobileTestWithOverride('appId3'),
-      getMobileTestWithOverride('appId4'),
-    ]
+    let triggerConfigs: TriggerConfig[]
+    let testsAndConfigsOverride: MobileTestWithOverride[]
 
-    const uploadMobileApplicationSpy = jest.spyOn(mobile, 'uploadMobileApplication')
-    const overrideMobileConfigSpy = jest.spyOn(mobile, 'overrideMobileConfig')
-    const appUploadReporterStartSpy = jest.spyOn(AppUploadReporter.prototype, 'start').mockImplementation()
-    const appUploadReporterRenderProgressSpy = jest
+    const appUploadReporterStartSpy = vi.spyOn(AppUploadReporter.prototype, 'start').mockImplementation(() => {})
+    const appUploadReporterRenderProgressSpy = vi
       .spyOn(AppUploadReporter.prototype, 'renderProgress')
-      .mockImplementation()
-    const appUploadReporterReportSuccessSpy = jest
+      .mockImplementation(() => {})
+    const appUploadReporterReportSuccessSpy = vi
       .spyOn(AppUploadReporter.prototype, 'reportSuccess')
-      .mockImplementation()
-    const appUploadReporterReportFailureSpy = jest
+      .mockImplementation(() => {})
+    const appUploadReporterReportFailureSpy = vi
       .spyOn(AppUploadReporter.prototype, 'reportFailure')
-      .mockImplementation()
+      .mockImplementation(() => {})
 
     beforeEach(() => {
-      uploadMobileApplicationSpy.mockReset()
-      overrideMobileConfigSpy.mockReset()
+      triggerConfigs = [
+        getMobileTriggerConfig('appPath1'),
+        getMobileTriggerConfig('appPath2'),
+        getMobileTriggerConfig('appPath1'),
+        getMobileTriggerConfig('appPath3'),
+        getMobileTriggerConfig(undefined, 'appVersion1'),
+      ]
+      testsAndConfigsOverride = [
+        getMobileTestWithOverride('appId1'),
+        getMobileTestWithOverride('appId2'),
+        getMobileTestWithOverride('appId1'),
+        getMobileTestWithOverride('appId3'),
+        getMobileTestWithOverride('appId4'),
+      ]
+      mockAppFileStream()
+      mockUploadApi(api)
     })
 
     test('happy path', async () => {
-      uploadMobileApplicationSpy.mockImplementation(async (_, __, appId) => {
-        return {fileName: `fileName-${appId}`, appUploadResponse: APP_UPLOAD_POLL_RESULTS}
-      })
-
       await mobile.uploadMobileApplicationsAndUpdateOverrideConfigs(api, triggerConfigs, testsAndConfigsOverride)
 
       expect(appUploadReporterStartSpy).toHaveBeenCalledWith(
@@ -349,49 +367,28 @@ describe('mobile', () => {
       )
       expect(appUploadReporterRenderProgressSpy).toHaveBeenCalledTimes(3)
       expect(appUploadReporterReportSuccessSpy).toHaveBeenCalledTimes(1)
-      expect(overrideMobileConfigSpy).toHaveBeenCalledTimes(5)
-      expect(overrideMobileConfigSpy.mock.calls).toEqual([
-        [
-          testsAndConfigsOverride[0].overriddenConfig,
-          'appId1',
-          'fileName-appId1',
-          undefined,
-          {metadataKey: 'metadataValue'},
-        ],
-        [
-          testsAndConfigsOverride[1].overriddenConfig,
-          'appId2',
-          'fileName-appId2',
-          undefined,
-          {metadataKey: 'metadataValue'},
-        ],
-        [
-          testsAndConfigsOverride[2].overriddenConfig,
-          'appId1',
-          'fileName-appId1',
-          undefined,
-          {metadataKey: 'metadataValue'},
-        ],
-        [
-          testsAndConfigsOverride[3].overriddenConfig,
-          'appId3',
-          'fileName-appId3',
-          undefined,
-          {metadataKey: 'metadataValue'},
-        ],
-        [
-          testsAndConfigsOverride[4].overriddenConfig,
-          'appId4',
-          undefined,
-          triggerConfigs[4].testOverrides?.mobileApplicationVersion,
-        ],
+
+      const uploaded = (appId: string) => ({
+        mobileApplication: {applicationId: appId, referenceId: `fileName-${appId}`, referenceType: 'temporary'},
+        appExtractedMetadata: {metadataKey: 'metadataValue'},
+      })
+      expect(testsAndConfigsOverride.map((t) => t.overriddenConfig)).toEqual([
+        expect.objectContaining(uploaded('appId1')),
+        expect.objectContaining(uploaded('appId2')),
+        expect.objectContaining(uploaded('appId1')),
+        expect.objectContaining(uploaded('appId3')),
+        expect.objectContaining({
+          mobileApplication: {
+            applicationId: 'appId4',
+            referenceId: triggerConfigs[4].testOverrides?.mobileApplicationVersion,
+            referenceType: 'version',
+          },
+        }),
       ])
     })
 
     test('upload failure', async () => {
-      uploadMobileApplicationSpy.mockImplementation(async () => {
-        throw new Error('mock failure')
-      })
+      vi.spyOn(api, 'getMobileApplicationPresignedURLs').mockRejectedValue(new Error('mock failure'))
 
       await expect(
         mobile.uploadMobileApplicationsAndUpdateOverrideConfigs(api, triggerConfigs, testsAndConfigsOverride)
@@ -399,30 +396,35 @@ describe('mobile', () => {
 
       expect(appUploadReporterReportFailureSpy).toHaveBeenCalledTimes(1)
       expect(appUploadReporterReportSuccessSpy).toHaveBeenCalledTimes(0)
-      expect(overrideMobileConfigSpy).toHaveBeenCalledTimes(0)
+      expect(testsAndConfigsOverride.every((t) => !t.overriddenConfig.mobileApplication)).toBe(true)
     })
   })
 
   describe('uploadMobileApplicationVersion', () => {
-    const uploadMobileApplicationSpy = jest.spyOn(mobile, 'uploadMobileApplication')
+    const api = getApiHelper()
     const config = uploadCommandConfig
+    let createReadStreamSpy: MockInstance
+    let getMobileApplicationPresignedURLsSpy: MockInstance
 
     beforeEach(() => {
-      uploadMobileApplicationSpy.mockReset()
+      vi.mocked(apiModule.getApiHelper).mockReturnValue(api)
+      createReadStreamSpy = mockAppFileStream()
+      ;({getMobileApplicationPresignedURLsSpy} = mockUploadApi(api))
     })
 
     test('upload new application file', async () => {
-      uploadMobileApplicationSpy.mockImplementation(async () => {
-        return {fileName: 'abc-123', appUploadResponse: APP_UPLOAD_POLL_RESULTS}
-      })
-
       const mockAppUploadReporter = getMockAppUploadReporter()
       await mobile.uploadMobileApplicationVersion(config, mockAppUploadReporter)
 
-      expect(uploadMobileApplicationSpy).toHaveBeenCalledWith(
-        expect.anything(),
+      expect(createReadStreamSpy).toHaveBeenCalledWith(
         uploadCommandConfig.mobileApplicationVersionFilePath,
+        expect.anything()
+      )
+      expect(api.completeMultipartMobileApplicationUpload).toHaveBeenCalledWith(
         uploadCommandConfig.mobileApplicationId,
+        expect.anything(),
+        expect.anything(),
+        expect.anything(),
         {
           originalFileName: uploadCommandConfig.mobileApplicationVersionFilePath,
           versionName: uploadCommandConfig.versionName,
@@ -441,9 +443,7 @@ describe('mobile', () => {
     })
 
     test('get pre-signed URL fails', async () => {
-      uploadMobileApplicationSpy.mockImplementation(() => {
-        throw new EndpointError('mock fail', 1)
-      })
+      getMobileApplicationPresignedURLsSpy.mockRejectedValue(new Error('mock fail'))
 
       const mockAppUploadReporter = getMockAppUploadReporter()
       await expect(mobile.uploadMobileApplicationVersion(config, mockAppUploadReporter)).rejects.toThrow(EndpointError)
@@ -454,21 +454,21 @@ describe('mobile', () => {
       config.mobileApplicationId = ''
       await expect(mobile.uploadMobileApplicationVersion(config, getMockAppUploadReporter())).rejects.toThrow(CiError)
 
-      expect(uploadMobileApplicationSpy).toHaveBeenCalledTimes(0)
+      expect(getMobileApplicationPresignedURLsSpy).not.toHaveBeenCalled()
     })
 
     test('missing mobile application file', async () => {
       delete config.mobileApplicationVersionFilePath
       await expect(mobile.uploadMobileApplicationVersion(config, getMockAppUploadReporter())).rejects.toThrow(CiError)
 
-      expect(uploadMobileApplicationSpy).toHaveBeenCalledTimes(0)
+      expect(getMobileApplicationPresignedURLsSpy).not.toHaveBeenCalled()
     })
 
     test('missing version name', async () => {
       delete config.versionName
       await expect(mobile.uploadMobileApplicationVersion(config, getMockAppUploadReporter())).rejects.toThrow(CiError)
 
-      expect(uploadMobileApplicationSpy).toHaveBeenCalledTimes(0)
+      expect(getMobileApplicationPresignedURLsSpy).not.toHaveBeenCalled()
     })
   })
 })

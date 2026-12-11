@@ -1,18 +1,49 @@
-jest.mock('fs', () => ({
-  ...jest.createMockFromModule<typeof fs>('fs'),
-  promises: {
-    readFile: jest.fn().mockResolvedValue(''),
-  },
+import type {Mock} from 'vitest'
+const uploadGitMetadataExecute = vi.hoisted(() => vi.fn())
+vi.mock('fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof fs>()
+  const automocked = Object.fromEntries(
+    Object.entries(actual).map(([key, value]) => [key, typeof value === 'function' ? vi.fn() : value])
+  )
+  const fsMock = {...automocked, promises: {readFile: vi.fn().mockResolvedValue('')}}
+
+  return {...fsMock, default: fsMock}
+})
+vi.mock('@aws-sdk/credential-providers', async () => ({
+  ...(await vi.importActual('@aws-sdk/credential-providers')),
+  fromIni: vi.fn(),
+  fromNodeProviderChain: vi.fn(),
 }))
-jest.mock('@aws-sdk/credential-providers', () => ({
-  ...jest.requireActual('@aws-sdk/credential-providers'),
-  fromIni: jest.fn(),
-  fromNodeProviderChain: jest.fn(),
-}))
-jest.mock('../prompt')
-jest.mock('../renderers/instrument-uninstrument-renderer')
-jest.mock('@datadog/datadog-ci-base/helpers/prompt')
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
+vi.mock('../prompt')
+vi.mock('../renderers/instrument-uninstrument-renderer', async (importOriginal) => {
+  const makeMockSpinner = () => () => ({
+    fail: vi.fn(),
+    start: vi.fn(),
+    succeed: vi.fn(),
+    warn: vi.fn(),
+  })
+
+  return {
+    ...(await importOriginal<Record<string, unknown>>()),
+    fetchingFunctionsConfigSpinner: makeMockSpinner(),
+    fetchingFunctionsSpinner: makeMockSpinner(),
+    updatingFunctionsConfigFromRegionSpinner: makeMockSpinner(),
+    updatingFunctionsSpinner: makeMockSpinner(),
+  }
+})
+vi.mock('@datadog/datadog-ci-base/helpers/prompt')
+vi.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: 'XXXX'}))
+vi.mock('@datadog/datadog-ci-base/commands/git-metadata/git')
+vi.mock('@datadog/datadog-ci-base/commands/git-metadata/upload', async () => {
+  const {Command} = await import('clipanion')
+
+  class GitMetadataUploadCommand extends Command {
+    public static paths = [['git-metadata', 'upload']]
+    public execute = uploadGitMetadataExecute
+  }
+
+  return {GitMetadataUploadCommand}
+})
 
 import * as fs from 'fs'
 
@@ -20,6 +51,7 @@ import type {InstrumentationSettings, LambdaConfigOptions} from '../interfaces'
 
 import {LambdaClient, ListFunctionsCommand, UpdateFunctionConfigurationCommand} from '@aws-sdk/client-lambda'
 import {fromIni, fromNodeProviderChain} from '@aws-sdk/credential-providers'
+import {getCommitInfo, newSimpleGit} from '@datadog/datadog-ci-base/commands/git-metadata/git'
 import {createCommand, makeRunCLI, MOCK_DATADOG_API_KEY} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {requestConfirmation} from '@datadog/datadog-ci-base/helpers/prompt'
 import {
@@ -29,9 +61,8 @@ import {
   SERVICE_ENV_VAR,
   VERSION_ENV_VAR,
 } from '@datadog/datadog-ci-base/helpers/serverless/constants'
-import * as instrumentHelpers from '@datadog/datadog-ci-base/helpers/serverless/source-code-integration'
 import {mockClient} from 'aws-sdk-client-mock'
-import 'aws-sdk-client-mock-jest'
+import 'aws-sdk-client-mock-jest/vitest'
 import {Cli} from 'clipanion'
 
 import {PluginCommand as InstrumentCommand} from '../commands/instrument'
@@ -61,12 +92,28 @@ import {
   mockLambdaLayers,
 } from './fixtures'
 
+const mockGitStatus = ({
+  ahead,
+  isClean,
+  ...commitInfo
+}: {
+  ahead: number
+  isClean: boolean
+  hash: string
+  remote: string
+}) => {
+  vi.mocked(newSimpleGit).mockResolvedValue({
+    status: async () => ({ahead, files: [], isClean: () => isClean}),
+  } as unknown as Awaited<ReturnType<typeof newSimpleGit>>)
+  vi.mocked(getCommitInfo).mockResolvedValue(commitInfo as Awaited<ReturnType<typeof getCommitInfo>>)
+}
+
 describe('lambda', () => {
   const runCLI = makeRunCLI(InstrumentCommand, ['lambda', 'instrument'], {skipResetEnv: true})
   const lambdaClientMock = mockClient(LambdaClient)
 
   beforeEach(() => {
-    ;(fromNodeProviderChain as jest.Mock).mockReturnValue(jest.fn().mockResolvedValue(mockAwsCredentials))
+    ;(fromNodeProviderChain as Mock).mockReturnValue(vi.fn().mockResolvedValue(mockAwsCredentials))
   })
 
   describe('instrument', () => {
@@ -74,7 +121,7 @@ describe('lambda', () => {
       const OLD_ENV = process.env
       beforeEach(() => {
         lambdaClientMock.reset()
-        jest.resetModules()
+        vi.resetModules()
         process.env = {}
 
         mockLambdaClientCommands(lambdaClientMock)
@@ -270,11 +317,7 @@ describe('lambda', () => {
         })
         process.env.DATADOG_API_KEY = MOCK_DATADOG_API_KEY
         const instrumentCommand = InstrumentCommand
-        const mockGitStatus = jest.spyOn(instrumentHelpers as any, 'getCurrentGitStatus')
-        mockGitStatus.mockImplementation(() => ({
-          ahead: 0,
-          isClean: false,
-        }))
+        mockGitStatus({ahead: 0, isClean: false, hash: '', remote: ''})
 
         const cli = new Cli()
         cli.register(instrumentCommand)
@@ -308,18 +351,13 @@ describe('lambda', () => {
         })
         process.env.DATADOG_API_KEY = MOCK_DATADOG_API_KEY
         const instrumentCommand = InstrumentCommand
-        const mockGitStatus = jest.spyOn(instrumentHelpers, 'getCurrentGitStatus')
-        mockGitStatus.mockImplementation(async () => ({
+        mockGitStatus({
           ahead: 0,
+          isClean: true,
           hash: '1be168ff837f043bde17c0314341c84271047b31',
           remote: 'git.repository_url:git@github.com:datadog/test.git',
-          isClean: true,
-          files: [],
-        }))
-        const mockUploadFunction = jest.spyOn(instrumentHelpers as any, 'uploadGitData')
-        mockUploadFunction.mockImplementation(() => {
-          return
         })
+        uploadGitMetadataExecute.mockResolvedValue(0)
 
         const cli = new Cli()
         cli.register(instrumentCommand)
@@ -338,7 +376,7 @@ describe('lambda', () => {
           '0.1',
         ])
         expect(context.stdout.toString()).toMatchSnapshot()
-        expect(mockUploadFunction).toHaveBeenCalledTimes(1)
+        expect(uploadGitMetadataExecute).toHaveBeenCalledTimes(1)
       })
 
       test('ensure no git metadata upload flag works', async () => {
@@ -354,18 +392,13 @@ describe('lambda', () => {
         })
         process.env.DATADOG_API_KEY = MOCK_DATADOG_API_KEY
         const instrumentCommand = InstrumentCommand
-        const mockGitStatus = jest.spyOn(instrumentHelpers as any, 'getCurrentGitStatus')
-        mockGitStatus.mockImplementation(() => ({
+        mockGitStatus({
           ahead: 0,
+          isClean: true,
           hash: '1be168ff837f043bde17c0314341c84271047b31',
           remote: 'git.repository_url:git@github.com:datadog/test.git',
-          isClean: true,
-          files: [],
-        }))
-        const mockUploadFunction = jest.spyOn(instrumentHelpers as any, 'uploadGitData')
-        mockUploadFunction.mockImplementation(async () => {
-          return
         })
+        uploadGitMetadataExecute.mockResolvedValue(0)
 
         const cli = new Cli()
         cli.register(instrumentCommand)
@@ -383,7 +416,7 @@ describe('lambda', () => {
           '--version',
           '0.1',
         ])
-        expect(mockUploadFunction).toHaveBeenCalledTimes(0)
+        expect(uploadGitMetadataExecute).toHaveBeenCalledTimes(0)
         expect(context.stdout.toString()).toMatchSnapshot()
       })
 
@@ -400,14 +433,7 @@ describe('lambda', () => {
         })
         process.env.DATADOG_API_KEY = MOCK_DATADOG_API_KEY
         const instrumentCommand = InstrumentCommand
-        const mockGitStatus = jest.spyOn(instrumentHelpers as any, 'getCurrentGitStatus')
-        mockGitStatus.mockImplementation(() => ({
-          ahead: 1,
-          isClean: true,
-          files: [],
-          hash: '',
-          remote: '',
-        }))
+        mockGitStatus({ahead: 1, isClean: true, hash: '', remote: ''})
 
         const cli = new Cli()
         cli.register(instrumentCommand)
@@ -639,7 +665,7 @@ describe('lambda', () => {
 
       test('instrument multiple functions interactively', async () => {
         ;(fs.readFile as any).mockImplementation((a: any, b: any, callback: any) => callback({code: 'ENOENT'}))
-        ;(fromNodeProviderChain as jest.Mock).mockReturnValue(jest.fn().mockResolvedValue(undefined))
+        ;(fromNodeProviderChain as Mock).mockReturnValue(vi.fn().mockResolvedValue(undefined))
         const node24LibraryLayer = `arn:aws:lambda:sa-east-1:${DEFAULT_LAYER_AWS_ACCOUNT}:layer:Datadog-Node24-x`
         const node22LibraryLayer = `arn:aws:lambda:sa-east-1:${DEFAULT_LAYER_AWS_ACCOUNT}:layer:Datadog-Node22-x`
         const node20LibraryLayer = `arn:aws:lambda:sa-east-1:${DEFAULT_LAYER_AWS_ACCOUNT}:layer:Datadog-Node20-x`
@@ -737,7 +763,7 @@ describe('lambda', () => {
 
       test('instrument multiple specified functions interactively', async () => {
         ;(fs.readFile as any).mockImplementation((a: any, b: any, callback: any) => callback({code: 'ENOENT'}))
-        ;(fromNodeProviderChain as jest.Mock).mockReturnValue(jest.fn().mockResolvedValue(undefined))
+        ;(fromNodeProviderChain as Mock).mockReturnValue(vi.fn().mockResolvedValue(undefined))
         const node16LibraryLayer = `arn:aws:lambda:sa-east-1:${DEFAULT_LAYER_AWS_ACCOUNT}:layer:Datadog-Node16-x`
         const node18LibraryLayer = `arn:aws:lambda:sa-east-1:${DEFAULT_LAYER_AWS_ACCOUNT}:layer:Datadog-Node18-x`
         const node20LibraryLayer = `arn:aws:lambda:sa-east-1:${DEFAULT_LAYER_AWS_ACCOUNT}:layer:Datadog-Node20-x`
@@ -839,7 +865,7 @@ describe('lambda', () => {
 
       test('aborts if a problem occurs while setting the AWS credentials interactively', async () => {
         ;(fs.readFile as any).mockImplementation((a: any, b: any, callback: any) => callback({code: 'ENOENT'}))
-        ;(fromNodeProviderChain as jest.Mock).mockReturnValue(jest.fn().mockResolvedValue(undefined))
+        ;(fromNodeProviderChain as Mock).mockReturnValue(vi.fn().mockResolvedValue(undefined))
         ;(requestAWSCredentials as any).mockImplementation(() => Promise.reject('Unexpected error'))
         const {code, context} = await runCLI(['-i'])
         expect(code).toBe(1)
@@ -876,7 +902,7 @@ describe('lambda', () => {
 
       test('when provided it sets DD_ENV, DD_SERVICE, and DD_VERSION environment variables in interactive mode', async () => {
         ;(fs.readFile as any).mockImplementation((a: any, b: any, callback: any) => callback({code: 'ENOENT'}))
-        ;(fromNodeProviderChain as jest.Mock).mockReturnValue(jest.fn().mockResolvedValue(undefined))
+        ;(fromNodeProviderChain as Mock).mockReturnValue(vi.fn().mockResolvedValue(undefined))
         const node24LibraryLayer = `arn:aws:lambda:sa-east-1:${DEFAULT_LAYER_AWS_ACCOUNT}:layer:Datadog-Node24-x`
         const extensionLayer = `arn:aws:lambda:sa-east-1:${DEFAULT_LAYER_AWS_ACCOUNT}:layer:Datadog-Extension`
 
@@ -927,7 +953,7 @@ describe('lambda', () => {
 
       test('when not provided it does not set DD_ENV, DD_SERVICE, and DD_VERSION tags in interactive mode', async () => {
         ;(fs.readFile as any).mockImplementation((a: any, b: any, callback: any) => callback({code: 'ENOENT'}))
-        ;(fromNodeProviderChain as jest.Mock).mockReturnValue(jest.fn().mockResolvedValue(undefined))
+        ;(fromNodeProviderChain as Mock).mockReturnValue(vi.fn().mockResolvedValue(undefined))
         const node24LibraryLayer = `arn:aws:lambda:sa-east-1:${DEFAULT_LAYER_AWS_ACCOUNT}:layer:Datadog-Node24-x`
         const extensionLayer = `arn:aws:lambda:sa-east-1:${DEFAULT_LAYER_AWS_ACCOUNT}:layer:Datadog-Extension`
 
@@ -1438,6 +1464,187 @@ describe('lambda', () => {
         expect(code).toBe(1)
         expect(context.stdout.toString()).toMatchSnapshot()
       })
+
+      describe('low-memory warning', () => {
+        const functionARN = 'arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world'
+        const lowMemoryWarning = (memorySize: number) =>
+          `Function lambda-hello-world has ${memorySize} MB of memory, below the recommended minimum of 256 MB (lambda_low_memory). The Datadog Lambda Extension and tracer add memory overhead (about 70 MB for Python), which can cause out-of-memory errors and timeouts. Increase the function's memory to at least 256 MB, or pass --suppress-low-memory-warning to silence this warning.`
+        const baseArgs = [
+          '-f',
+          functionARN,
+          '--layerVersion',
+          '10',
+          '--extensionVersion',
+          'none',
+          '--service',
+          'middletier',
+          '--env',
+          'staging',
+          '--version',
+          '0.2',
+          '--no-source-code-integration',
+        ]
+
+        const mockFunctionWithMemory = (memorySize?: number) => {
+          ;(fs.readFile as any).mockImplementation((a: any, b: any, callback: any) => callback({code: 'ENOENT'}))
+          mockLambdaConfigurations(lambdaClientMock, {
+            [functionARN]: {
+              config: {
+                FunctionArn: functionARN,
+                FunctionName: 'lambda-hello-world',
+                Handler: 'index.handler',
+                Runtime: 'nodejs22.x',
+                ...(memorySize !== undefined ? {MemorySize: memorySize} : {}),
+              },
+            },
+          })
+        }
+
+        test('warns but still instruments functions below 256 MB', async () => {
+          mockFunctionWithMemory(128)
+          const {code, context} = await runCLI(baseArgs)
+          const output = context.stdout.toString()
+
+          expect(code).toBe(0)
+          expect(output).toContain(`[Warning] ${lowMemoryWarning(128)}\n`)
+          expect(lambdaClientMock).toHaveReceivedCommand(UpdateFunctionConfigurationCommand)
+        })
+
+        test('warns for functions just below 256 MB', async () => {
+          mockFunctionWithMemory(255)
+          const {code, context} = await runCLI(baseArgs)
+
+          expect(code).toBe(0)
+          expect(context.stdout.toString()).toContain(lowMemoryWarning(255))
+        })
+
+        test('does not warn for functions with exactly 256 MB', async () => {
+          mockFunctionWithMemory(256)
+          const {code, context} = await runCLI(baseArgs)
+
+          expect(code).toBe(0)
+          expect(context.stdout.toString()).not.toContain('lambda_low_memory')
+          expect(lambdaClientMock).toHaveReceivedCommand(UpdateFunctionConfigurationCommand)
+        })
+
+        test('does not warn when MemorySize is missing', async () => {
+          mockFunctionWithMemory(undefined)
+          const {code, context} = await runCLI(baseArgs)
+
+          expect(code).toBe(0)
+          expect(context.stdout.toString()).not.toContain('lambda_low_memory')
+        })
+
+        test('does not warn for an already-instrumented function with no planned configuration update', async () => {
+          // First run instruments the function, so we can replay the resulting configuration.
+          mockFunctionWithMemory(128)
+          await runCLI(baseArgs)
+          const appliedUpdate = lambdaClientMock.commandCalls(UpdateFunctionConfigurationCommand)[0].args[0].input
+
+          lambdaClientMock.reset()
+          mockLambdaConfigurations(lambdaClientMock, {
+            [functionARN]: {
+              config: {
+                FunctionArn: functionARN,
+                FunctionName: 'lambda-hello-world',
+                Handler: appliedUpdate.Handler ?? 'index.handler',
+                Runtime: 'nodejs22.x',
+                MemorySize: 128,
+                Environment: appliedUpdate.Environment,
+                Layers: appliedUpdate.Layers?.map((arn) => ({Arn: arn})),
+              },
+            },
+          })
+          const {code, context} = await runCLI(baseArgs)
+
+          expect(code).toBe(0)
+          expect(context.stdout.toString()).not.toContain('lambda_low_memory')
+          expect(lambdaClientMock).not.toHaveReceivedCommand(UpdateFunctionConfigurationCommand)
+        })
+
+        test('does not warn when no Datadog layers are added', async () => {
+          mockFunctionWithMemory(128)
+          const args = [...baseArgs]
+          args[args.indexOf('--layerVersion') + 1] = 'none'
+          const {code, context} = await runCLI(args)
+
+          expect(code).toBe(0)
+          expect(context.stdout.toString()).not.toContain('lambda_low_memory')
+          // The run still applies the environment variable changes.
+          expect(lambdaClientMock).toHaveReceivedCommand(UpdateFunctionConfigurationCommand)
+          expect(
+            lambdaClientMock.commandCalls(UpdateFunctionConfigurationCommand)[0].args[0].input.Layers
+          ).toBeUndefined()
+        })
+
+        test('still warns in dry-run mode', async () => {
+          mockFunctionWithMemory(128)
+          const {code, context} = await runCLI([...baseArgs, '--dry-run'])
+
+          expect(code).toBe(0)
+          expect(context.stdout.toString()).toContain(lowMemoryWarning(128))
+          expect(lambdaClientMock).not.toHaveReceivedCommand(UpdateFunctionConfigurationCommand)
+        })
+
+        test('--suppress-low-memory-warning silences the warning but still instruments', async () => {
+          mockFunctionWithMemory(128)
+          const {code, context} = await runCLI([...baseArgs, '--suppress-low-memory-warning'])
+
+          expect(code).toBe(0)
+          expect(context.stdout.toString()).not.toContain('lambda_low_memory')
+          expect(lambdaClientMock).toHaveReceivedCommand(UpdateFunctionConfigurationCommand)
+        })
+
+        test('suppressLowMemoryWarning in the config file silences the warning', async () => {
+          mockFunctionWithMemory(128)
+          const command = createCommand(InstrumentCommand)
+          command['functions'] = [functionARN]
+          command['sourceCodeIntegration'] = false
+          command['config']['layerVersion'] = '10'
+          command['config']['extensionVersion'] = 'none'
+          command['config']['suppressLowMemoryWarning'] = true
+
+          const code = await command['execute']()
+
+          expect(code).toBe(0)
+          expect(command.context.stdout.toString()).not.toContain('lambda_low_memory')
+          expect(lambdaClientMock).toHaveReceivedCommand(UpdateFunctionConfigurationCommand)
+        })
+
+        test('warns before asking for confirmation in interactive mode', async () => {
+          mockFunctionWithMemory(128)
+          mockLambdaLayers(lambdaClientMock, {
+            [`arn:aws:lambda:us-east-1:${DEFAULT_LAYER_AWS_ACCOUNT}:layer:Datadog-Node22-x:10`]: {
+              LayerName: `arn:aws:lambda:us-east-1:${DEFAULT_LAYER_AWS_ACCOUNT}:layer:Datadog-Node22-x`,
+              VersionNumber: 10,
+            },
+          })
+          process.env[AWS_DEFAULT_REGION_ENV_VAR] = 'us-east-1'
+          process.env[CI_SITE_ENV_VAR] = 'datadoghq.com'
+          process.env[CI_API_KEY_ENV_VAR] = MOCK_DATADOG_API_KEY
+
+          const command = createCommand(InstrumentCommand)
+          command['interactive'] = true
+          command['functions'] = [functionARN]
+          command['sourceCodeIntegration'] = false
+          command['layerVersion'] = '10'
+          command['extensionVersion'] = 'none'
+
+          let outputAtConfirmation: string | undefined
+          ;(requestConfirmation as any).mockImplementation(() => {
+            outputAtConfirmation = command.context.stdout.toString()
+
+            return true
+          })
+
+          const code = await command['execute']()
+
+          expect(code).toBe(0)
+          expect(requestConfirmation).toHaveBeenCalled()
+          expect(outputAtConfirmation).toContain(lowMemoryWarning(128))
+          expect(lambdaClientMock).toHaveReceivedCommand(UpdateFunctionConfigurationCommand)
+        })
+      })
     })
 
     describe('getSettings', () => {
@@ -1534,7 +1741,7 @@ describe('lambda', () => {
 
         const command = createCommand(InstrumentCommand)
         command.context = {
-          stdout: {write: jest.fn()} as any,
+          stdout: {write: vi.fn()} as any,
         } as any
         command['layerVersion'] = 'abd'
 
@@ -1546,7 +1753,7 @@ describe('lambda', () => {
 
         const command = createCommand(InstrumentCommand)
         command.context = {
-          stdout: {write: jest.fn()} as any,
+          stdout: {write: vi.fn()} as any,
         } as any
         command['extensionVersion'] = 'abd'
 
@@ -1615,12 +1822,10 @@ describe('lambda', () => {
 
       test('aborts early if converting string boolean has an invalid value', () => {
         process.env = {}
-        const stringBooleans: (keyof Omit<LambdaConfigOptions, 'functions' | 'interactive' | 'appsecEnabled'>)[] = [
-          'flushMetricsToLogs',
-          'logging',
-          'mergeXrayTraces',
-          'tracing',
-        ]
+        const stringBooleans: (keyof Omit<
+          LambdaConfigOptions,
+          'functions' | 'interactive' | 'appsecEnabled' | 'suppressLowMemoryWarning'
+        >)[] = ['flushMetricsToLogs', 'logging', 'mergeXrayTraces', 'tracing']
         for (const option of stringBooleans) {
           let command = createCommand(InstrumentCommand)
           command['config'][option] = 'NotBoolean'
@@ -1694,9 +1899,9 @@ describe('lambda', () => {
         command['printPlannedActions']([
           {
             functionARN: 'my-func',
-            lambdaConfig: {} as any,
+            lambdaConfig: {},
             logGroupConfiguration: {
-              createLogGroupCommandInput: {logGroupName: 'my-log-group'} as any,
+              createLogGroupCommandInput: {logGroupName: 'my-log-group'},
               deleteSubscriptionFilterCommandInput: {filterName: 'my-filter'} as any,
               logGroupName: 'my-log-group',
               putSubscriptionFilterCommandInput: {filterName: 'my-filter'} as any,

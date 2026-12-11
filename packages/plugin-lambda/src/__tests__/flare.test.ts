@@ -3,6 +3,7 @@ import process from 'process'
 import stream from 'stream'
 
 import type {LogStream, OutputLogEvent} from '@aws-sdk/client-cloudwatch-logs'
+import type {Mock} from 'vitest'
 
 import {CloudWatchLogsClient, DescribeLogStreamsCommand, GetLogEventsCommand} from '@aws-sdk/client-cloudwatch-logs'
 import {LambdaClient, ListTagsCommand} from '@aws-sdk/client-lambda'
@@ -29,7 +30,6 @@ import {
   summarizeConfig,
   PluginCommand as LambdaFlareCommand,
 } from '../commands/flare'
-import * as flareModule from '../commands/flare'
 import {AWS_DEFAULT_REGION_ENV_VAR, DeploymentFrameworks} from '../constants'
 import {getAWSCredentials, getLambdaFunctionConfig, maskConfig} from '../functions/commons'
 import {requestAWSCredentials} from '../prompt'
@@ -52,31 +52,34 @@ const cloudWatchLogsClientMock = mockClient(CloudWatchLogsClient)
 const lambdaClientMock = mockClient(LambdaClient)
 
 // Commons mocks
-jest.mock('../functions/commons', () => ({
-  ...jest.requireActual('../functions/commons'),
-  getAWSCredentials: jest.fn(),
-  getLambdaFunctionConfig: jest.fn().mockImplementation(() => Promise.resolve(MOCK_LAMBDA_CONFIG)),
+vi.mock('../functions/commons', async () => ({
+  ...(await vi.importActual('../functions/commons')),
+  getAWSCredentials: vi.fn(),
+  getLambdaFunctionConfig: vi.fn().mockImplementation(() => Promise.resolve(MOCK_LAMBDA_CONFIG)),
 }))
 
 // Prompt mocks
-jest.mock('../prompt')
-jest.spyOn(helpersPromptModule, 'requestFilePath').mockResolvedValue('')
-jest.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValue(true)
-jest.spyOn(helpersFlareModule, 'getProjectFiles').mockResolvedValue(new Set())
-jest.spyOn(helpersFlareModule, 'validateCliVersion').mockResolvedValue()
+vi.mock('../prompt')
+vi.spyOn(helpersPromptModule, 'requestFilePath').mockResolvedValue('')
+vi.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValue(true)
+vi.spyOn(helpersFlareModule, 'getProjectFiles').mockResolvedValue(new Set())
+vi.spyOn(helpersFlareModule, 'validateCliVersion').mockResolvedValue()
 
 // File system mocks
-jest.spyOn(process, 'cwd').mockReturnValue(MOCK_CWD)
-jest.mock('fs', () => ({
-  ...jest.createMockFromModule<typeof fs>('fs'),
-  promises: {
-    readFile: jest.fn().mockResolvedValue(''),
-  },
-}))
-fs.writeFileSync = jest.fn().mockImplementation(() => {})
-fs.readFileSync = jest.fn().mockReturnValue(JSON.stringify(MOCK_LAMBDA_CONFIG, undefined, 2))
-fs.existsSync = jest.fn().mockReturnValue(true)
-fs.createReadStream = jest.fn().mockImplementation(
+vi.spyOn(process, 'cwd').mockReturnValue(MOCK_CWD)
+vi.mock('fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof fs>()
+  const automocked = Object.fromEntries(
+    Object.entries(actual).map(([key, value]) => [key, typeof value === 'function' ? vi.fn() : value])
+  )
+  const fsMock = {...automocked, promises: {readFile: vi.fn().mockResolvedValue('')}}
+
+  return {...fsMock, default: fsMock}
+})
+vi.mocked(fs.writeFileSync).mockImplementation(() => {})
+vi.mocked(fs.readFileSync).mockReturnValue(JSON.stringify(MOCK_LAMBDA_CONFIG, undefined, 2))
+vi.mocked(fs.existsSync).mockReturnValue(true)
+vi.mocked(fs.createReadStream).mockImplementation(
   () =>
     // Return a different stream every time, otherwise a `MaxListenersExceededWarning` is generated
     // when appending this stream to the `FormData` under `flare_file`.
@@ -85,24 +88,23 @@ fs.createReadStream = jest.fn().mockImplementation(
         this.push(JSON.stringify(MOCK_LAMBDA_CONFIG, undefined, 2))
         this.push(undefined)
       },
-    })
+    }) as unknown as fs.ReadStream
 )
-fs.readdirSync = jest.fn().mockReturnValue([])
-;(fs.statSync as jest.Mock).mockImplementation((path: string) => ({
+vi.mocked(fs.readdirSync).mockReturnValue([])
+;(fs.statSync as Mock).mockImplementation((path: string) => ({
   isDirectory: () => path === MOCK_FLARE_FOLDER_PATH || path === MOCK_CWD,
 }))
 
 // Date
-jest.useFakeTimers({now: new Date(Date.UTC(2023, 0))})
-jest.spyOn(flareModule, 'sleep').mockResolvedValue()
+vi.useFakeTimers({now: new Date(Date.UTC(2023, 0))})
 
 // Misc
-jest.mock('@datadog/datadog-ci-base/helpers/request', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/request'),
-  httpRequest: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/request', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/request')),
+  httpRequest: vi.fn(),
 }))
-jest.mock('jszip')
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: '1.0-mock-version'}))
+vi.mock('jszip')
+vi.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: '1.0-mock-version'}))
 
 describe('lambda flare', () => {
   const runCLI = makeRunCLI(LambdaFlareCommand, ['lambda', 'flare'], {appendStdoutWithStderr: true, skipResetEnv: true})
@@ -348,7 +350,7 @@ describe('lambda flare', () => {
         {timestamp: 175, message: 'Log3'},
       ]
 
-      const sendMock: any = jest.fn().mockResolvedValue({events: logEvents})
+      const sendMock: any = vi.fn().mockResolvedValue({events: logEvents})
       cloudWatchLogsClientMock.send = sendMock
 
       const logEventsResult = await getLogEvents(
@@ -379,28 +381,33 @@ describe('lambda flare', () => {
     const functionName = 'testFunction'
     const mockStreamName = 'streamName'
 
+    beforeEach(() => {
+      cloudWatchLogsClientMock.reset()
+      mockCloudWatchLogsClientCommands(cloudWatchLogsClientMock)
+    })
+
     it('returns a map of log streams and their events', async () => {
       const mockLogs = [
         {timestamp: 123, message: 'log message 1'},
         {timestamp: 124, message: 'log message 2'},
       ] as OutputLogEvent[]
 
-      jest.spyOn(flareModule, 'getLogStreamNames').mockResolvedValue([mockStreamName])
-      jest.spyOn(flareModule, 'getLogEvents').mockResolvedValue(mockLogs)
+      mockCloudWatchLogStreams(cloudWatchLogsClientMock, [{logStreamName: mockStreamName}])
+      mockCloudWatchLogEvents(cloudWatchLogsClientMock, mockLogs)
 
       const result = await getAllLogs(MOCK_REGION, functionName)
       expect(result.get(mockStreamName)).toEqual(mockLogs)
     })
 
     it('throws an error when unable to get log streams', async () => {
-      jest.spyOn(flareModule, 'getLogStreamNames').mockRejectedValueOnce(new Error('Error getting log streams'))
+      cloudWatchLogsClientMock.on(DescribeLogStreamsCommand).rejects(new Error('Error getting log streams'))
 
       await expect(getAllLogs(MOCK_REGION, functionName)).rejects.toMatchSnapshot()
     })
 
     it('throws an error when unable to get log events', async () => {
-      jest.spyOn(flareModule, 'getLogStreamNames').mockResolvedValueOnce([mockStreamName])
-      jest.spyOn(flareModule, 'getLogEvents').mockRejectedValueOnce(new Error('Error getting log events'))
+      mockCloudWatchLogStreams(cloudWatchLogsClientMock, [{logStreamName: mockStreamName}])
+      cloudWatchLogsClientMock.on(GetLogEventsCommand).rejects(new Error('Error getting log events'))
 
       await expect(getAllLogs(MOCK_REGION, functionName)).rejects.toMatchSnapshot()
     })
@@ -410,19 +417,29 @@ describe('lambda flare', () => {
     process.env = {[CI_API_KEY_ENV_VAR]: MOCK_DATADOG_API_KEY}
     const FLAGS_WITH_LOGS = [...MOCK_REQUIRED_FLAGS, '--with-logs']
 
-    const mockLogStreamNames = ['Stream1', 'Stream2', 'Stream3']
+    // `getLogStreamNames` reverses the order returned by CloudWatch
+    const mockLogStreams: LogStream[] = [
+      {logStreamName: 'Stream3'},
+      {logStreamName: 'Stream2'},
+      {logStreamName: 'Stream1'},
+    ]
     const mockLogEvents = [
       {timestamp: 123, message: 'Log1'},
       {timestamp: 456, message: 'Log2'},
     ]
 
     beforeEach(() => {
-      jest.spyOn(flareModule, 'getLogStreamNames').mockResolvedValue(mockLogStreamNames)
-      jest.spyOn(flareModule, 'getLogEvents').mockResolvedValue(mockLogEvents)
+      cloudWatchLogsClientMock.reset()
+      mockCloudWatchLogsClientCommands(cloudWatchLogsClientMock)
+      mockCloudWatchLogStreams(cloudWatchLogsClientMock, mockLogStreams)
+      mockCloudWatchLogEvents(cloudWatchLogsClientMock, mockLogEvents)
     })
 
     it('gets logs, saves, and sends correctly when --with-logs is included', async () => {
+      // `sleep` is not mockable from outside the module, so let the fake clock advance while the logs are written
+      vi.useFakeTimers({now: new Date(Date.UTC(2023, 0)), shouldAdvanceTime: true})
       const {code, context} = await runCLI(FLAGS_WITH_LOGS)
+      vi.useFakeTimers({now: new Date(Date.UTC(2023, 0))})
       expect(code).toBe(0)
       expect(context.stdout.toString()).toMatchSnapshot()
     })
@@ -434,32 +451,30 @@ describe('lambda flare', () => {
     })
 
     it('prints error when getLogStreamNames throws error', async () => {
-      jest.spyOn(flareModule, 'getLogStreamNames').mockImplementation(() => {
-        throw new Error('MOCK ERROR: Unable to get log stream names')
-      })
+      cloudWatchLogsClientMock
+        .on(DescribeLogStreamsCommand)
+        .rejects(new Error('MOCK ERROR: Unable to get log stream names'))
       const {code, context} = await runCLI(FLAGS_WITH_LOGS)
       expect(code).toBe(1)
       expect(context.stdout.toString()).toMatchSnapshot()
     })
 
     it('warns and skips getting logs when getLogStreamNames returns []', async () => {
-      jest.spyOn(flareModule, 'getLogStreamNames').mockResolvedValue([])
+      mockCloudWatchLogStreams(cloudWatchLogsClientMock, [])
       const {code, context} = await runCLI(FLAGS_WITH_LOGS)
       expect(code).toBe(0)
       expect(context.stdout.toString()).toMatchSnapshot()
     })
 
     it('prints error when getLogEvents throws error', async () => {
-      jest.spyOn(flareModule, 'getLogEvents').mockImplementation(() => {
-        throw new Error('MOCK ERROR: Unable to get log events')
-      })
+      cloudWatchLogsClientMock.on(GetLogEventsCommand).rejects(new Error('MOCK ERROR: Unable to get log events'))
       const {code, context} = await runCLI(FLAGS_WITH_LOGS)
       expect(code).toBe(1)
       expect(context.stdout.toString()).toMatchSnapshot()
     })
 
     it('warns and skips log when getLogEvents returns []', async () => {
-      jest.spyOn(flareModule, 'getLogEvents').mockResolvedValue([])
+      mockCloudWatchLogEvents(cloudWatchLogsClientMock, [])
       const {code, context} = await runCLI(FLAGS_WITH_LOGS)
       expect(code).toBe(0)
       expect(context.stdout.toString()).toMatchSnapshot()
@@ -525,34 +540,34 @@ describe('lambda flare', () => {
 
   describe('getFramework', () => {
     it('returns Serverless Framework when serverless.yml exists', () => {
-      ;(fs.readdirSync as jest.Mock).mockReturnValueOnce(['serverless.yml', 'test.js'])
+      ;(fs.readdirSync as Mock).mockReturnValueOnce(['serverless.yml', 'test.js'])
       expect(getFramework()).toBe(DeploymentFrameworks.ServerlessFramework)
     })
 
     it('returns AWS CDK when cdk.json exists', () => {
-      ;(fs.readdirSync as jest.Mock).mockReturnValueOnce(['abc.md', 'Dockerfile', 'cdk.json'])
+      ;(fs.readdirSync as Mock).mockReturnValueOnce(['abc.md', 'Dockerfile', 'cdk.json'])
       expect(getFramework()).toBe(DeploymentFrameworks.AwsCdk)
     })
 
     it('returns AWS CloudFormation when template.yaml exists', () => {
-      ;(fs.readdirSync as jest.Mock).mockReturnValueOnce(['abc.md', 'template.yaml', 'Dockerfile'])
+      ;(fs.readdirSync as Mock).mockReturnValueOnce(['abc.md', 'template.yaml', 'Dockerfile'])
       expect(getFramework()).toBe(DeploymentFrameworks.AwsCloudFormation)
     })
 
     it('returns Unknown when no framework files exist', () => {
-      ;(fs.readdirSync as jest.Mock).mockReturnValueOnce(['abc.md', 'Dockerfile', 'test.js', 'README.md'])
+      ;(fs.readdirSync as Mock).mockReturnValueOnce(['abc.md', 'Dockerfile', 'test.js', 'README.md'])
       expect(getFramework()).toBe(DeploymentFrameworks.Unknown)
     })
 
     it('returns multiple frameworks when multiple are found', () => {
-      ;(fs.readdirSync as jest.Mock).mockReturnValueOnce(['serverless.yml', 'cdk.json', 'Dockerfile'])
+      ;(fs.readdirSync as Mock).mockReturnValueOnce(['serverless.yml', 'cdk.json', 'Dockerfile'])
       expect(getFramework()).toBe(`${DeploymentFrameworks.ServerlessFramework}, ${DeploymentFrameworks.AwsCdk}`)
     })
   })
 
   describe('generateInsightsFile', () => {
     const insightsFilePath = 'mock/INSIGHTS.md'
-    const writeFileSpy = jest.spyOn(fsModule, 'writeFile')
+    const writeFileSpy = vi.spyOn(fsModule, 'writeFile')
 
     it('should call writeFile with correct content when isDryRun is false', () => {
       generateInsightsFile(insightsFilePath, false, maskConfig(MOCK_LAMBDA_CONFIG))
@@ -573,7 +588,7 @@ describe('lambda flare', () => {
     })
 
     it('prints a warning when generateInsightsFile() errors', async () => {
-      jest.spyOn(flareModule, 'generateInsightsFile').mockImplementationOnce(() => {
+      vi.mocked(fs.readdirSync).mockImplementationOnce(() => {
         throw new Error('Some error')
       })
       const {code, context} = await runCLI(MOCK_REQUIRED_FLAGS)
@@ -645,7 +660,7 @@ describe('lambda flare', () => {
 
     it('sends when user answers prompt with yes', async () => {
       // The first prompt is for additional files, the second is for confirmation before sending
-      jest.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValueOnce(true).mockResolvedValueOnce(true)
+      vi.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValueOnce(true).mockResolvedValueOnce(true)
       const {code, context} = await runCLI(MOCK_REQUIRED_FLAGS)
       expect(code).toBe(0)
       expect(context.stdout.toString()).toMatchSnapshot()
@@ -654,7 +669,7 @@ describe('lambda flare', () => {
 
     it('does not send when user answers prompt with no', async () => {
       // The first prompt is for additional files, the second is for confirmation before sending
-      jest.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+      vi.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValueOnce(true).mockResolvedValueOnce(false)
       const {code, context} = await runCLI(MOCK_REQUIRED_FLAGS)
       expect(code).toBe(0)
       expect(context.stdout.toString()).toMatchSnapshot()
@@ -669,7 +684,7 @@ describe('lambda flare', () => {
 
     it('requests additional files when user answers yes', async () => {
       // The first prompt is for additional files, the second is for confirmation before sending
-      jest.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValueOnce(true).mockResolvedValueOnce(true)
+      vi.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValueOnce(true).mockResolvedValueOnce(true)
       const {code, context} = await runCLI(MOCK_REQUIRED_FLAGS)
       expect(code).toBe(0)
       expect(context.stdout.toString()).toMatchSnapshot()
@@ -678,7 +693,7 @@ describe('lambda flare', () => {
 
     it('does not request additional files when user answers no', async () => {
       // The first prompt is for additional files, the second is for confirmation before sending
-      jest.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+      vi.spyOn(helpersPromptModule, 'requestConfirmation').mockResolvedValueOnce(false).mockResolvedValueOnce(true)
       const {code, context} = await runCLI(MOCK_REQUIRED_FLAGS)
       expect(code).toBe(0)
       expect(context.stdout.toString()).toMatchSnapshot()

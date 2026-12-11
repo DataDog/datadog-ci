@@ -1,20 +1,24 @@
 /* eslint-disable no-null/no-null */
 import {spawn} from 'child_process'
 import {existsSync, readFileSync, statSync, unlinkSync, writeFileSync} from 'fs'
-
-import {Cli, Command, Option} from 'clipanion'
+import {createRequire} from 'module'
 
 import {BaseCommand} from '@datadog/datadog-ci-base'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
 import {toBoolean} from '@datadog/datadog-ci-base/helpers/env'
 import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
 import {parsePlist} from '@datadog/datadog-ci-base/helpers/plist'
+import {Cli, Command, Option} from 'clipanion'
+
+import {apiKeyAuth} from '../../helpers/auth'
 
 import {ReactNativeUploadCommand} from './upload'
 import {getReactNativeVersion} from './utils'
 
+const require = createRequire(import.meta.url)
+
 /**
- * Because jest cannot mock require.resolve, reactNativePath cannot
+ * Because Vitest cannot mock require.resolve, reactNativePath cannot
  * be unit tested. If you make any change to it, make sure to test
  * it with a real project.
  */
@@ -41,7 +45,7 @@ const getReactNativePath = () => {
 }
 
 /**
- * Because jest cannot mock require.resolve, datadogReactNativePath cannot
+ * Because Vitest cannot mock require.resolve, datadogReactNativePath cannot
  * be unit tested. If you make any change to it, make sure to test
  * it with a real project.
  */
@@ -88,6 +92,8 @@ export class ReactNativeXcodeCommand extends BaseCommand {
       ],
     ],
   })
+
+  public static authRequirement = apiKeyAuth
 
   private composeSourcemapsPath = Option.String(
     '--compose-sourcemaps-path',

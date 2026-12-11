@@ -1,12 +1,14 @@
 import crypto from 'crypto'
 
+import type {MockedFunction} from 'vitest'
+
 import {enableFips} from '../fips'
 
-jest.mock('crypto')
+vi.mock('crypto')
 
 const unsupportedFipsError = new Error('error:0F06D065:common libcrypto routines:FIPS_mode_set:fips mode not supported')
 
-const mockedSetFips = crypto.setFips as jest.MockedFunction<typeof crypto.setFips>
+const mockedSetFips = crypto.setFips as MockedFunction<typeof crypto.setFips>
 mockedSetFips.mockImplementation(() => {
   throw unsupportedFipsError
 })

@@ -1,6 +1,9 @@
+import {execFileSync} from 'node:child_process'
 import {readFile, writeFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
 import path from 'node:path'
+
+import {build} from 'tsdown'
 
 const require = createRequire(import.meta.url)
 
@@ -64,19 +67,16 @@ const createVirtualModulesPlugin = (modules) => ({
 })
 
 const buildInjectedPluginSubmodulesSource = (pluginCommandsByScope) => {
-  const lines = []
   const scopeEntries = []
   const packageJsonEntries = []
-  let importIndex = 0
 
   for (const [scope, commands] of Object.entries(pluginCommandsByScope)) {
     const commandEntries = []
     const pluginPackageJson = require(path.join(REPO_ROOT, 'packages', `plugin-${scope}`, 'package.json'))
     for (const command of commands) {
-      const variableName = `pluginCommand${importIndex++}`
-      const commandPath = path.join(REPO_ROOT, 'packages', `plugin-${scope}`, 'dist', 'commands', `${command}.js`)
-      lines.push(`const ${variableName} = require(${JSON.stringify(commandPath)});`)
-      commandEntries.push(`${JSON.stringify(command)}: ${variableName}`)
+      const commandPath = path.join(REPO_ROOT, 'packages', `plugin-${scope}`, 'src', 'commands', `${command}.ts`)
+      // Lazy imports avoid an import cycle: plugin commands import base commands, which import the plugin loader.
+      commandEntries.push(`${JSON.stringify(command)}: () => import(${JSON.stringify(normalizePath(commandPath))})`)
     }
 
     scopeEntries.push(`${JSON.stringify(scope)}: {${commandEntries.join(', ')}}`)
@@ -87,10 +87,10 @@ const buildInjectedPluginSubmodulesSource = (pluginCommandsByScope) => {
     )
   }
 
-  lines.push(`exports.injectedPluginSubmodules = {${scopeEntries.join(', ')}};`)
-  lines.push(`exports.injectedPluginPackageJsons = {${packageJsonEntries.join(', ')}};`)
-
-  return lines.join('\n')
+  return [
+    `export const injectedPluginSubmodules = {${scopeEntries.join(', ')}};`,
+    `export const injectedPluginPackageJsons = {${packageJsonEntries.join(', ')}};`,
+  ].join('\n')
 }
 
 export const createPluginInjections = ({pluginCommandsByScope}) => {
@@ -105,7 +105,7 @@ export const createPluginInjections = ({pluginCommandsByScope}) => {
       name: 'datadog-injected-plugin-loader',
       transform: (code, id) => {
         const normalizedId = normalizePath(id)
-        const injectionLine = `const __getInjectedPlugins = () => require("${virtualModuleId}");`
+        const injectionLine = `import * as __injectedPlugins from "${virtualModuleId}";\nconst __getInjectedPlugins = () => __injectedPlugins;`
 
         if (normalizedId === pluginLoaderPath) {
           return {code: `${injectionLine}\n${code}`, map: undefined}
@@ -115,6 +115,50 @@ export const createPluginInjections = ({pluginCommandsByScope}) => {
       },
     },
   ]
+}
+
+// Bundles don't ship `quickjs-wasi`, so pac-proxy-agent's `import.meta.resolve('quickjs-wasi/quickjs.wasm')` throws once a PAC proxy is used.
+// Inlining embeds the ~830 KB base64 WASM in the CLI npm/SEA bundles and each plugin's main `dist/bundle.js` (all bundle base).
+// Versus 5.27.0 (`@tootallnate/quickjs-emscripten` already embedded its WASM): about +0.37 MB for the npm CLI, +0.2 MB per plugin.
+// The unbundled `@datadog/datadog-ci-base` is unaffected: Node resolves the `.wasm` from `node_modules`.
+const QUICKJS_WASM_LOADER = "readFile(new URL(import.meta.resolve('quickjs-wasi/quickjs.wasm')))"
+
+export const createQuickjsWasmInlining = () => ({
+  name: 'datadog-inline-quickjs-wasm',
+  transform: async (code, id) => {
+    const normalizedId = normalizePath(id)
+    if (!normalizedId.includes('/node_modules/pac-proxy-agent/') || !code.includes('quickjs-wasi/quickjs.wasm')) {
+      return
+    }
+
+    if (!code.includes(QUICKJS_WASM_LOADER)) {
+      throw new Error(`Unexpected QuickJS WASM loader in ${id}, please update \`createQuickjsWasmInlining()\``)
+    }
+
+    const wasmPath = createRequire(id).resolve('quickjs-wasi/quickjs.wasm')
+    const wasmBase64 = (await readFile(wasmPath)).toString('base64')
+
+    return {
+      code: code.replace(QUICKJS_WASM_LOADER, `Promise.resolve(Buffer.from(${JSON.stringify(wasmBase64)}, 'base64'))`),
+      map: undefined,
+    }
+  },
+})
+
+// Rolldown can emit duplicate declarations when deconflicting identifiers, so fail the build if a bundle does not parse.
+export const assertBundlesParse = (outputPaths) => {
+  for (const outputPath of outputPaths) {
+    execFileSync(process.execPath, ['--check', outputPath], {stdio: 'inherit'})
+  }
+}
+
+// In ESM builds, tsdown emits `.d.ts` files in the same build as `.js` files, so the shared rolldown runtime ends up in its own chunk.
+// Building types separately keeps each JavaScript bundle self-contained.
+export const buildJsAndDts = async (options) => {
+  const jsBuild = await build({...options, dts: false})
+  const dtsBuild = await build({...options, sourcemap: false, dts: {dtsOnly: true}})
+
+  return {bundles: [...jsBuild.bundles, ...dtsBuild.bundles]}
 }
 
 export const createOutExtensions = (jsExtension) => () => ({js: jsExtension})

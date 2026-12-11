@@ -1,6 +1,5 @@
-import {Cli} from 'clipanion'
-
 import {createMockContext} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+import {Cli} from 'clipanion'
 
 import {CiEnvReadCommand} from '../read'
 
@@ -27,7 +26,7 @@ describe('ci-env read', () => {
   }
 
   afterEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('GitHub Actions', () => {

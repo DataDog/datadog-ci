@@ -6,9 +6,6 @@ import type {RepositoryData} from '@datadog/datadog-ci-base/helpers/git/format-g
 import type {MetricsLogger} from '@datadog/datadog-ci-base/helpers/metrics'
 import type {MultipartValue} from '@datadog/datadog-ci-base/helpers/upload'
 
-import {Command, Option} from 'clipanion'
-import upath from 'upath'
-
 import {BaseCommand} from '@datadog/datadog-ci-base'
 import {createUniqueTmpDirectory, deleteDirectory} from '@datadog/datadog-ci-base/commands/dsyms/utils'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
@@ -31,6 +28,10 @@ import {
 import * as validation from '@datadog/datadog-ci-base/helpers/validation'
 import {checkAPIKeyOverride} from '@datadog/datadog-ci-base/helpers/validation'
 import {cliVersion} from '@datadog/datadog-ci-base/version'
+import {Command, Option} from 'clipanion'
+import upath from 'upath'
+
+import {apiKeyAuth} from '../../helpers/auth'
 
 import {
   getElfFileMetadata,
@@ -40,12 +41,13 @@ import {
   copyElfDebugInfo,
   isSupportedArch,
 } from './elf'
-import {getElfRequestBuilder, uploadMultipartHelper} from './helpers'
+import {compressFileWithZstd, getElfRequestBuilder, supportsZstdCompression, uploadMultipartHelper} from './helpers'
 import {ELF_DEBUG_INFOS_FILENAME, TYPE_ELF_DEBUG_INFOS, VALUE_NAME_ELF_DEBUG_INFOS} from './interfaces'
 import {
   renderArgumentMissingError,
   renderCommandInfo,
   renderCommandSummary,
+  renderCompressionInfo,
   renderFailedUpload,
   renderGeneralizedError,
   renderGitWarning,
@@ -67,6 +69,8 @@ export class ElfSymbolsUploadCommand extends BaseCommand {
         `,
     examples: [['Upload debug infos for all Elf files in the current directory', 'datadog-ci elf-symbols upload .']],
   })
+
+  public static authRequirement = apiKeyAuth
 
   private disableGit = Option.Boolean('--disable-git', false)
   private dryRun = Option.Boolean('--dry-run', false)
@@ -326,6 +330,10 @@ export class ElfSymbolsUploadCommand extends BaseCommand {
 
     const requestBuilder = getElfRequestBuilder(this.config.apiKey, this.cliVersion, this.config.datadogSite)
     const tmpDirectory = await createUniqueTmpDirectory()
+    const useZstd = supportsZstdCompression()
+    if (!this.dryRun && elfFilesMetadata.length > 0) {
+      this.context.stdout.write(renderCompressionInfo(useZstd))
+    }
 
     try {
       const results = await doWithMaxConcurrency(this.maxConcurrency, elfFilesMetadata, async (fileMetadata) => {
@@ -338,6 +346,16 @@ export class ElfSymbolsUploadCommand extends BaseCommand {
           this.context.stdout.write(`[DRYRUN] ${renderUpload(fileMetadata.filename, metadata)}`)
 
           return UploadStatus.Success
+        }
+
+        let uploadFilePath = outputFilePath
+        let useGzip = true
+        if (useZstd) {
+          const compressedFilePath = `${outputFilePath}.zst`
+          await compressFileWithZstd(outputFilePath, compressedFilePath)
+          await fs.promises.rm(outputFilePath, {force: true})
+          uploadFilePath = compressedFilePath
+          useGzip = false
         }
 
         const payload = {
@@ -354,7 +372,7 @@ export class ElfSymbolsUploadCommand extends BaseCommand {
               VALUE_NAME_ELF_DEBUG_INFOS,
               {
                 type: 'file',
-                path: outputFilePath,
+                path: uploadFilePath,
                 options: {filename: ELF_DEBUG_INFOS_FILENAME},
               },
             ],
@@ -379,10 +397,10 @@ export class ElfSymbolsUploadCommand extends BaseCommand {
             this.context.stdout.write(renderUpload(fileMetadata.filename, metadata))
           },
           retries: 5,
-          useGzip: true,
+          useGzip,
         }).finally(() => {
           // ignore errors when removing the file
-          fs.rm(outputFilePath, () => {})
+          fs.rm(uploadFilePath, () => {})
         })
       })
 

@@ -1,23 +1,28 @@
+import {stripVTControlCharacters} from 'util'
+
 import type {PluginSubModule} from '@datadog/datadog-ci-base/helpers/plugin'
 import type {CommandClass} from 'clipanion'
+import type {Mock} from 'vitest'
 
 import {commands as commandDeclarations, noPluginExceptions} from '@datadog/datadog-ci-base/cli'
 import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
 import {Builtins, Cli} from 'clipanion'
 
 // Test all commands, including beta ones.
-process.env.DD_BETA_COMMANDS_ENABLED = '1'
+vi.hoisted(() => {
+  process.env.DD_BETA_COMMANDS_ENABLED = '1'
+})
 
 import {cli, BETA_COMMANDS} from '../cli'
 
 const builtins: CommandClass[] = [Builtins.HelpCommand, Builtins.VersionCommand]
 
-jest.mock('@datadog/datadog-ci-base/helpers/fips')
+vi.mock('@datadog/datadog-ci-base/helpers/fips')
 
 // Prevent real network calls and expensive I/O in fips tests
-jest.mock('@datadog/datadog-ci-base/helpers/request')
-jest.mock('simple-git')
-jest.mock('@datadog/datadog-ci-base/helpers/metrics')
+vi.mock('@datadog/datadog-ci-base/helpers/request')
+vi.mock('simple-git')
+vi.mock('@datadog/datadog-ci-base/helpers/metrics')
 
 const NONEXISTENT_FILE = '/nonexistent'
 
@@ -71,11 +76,18 @@ describe('cli', () => {
       // Please uppercase the first letter of the category and description.
       expect(command.usage?.category?.charAt(0)).toStrictEqual(command.usage?.category?.charAt(0).toUpperCase())
       expect(command.usage?.description?.charAt(0)).toStrictEqual(command.usage?.description?.charAt(0).toUpperCase())
+
+      // The CLI adds an "Authentication" section from each command's `authRequirement` to its detailed `--help`.
+      expect(
+        stripVTControlCharacters(
+          cli.usage(command as Parameters<typeof cli.usage>[0], {colored: false, detailed: true})
+        )
+      ).toContain('\nAuthentication\n\nThis command ')
     })
   })
 
   describe('fips', () => {
-    const mockedEnableFips = enableFips as jest.MockedFunction<typeof enableFips>
+    const mockedEnableFips = enableFips as Mock<typeof enableFips>
     mockedEnableFips.mockImplementation(() => true)
 
     // Strip API keys so commands bail out early instead of doing real work.
@@ -85,7 +97,7 @@ describe('cli', () => {
     beforeAll(() => {
       delete process.env.DATADOG_API_KEY
       delete process.env.DD_API_KEY
-      global.fetch = jest.fn().mockRejectedValue(new Error('fetch calls are not allowed in tests'))
+      global.fetch = vi.fn().mockRejectedValue(new Error('fetch calls are not allowed in tests'))
     })
     afterAll(() => {
       if (savedApiKey !== undefined) {
@@ -98,25 +110,22 @@ describe('cli', () => {
     })
 
     const pluginCommandPaths = new Set<string>()
-    Object.entries(commandDeclarations).forEach(([_, commandClasses]) => {
-      commandClasses.forEach((commandClass) => {
+    const pluginCommandClasses = Object.values(commandDeclarations)
+      .flat()
+      .filter((commandClass) => !noPluginExceptions.has(commandClass.paths?.[0]?.[0] ?? ''))
+    pluginCommandClasses.forEach((commandClass) =>
+      commandClass.paths?.forEach((paths) => pluginCommandPaths.add(paths.join(' ')))
+    )
+
+    beforeAll(async () => {
+      // Register the plugin commands as `__plugin__` commands.
+      for (const commandClass of pluginCommandClasses) {
         // We assume the first path is always the real import, and other paths are only aliases.
         const [scope, command] = commandClass.paths?.[0] ?? []
-        if (noPluginExceptions.has(scope)) {
-          return
-        }
-
-        // Using `await import()` in Jest causes `ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG`, so we use `require()` instead.
-        const submodule = require(`@datadog/datadog-ci-plugin-${scope}/commands/${command}`) as PluginSubModule
-        submodule.PluginCommand.paths = submodule.PluginCommand.paths?.map((paths) => {
-          pluginCommandPaths.add(paths.join(' '))
-
-          return ['__plugin__', ...paths]
-        })
-
-        // Register the plugin commands as `__plugin__` commands.
+        const submodule = (await import(`@datadog/datadog-ci-plugin-${scope}/commands/${command}`)) as PluginSubModule
+        submodule.PluginCommand.paths = submodule.PluginCommand.paths?.map((paths) => ['__plugin__', ...paths])
         cli.register(submodule.PluginCommand)
-      })
+      }
     })
 
     // Without the required options, the commands are not executed at all.
@@ -128,6 +137,16 @@ describe('cli', () => {
       'ecs-fargate instrument': ['--task-definition', 'my-task-definition'],
       'ecs-fargate uninstrument': ['--task-definition', 'my-task-definition'],
       'elf-symbols upload': [NONEXISTENT_FILE],
+      'jvm-mappings upload': [
+        NONEXISTENT_FILE,
+        '--build-id',
+        '01234567-89ab-cdef-0123-456789abcdef',
+        '--service-name',
+        'service',
+        '--version',
+        '1.0.0',
+      ],
+      'ndk-symbols upload': [NONEXISTENT_FILE, '--build-id', '01234567-89ab-cdef-0123-456789abcdef'],
       'pe-symbols upload': [NONEXISTENT_FILE],
       'ppdb-symbols upload': [NONEXISTENT_FILE, '--debug-id-manifest', NONEXISTENT_FILE],
       'gate evaluate': ['--no-wait'],

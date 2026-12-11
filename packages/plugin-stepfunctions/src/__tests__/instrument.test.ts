@@ -7,28 +7,28 @@ import * as helpers from '../helpers'
 
 import {describeStateMachineFixture, stepFunctionTagListFixture} from './fixtures/aws-resources'
 
-jest.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: '2.0.0'}))
+vi.mock('@datadog/datadog-ci-base/version', () => ({cliVersion: '2.0.0'}))
 
 describe('stepfunctions instrument test', () => {
   const runCLI = makeRunCLI(InstrumentStepFunctionsCommand, ['stepfunctions', 'instrument'])
 
   beforeAll(() => {
-    jest.spyOn(helpers, 'injectContextIntoTasks').mockImplementation()
+    vi.spyOn(helpers, 'injectContextIntoTasks').mockResolvedValue(undefined)
   })
   beforeEach(() => {
     const describeStateMachineCommandOutput = describeStateMachineFixture()
-    jest.spyOn(aws, 'describeStateMachine').mockResolvedValue(describeStateMachineCommandOutput)
+    vi.spyOn(aws, 'describeStateMachine').mockResolvedValue(describeStateMachineCommandOutput)
 
     const stepFunctionTagList = [{key: 'env', value: 'test'}]
-    jest.spyOn(aws, 'listTagsForResource').mockResolvedValue({tags: stepFunctionTagList} as any)
+    vi.spyOn(aws, 'listTagsForResource').mockResolvedValue({tags: stepFunctionTagList} as any)
 
-    jest.spyOn(aws, 'tagResource').mockResolvedValue({} as any)
-    jest.spyOn(aws, 'createLogGroup').mockResolvedValue({} as any)
-    jest.spyOn(aws, 'putSubscriptionFilter').mockResolvedValue({} as any)
-    jest.spyOn(aws, 'createLogsAccessPolicy').mockResolvedValue({} as any)
-    jest.spyOn(aws, 'attachPolicyToStateMachineIamRole').mockResolvedValue({} as any)
-    jest.spyOn(aws, 'enableStepFunctionLogs').mockResolvedValue({} as any)
-    jest.spyOn(aws, 'putSubscriptionFilter').mockResolvedValue({} as any)
+    vi.spyOn(aws, 'tagResource').mockResolvedValue({} as any)
+    vi.spyOn(aws, 'createLogGroup').mockResolvedValue({} as any)
+    vi.spyOn(aws, 'putSubscriptionFilter').mockResolvedValue({} as any)
+    vi.spyOn(aws, 'createLogsAccessPolicy').mockResolvedValue({} as any)
+    vi.spyOn(aws, 'attachPolicyToStateMachineIamRole').mockResolvedValue({} as any)
+    vi.spyOn(aws, 'enableStepFunctionLogs').mockResolvedValue({} as any)
+    vi.spyOn(aws, 'putSubscriptionFilter').mockResolvedValue({} as any)
   })
 
   describe('parameter validation', () => {
@@ -66,7 +66,7 @@ describe('stepfunctions instrument test', () => {
     })
 
     test('errors if no env tag on step function and env parameter not set', async () => {
-      jest.spyOn(aws, 'listTagsForResource').mockResolvedValue({tags: []} as any)
+      vi.spyOn(aws, 'listTagsForResource').mockResolvedValue({tags: []} as any)
 
       const {code, context} = await runCLI([
         '--forwarder',
@@ -87,7 +87,7 @@ describe('stepfunctions instrument test', () => {
         includeExecutionData: false,
       }
       const describeStateMachineCommandOutput = describeStateMachineFixture({loggingConfiguration})
-      jest.spyOn(aws, 'describeStateMachine').mockImplementation(() => describeStateMachineCommandOutput as any)
+      vi.spyOn(aws, 'describeStateMachine').mockImplementation(() => describeStateMachineCommandOutput as any)
 
       const {code} = await runCLI([
         '--forwarder',
@@ -117,7 +117,7 @@ describe('stepfunctions instrument test', () => {
         includeExecutionData: false,
       }
       const describeStateMachineCommandOutput = describeStateMachineFixture({loggingConfiguration})
-      jest.spyOn(aws, 'describeStateMachine').mockImplementation(() => describeStateMachineCommandOutput as any)
+      vi.spyOn(aws, 'describeStateMachine').mockImplementation(() => describeStateMachineCommandOutput as any)
 
       const {code} = await runCLI([
         '--forwarder',
@@ -175,7 +175,7 @@ describe('stepfunctions instrument test', () => {
 
     test('sets dd_sls_ci tag if changed', async () => {
       const stepFunctionTagList = stepFunctionTagListFixture([{key: 'dd_sls_ci', value: 'v1.0.0'}])
-      jest.spyOn(aws, 'listTagsForResource').mockResolvedValue({tags: stepFunctionTagList} as any)
+      vi.spyOn(aws, 'listTagsForResource').mockResolvedValue({tags: stepFunctionTagList} as any)
 
       const {code} = await runCLI([
         '--forwarder',
@@ -191,7 +191,7 @@ describe('stepfunctions instrument test', () => {
     })
 
     test('sets env tag if not already set', async () => {
-      jest.spyOn(aws, 'listTagsForResource').mockResolvedValue({tags: [{key: 'dd_sls_ci', value: 'v2.0.0'}]} as any)
+      vi.spyOn(aws, 'listTagsForResource').mockResolvedValue({tags: [{key: 'dd_sls_ci', value: 'v2.0.0'}]} as any)
 
       const {code} = await runCLI([
         '--forwarder',
@@ -208,7 +208,7 @@ describe('stepfunctions instrument test', () => {
 
     test('sets service tag if not already set', async () => {
       const stepFunctionTagList = stepFunctionTagListFixture([{key: 'dd_sls_ci', value: 'v2.0.0'}])
-      jest.spyOn(aws, 'listTagsForResource').mockResolvedValue({tags: stepFunctionTagList} as any)
+      vi.spyOn(aws, 'listTagsForResource').mockResolvedValue({tags: stepFunctionTagList} as any)
 
       const {code} = await runCLI([
         '--forwarder',
@@ -233,7 +233,7 @@ describe('stepfunctions instrument test', () => {
         includeExecutionData: false,
       }
       const stepFunction = describeStateMachineFixture({loggingConfiguration})
-      jest.spyOn(aws, 'describeStateMachine').mockResolvedValue(stepFunction as any)
+      vi.spyOn(aws, 'describeStateMachine').mockResolvedValue(stepFunction)
 
       const {code} = await runCLI([
         '--forwarder',
@@ -289,7 +289,7 @@ describe('stepfunctions instrument test', () => {
         ],
       }
       const describeStateMachineCommandOutput = describeStateMachineFixture({loggingConfiguration})
-      jest.spyOn(aws, 'describeStateMachine').mockResolvedValue(describeStateMachineCommandOutput as any)
+      vi.spyOn(aws, 'describeStateMachine').mockResolvedValue(describeStateMachineCommandOutput)
 
       const {code} = await runCLI([
         '--forwarder',
@@ -323,7 +323,7 @@ describe('stepfunctions instrument test', () => {
         ],
       }
       const describeStateMachineCommandOutput = describeStateMachineFixture({loggingConfiguration})
-      jest.spyOn(aws, 'describeStateMachine').mockImplementation(() => describeStateMachineCommandOutput as any)
+      vi.spyOn(aws, 'describeStateMachine').mockImplementation(() => describeStateMachineCommandOutput as any)
 
       const {code} = await runCLI([
         '--forwarder',
@@ -357,7 +357,7 @@ describe('stepfunctions instrument test', () => {
         ],
       }
       const describeStateMachineCommandOutput = describeStateMachineFixture({loggingConfiguration})
-      jest.spyOn(aws, 'describeStateMachine').mockResolvedValue(describeStateMachineCommandOutput as any)
+      vi.spyOn(aws, 'describeStateMachine').mockResolvedValue(describeStateMachineCommandOutput)
 
       const {code} = await runCLI([
         '--forwarder',
@@ -405,7 +405,7 @@ describe('stepfunctions instrument test', () => {
 
   describe('aws error handling', () => {
     test('errors if unable to fetch step function', async () => {
-      jest.spyOn(aws, 'describeStateMachine').mockImplementation(() => {
+      vi.spyOn(aws, 'describeStateMachine').mockImplementation(() => {
         throw new Error('mock describeStateMachine error')
       })
 
@@ -423,7 +423,7 @@ describe('stepfunctions instrument test', () => {
     })
 
     test('errors if unable to fetch step function tags', async () => {
-      jest.spyOn(aws, 'listTagsForResource').mockImplementation(() => {
+      vi.spyOn(aws, 'listTagsForResource').mockImplementation(() => {
         throw new Error('mock listTagsForResource error')
       })
 

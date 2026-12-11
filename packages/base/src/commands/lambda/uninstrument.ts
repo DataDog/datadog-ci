@@ -1,8 +1,8 @@
 import {Command, Option} from 'clipanion'
 
-import {executePluginCommand} from '../../helpers/plugin'
-
 import {BaseCommand} from '../..'
+import {customAuth, getCloudCredentialsOnlyAuthHelp} from '../../helpers/auth'
+import {executePluginCommand} from '../../helpers/plugin'
 
 export class LambdaUninstrumentCommand extends BaseCommand {
   public static paths = [['lambda', 'uninstrument']]
@@ -11,6 +11,8 @@ export class LambdaUninstrumentCommand extends BaseCommand {
     category: 'Serverless',
     description: 'Revert Datadog instrumentation in a Lambda.',
   })
+
+  public static authRequirement = customAuth(getCloudCredentialsOnlyAuthHelp('AWS credentials'))
 
   protected configPath = Option.String('--config', {
     description: 'Path to the configuration file',

@@ -1,9 +1,9 @@
 import {Command, Option} from 'clipanion'
 
+import {BaseCommand} from '../..'
+import {noAuth} from '../../helpers/auth'
 import {messageBox} from '../../helpers/message-box'
 import {checkPlugin, scopeToPackageName} from '../../helpers/plugin'
-
-import {BaseCommand} from '../..'
 
 export class PluginCheckCommand extends BaseCommand {
   public static paths = [['plugin', 'check']]
@@ -17,6 +17,8 @@ export class PluginCheckCommand extends BaseCommand {
       ['Check the plugin by passing its scope and one of its commands', 'datadog-ci plugin check synthetics run-tests'],
     ],
   })
+
+  public static authRequirement = noAuth
 
   // Positional
   public packageOrScope = Option.String()

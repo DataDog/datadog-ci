@@ -1,9 +1,8 @@
 import {readFileSync, writeFileSync} from 'fs'
 
-import {Cli} from 'clipanion'
-
 import {createMockContext, getEnvVarPlaceholders} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import * as formatGitSourcemapsData from '@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'
+import {Cli} from 'clipanion'
 
 import * as utils from '../utils'
 import {ReactNativeXcodeCommand} from '../xcode'
@@ -28,7 +27,7 @@ beforeEach(() => {
   reactNativeVersionSpy.mockClear()
 })
 
-const reactNativeVersionSpy = jest.spyOn(utils, 'getReactNativeVersion').mockReturnValue(undefined)
+const reactNativeVersionSpy = vi.spyOn(utils, 'getReactNativeVersion').mockReturnValue(undefined)
 
 const basicEnvironment = {
   CONFIGURATION: 'Release',
@@ -318,7 +317,7 @@ describe('xcode', () => {
         './src/commands/react-native/__tests__/fixtures/bundle-script/successful_script.sh',
         {
           composeSourcemapsPath:
-            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.js',
+            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.cjs',
         }
       )
       // Uncomment these lines for debugging failing script
@@ -351,7 +350,7 @@ describe('xcode', () => {
         './src/commands/react-native/__tests__/fixtures/bundle-script/echo_env_script.sh',
         {
           composeSourcemapsPath:
-            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.js',
+            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.cjs',
         }
       )
       // Uncomment these lines for debugging failing script
@@ -380,7 +379,7 @@ describe('xcode', () => {
         './src/commands/react-native/__tests__/fixtures/bundle-script/echo_env_script.sh',
         {
           composeSourcemapsPath:
-            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.js',
+            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.cjs',
         }
       )
       // Uncomment these lines for debugging failing script
@@ -408,7 +407,7 @@ describe('xcode', () => {
         './src/commands/react-native/__tests__/fixtures/bundle-script/echo_env_script.sh',
         {
           composeSourcemapsPath:
-            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.js',
+            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.cjs',
         }
       )
       // Uncomment these lines for debugging failing script
@@ -435,7 +434,7 @@ describe('xcode', () => {
         './src/commands/react-native/__tests__/fixtures/bundle-script/successful_script.sh',
         {
           composeSourcemapsPath:
-            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.js',
+            './src/commands/react-native/__tests__/fixtures/compose-sourcemaps/compose-sourcemaps.cjs',
         }
       )
       // Uncomment these lines for debugging failing script
@@ -769,7 +768,7 @@ describe('xcode', () => {
         ...process.env,
         ...basicEnvironment,
       }
-      const getRepositoryDataSpy = jest.spyOn(formatGitSourcemapsData, 'getRepositoryData')
+      const getRepositoryDataSpy = vi.spyOn(formatGitSourcemapsData, 'getRepositoryData')
       const {context, code} = await runCLI(
         './src/commands/react-native/__tests__/fixtures/bundle-script/successful_script.sh',
         {
@@ -795,7 +794,7 @@ describe('xcode', () => {
         ...process.env,
         ...basicEnvironment,
       }
-      const getRepositoryDataSpy = jest.spyOn(formatGitSourcemapsData, 'getRepositoryData')
+      const getRepositoryDataSpy = vi.spyOn(formatGitSourcemapsData, 'getRepositoryData')
       const {context, code} = await runCLI(
         './src/commands/react-native/__tests__/fixtures/bundle-script/successful_script.sh',
         {

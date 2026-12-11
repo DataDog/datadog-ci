@@ -1,7 +1,6 @@
 import {makeRunCLI} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 
 import {makeCIProviderTests} from '../../trace/test-utils'
-
 import {SpanCommand} from '../span'
 
 describe('span', () => {
@@ -9,7 +8,7 @@ describe('span', () => {
 
   describe('execute', () => {
     afterEach(() => {
-      jest.resetAllMocks()
+      vi.resetAllMocks()
     })
 
     test('ci_provider', async () => {

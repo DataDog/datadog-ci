@@ -1,4 +1,5 @@
 import type {MultipartFileValue, MultipartPayload, MultipartStringValue} from '@datadog/datadog-ci-base/helpers/upload'
+import type {Mock} from 'vitest'
 
 import {DsymsUploadCommand} from '@datadog/datadog-ci-base/commands/dsyms/upload'
 import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
@@ -11,7 +12,6 @@ import {performSubCommand} from '@datadog/datadog-ci-base/helpers/utils'
 import {cliVersion} from '@datadog/datadog-ci-base/version'
 
 import {SourcemapsUploadCommand} from '../../sourcemaps/upload'
-
 import {getArchInfoFromFilename, uploadMultipartHelper} from '../helpers'
 import {
   renderArgumentMissingError,
@@ -26,19 +26,19 @@ import {
 } from '../renderer'
 import {FlutterSymbolsUploadCommand} from '../upload'
 
-jest.mock('@datadog/datadog-ci-base/helpers/utils', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/utils'),
-  performSubCommand: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/utils', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/utils')),
+  performSubCommand: vi.fn(),
 }))
 
-jest.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'),
-  getRepositoryData: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data')),
+  getRepositoryData: vi.fn(),
 }))
 
-jest.mock('../helpers', () => ({
-  ...jest.requireActual('../helpers'),
-  uploadMultipartHelper: jest.fn(),
+vi.mock('../helpers', async () => ({
+  ...(await vi.importActual('../helpers')),
+  uploadMultipartHelper: vi.fn(),
 }))
 
 const fixtureDir = './src/commands/flutter-symbols/__tests__/fixtures'
@@ -282,7 +282,7 @@ describe('flutter-symbol upload', () => {
         remote: 'fake-git-remote',
         trackedFilesMatcher: new TrackedFilesMatcher(['./ios/Runner/AppDelegate.swift']),
       }
-      ;(getRepositoryData as jest.Mock).mockResolvedValueOnce(repositoryData)
+      ;(getRepositoryData as Mock).mockResolvedValueOnce(repositoryData)
 
       const {exitCode} = await runCommand((cmd) => {
         cmd['serviceName'] = 'fake.service'
@@ -413,7 +413,7 @@ describe('flutter-symbol upload', () => {
     })
 
     test('uploads correct multipart payload without repository', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValueOnce('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValueOnce('')
 
       const {exitCode} = await runCommand((cmd) => {
         addDefaultCommandParameters(cmd)
@@ -429,7 +429,7 @@ describe('flutter-symbol upload', () => {
       }
 
       expect(uploadMultipartHelper).toHaveBeenCalled()
-      const payload = (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+      const payload = (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
       expect(JSON.parse((payload.content.get('event') as MultipartStringValue).value)).toStrictEqual(expectedMetadata)
       const mappingFileItem = payload.content.get('jvm_mapping_file') as MultipartFileValue
       expect(mappingFileItem).toBeTruthy()
@@ -439,8 +439,8 @@ describe('flutter-symbol upload', () => {
     })
 
     test('uploads correct multipart payload with repository', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValueOnce('')
-      ;(getRepositoryData as jest.Mock).mockResolvedValueOnce({
+      ;(uploadMultipartHelper as Mock).mockResolvedValueOnce('')
+      ;(getRepositoryData as Mock).mockResolvedValueOnce({
         hash: 'fake-git-hash',
         remote: 'fake-git-remote',
         trackedFilesMatcher: new TrackedFilesMatcher([
@@ -481,7 +481,7 @@ describe('flutter-symbol upload', () => {
       }
 
       expect(uploadMultipartHelper).toHaveBeenCalled()
-      const payload = (uploadMultipartHelper as jest.Mock).mock.calls[0][1] as MultipartPayload
+      const payload = (uploadMultipartHelper as Mock).mock.calls[0][1] as MultipartPayload
       expect(JSON.parse((payload.content.get('event') as MultipartStringValue).value)).toStrictEqual(expectedMetadata)
       const repoValue = payload.content.get('repository') as MultipartStringValue
       expect(JSON.parse(repoValue.value)).toStrictEqual(expectedRepository)
@@ -491,7 +491,7 @@ describe('flutter-symbol upload', () => {
     })
 
     test('skips upload on dry run', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValueOnce('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValueOnce('')
 
       const {exitCode} = await runCommand((cmd) => {
         addDefaultCommandParameters(cmd)
@@ -535,7 +535,7 @@ describe('flutter-symbol upload', () => {
         remote: 'fake-git-remote',
         trackedFilesMatcher: new TrackedFilesMatcher(['./lib/main.dart']),
       }
-      ;(getRepositoryData as jest.Mock).mockResolvedValueOnce(repositoryData)
+      ;(getRepositoryData as Mock).mockResolvedValueOnce(repositoryData)
 
       const {exitCode} = await runCommand((cmd) => {
         cmd['serviceName'] = 'fake.service'
@@ -748,10 +748,10 @@ describe('flutter-symbol upload', () => {
     })
 
     test('builds the repository part once and attaches it to every upload', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
       const repositoryData = makeFakeRepositoryData()
-      ;(getRepositoryData as jest.Mock).mockResolvedValueOnce(repositoryData)
-      const spy = jest.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
+      ;(getRepositoryData as Mock).mockResolvedValueOnce(repositoryData)
+      const spy = vi.spyOn(repositoryData.trackedFilesMatcher, 'rawTrackedFilesList')
 
       const {exitCode} = await runCommand((cmd) => {
         addDefaultCommandParameters(cmd)
@@ -760,13 +760,13 @@ describe('flutter-symbol upload', () => {
 
       expect(exitCode).toBe(0)
       expectRepositoryPartBuiltOnce(
-        (uploadMultipartHelper as jest.Mock).mock.calls.map((call) => call[1]),
+        (uploadMultipartHelper as Mock).mock.calls.map((call) => call[1]),
         spy
       )
     })
 
     test('uploads correct multipart payloads without repository', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
 
       const {exitCode} = await runCommand((cmd) => {
         addDefaultCommandParameters(cmd)
@@ -782,7 +782,7 @@ describe('flutter-symbol upload', () => {
 
       expect(uploadMultipartHelper).toHaveBeenCalledTimes(4)
       expectedMetadatas.forEach((expectedMetadata) => {
-        const mockCalls = (uploadMultipartHelper as jest.Mock).mock.calls
+        const mockCalls = (uploadMultipartHelper as Mock).mock.calls
         const index = mockCalls.findIndex((call) => {
           const checkPayload = call[1] as MultipartPayload
           const eventPayload = (checkPayload.content.get('event') as MultipartStringValue).value
@@ -803,8 +803,8 @@ describe('flutter-symbol upload', () => {
     })
 
     test('uploads correct multipart payloads with repository', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValue('')
-      ;(getRepositoryData as jest.Mock).mockResolvedValueOnce({
+      ;(uploadMultipartHelper as Mock).mockResolvedValue('')
+      ;(getRepositoryData as Mock).mockResolvedValueOnce({
         hash: 'fake-git-hash',
         remote: 'fake-git-remote',
         trackedFilesMatcher: new TrackedFilesMatcher([
@@ -843,7 +843,7 @@ describe('flutter-symbol upload', () => {
 
       expect(uploadMultipartHelper).toHaveBeenCalledTimes(4)
       expectedMetadatas.forEach((expectedMetadata) => {
-        const mockCalls = (uploadMultipartHelper as jest.Mock).mock.calls
+        const mockCalls = (uploadMultipartHelper as Mock).mock.calls
         const index = mockCalls.findIndex((call) => {
           const checkPayload = call[1] as MultipartPayload
           const eventPayload = (checkPayload.content.get('event') as MultipartStringValue).value
@@ -864,7 +864,7 @@ describe('flutter-symbol upload', () => {
     })
 
     test('skips upload on dry run', async () => {
-      ;(uploadMultipartHelper as jest.Mock).mockResolvedValueOnce('')
+      ;(uploadMultipartHelper as Mock).mockResolvedValueOnce('')
 
       const {exitCode} = await runCommand((cmd) => {
         addDefaultCommandParameters(cmd)

@@ -18,8 +18,8 @@ import {DependencyLanguage} from '../types'
 
 describe('generation of payload', () => {
   beforeEach(() => {
-    jest.spyOn(console, 'debug').mockImplementation()
-    jest.spyOn(console, 'log').mockImplementation()
+    vi.spyOn(console, 'debug').mockImplementation(() => {})
+    vi.spyOn(console, 'log').mockImplementation(() => {})
   })
 
   test('should correctly work with a CycloneDX 1.4 file', async () => {
@@ -190,6 +190,32 @@ describe('generation of payload', () => {
     // all languages are detected
     const dependenciesWithoutLanguage = payload?.dependencies.filter((d) => !d.language)
     expect(dependenciesWithoutLanguage?.length).toStrictEqual(0)
+  })
+
+  test('SBOM generated for GitHub Actions from workflows', async () => {
+    const sbomFile = './src/__tests__/fixtures/sbom-github-actions.json'
+    const sbomContent = JSON.parse(fs.readFileSync(sbomFile).toString('utf8'))
+    const config: DatadogCiConfig = {
+      apiKey: undefined,
+      env: undefined,
+      envVarTags: undefined,
+    }
+    const tags = await getSpanTags(config, [], true)
+
+    const payload = generatePayload(sbomContent, tags, 'service', 'env')
+
+    expect(payload?.dependencies.map((d) => d.purl)).toStrictEqual([
+      'pkg:githubactions/tj-actions/branch-names@6871f53176ad61624f978f2c5ac2ba7b8a2a2b2f',
+      'pkg:githubactions/tj-actions/changed-files@v45.0.0',
+      'pkg:githubactions/tj-actions/changed-files@v46.0.1',
+    ])
+    const dependency = payload?.dependencies[1]
+    expect(dependency?.name).toStrictEqual('tj-actions/changed-files')
+    expect(dependency?.version).toStrictEqual('v45.0.0')
+    expect(dependency?.language).toStrictEqual(DependencyLanguage.YAML)
+    expect(dependency?.package_manager).toStrictEqual('GitHubActions')
+    expect(dependency?.is_direct).toStrictEqual(true)
+    expect(dependency?.locations?.[0].block?.file_name).toStrictEqual('.github/workflows/ci.yml')
   })
 
   test('SBOM generated for Java and Go', async () => {

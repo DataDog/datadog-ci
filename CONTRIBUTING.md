@@ -45,8 +45,9 @@ with `yarn workspace @datadog/datadog-ci-plugin-lambda prepack`.
 ### Framework and libraries used
 
 - [clipanion](https://github.com/arcanis/clipanion): CLI library to handle the different commands.
-- [eslint](https://github.com/eslint/eslint): Linting ([.eslintrc.js](/.eslintrc.js)).
-- [jest](https://github.com/facebook/jest): Tests are written in Jest.
+- [oxlint](https://oxc.rs/docs/guide/usage/linter): Linting ([.oxlintrc.json](/.oxlintrc.json)). ESLint only lints YAML files ([eslint.config.mjs](/eslint.config.mjs)).
+- [oxfmt](https://oxc.rs/docs/guide/usage/formatter): Formatting ([.oxfmtrc.json](/.oxfmtrc.json)).
+- [vitest](https://vitest.dev/): Tests are written in Vitest.
 - [volta](https://github.com/volta-cli/volta): Node.js and yarn versioning.
 
 ### Creating a new command
@@ -119,7 +120,7 @@ export class PluginCommand extends FooBarCommand {
 }
 ```
 
-Unit tests in a given folder go in a `__tests__/` subfolder. Run them with `yarn test`; Jest picks up all `*.test.ts` files in the repo.
+Unit tests in a given folder go in a `__tests__/` subfolder. Run them with `yarn test`; Vitest picks up all `*.test.ts` files in the repo.
 
 #### Beta command
 
@@ -182,7 +183,7 @@ Each plugin is bundled with [tsdown](https://tsdown.dev/) via `scripts/tsdown-pl
 
 #### Main bundle (`dist/bundle.js` + `dist/bundle.d.ts`)
 
-The main bundle is a **fully self-contained** CJS file with zero runtime dependencies. All `devDependencies` (including heavy ones like `@aws-sdk/*`) are inlined into the bundle. This is what the `datadog-ci` CLI loads at runtime.
+The main bundle is a **fully self-contained** ESM file with zero runtime dependencies. All `devDependencies` (including heavy ones like `@aws-sdk/*`) are inlined into the bundle. This is what the `datadog-ci` CLI loads at runtime.
 
 The entry point is a virtual file that re-exports `src/index.ts` (if present) and all command implementations as a `commands` map.
 
@@ -191,7 +192,8 @@ The entry point is a virtual file that re-exports `src/index.ts` (if present) an
 Thin JS wrappers that re-export a single command from the main bundle:
 
 ```js
-module.exports = require("../bundle.js").commands["<command>"]
+import {commands} from "../bundle.js"
+export const {PluginCommand} = commands["<command>"]
 ```
 
 These exist for backwards compatibility with the CLI's plugin loader. They have no `.d.ts` — they are not meant to be imported by external consumers.
@@ -218,8 +220,8 @@ This file configures per-plugin bundle behavior. Structure:
         "extraBundlePatterns": ["./src/functions/*.ts"],
 
         // Package name prefixes to externalize in extra bundles only.
-        // Matching packages become `require()` calls in JS and proper
-        // `import` statements in .d.ts (instead of being inlined).
+        // Matching packages stay as `import` statements in JS and .d.ts
+        // (instead of being inlined).
         // The main bundle is NOT affected — it always bundles everything.
         "extraBundleExternalPatterns": ["@aws-sdk/", "@smithy/"]
       }

@@ -2,12 +2,10 @@ import fs from 'fs'
 import {URL} from 'url'
 
 import type {WasmSourcemapFile, WasmSourcemapMetadata} from './interfaces'
+import type {CommandContext} from '@datadog/datadog-ci-base'
 import type {RepositoryData} from '@datadog/datadog-ci-base/helpers/git/format-git-sourcemaps-data'
 import type {MetricsLogger} from '@datadog/datadog-ci-base/helpers/metrics'
 import type {MultipartValue} from '@datadog/datadog-ci-base/helpers/upload'
-
-import {Command, Option} from 'clipanion'
-import upath from 'upath'
 
 import {BaseCommand} from '@datadog/datadog-ci-base'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
@@ -28,6 +26,10 @@ import {
 import * as validation from '@datadog/datadog-ci-base/helpers/validation'
 import {checkAPIKeyOverride} from '@datadog/datadog-ci-base/helpers/validation'
 import {cliVersion} from '@datadog/datadog-ci-base/version'
+import {Command, Option} from 'clipanion'
+import upath from 'upath'
+
+import {apiKeyAuth} from '../../helpers/auth'
 
 import {getWasmSourcemapRequestBuilder, uploadMultipartHelper} from './helpers'
 import {SOURCE_MAP_FILE_NAME, TYPE_WASM_SOURCEMAP, VALUE_NAME_SOURCE_MAP} from './interfaces'
@@ -44,7 +46,7 @@ import {
   renderUpload,
 } from './renderer'
 
-export class WasmSourcemapsUploadCommand extends BaseCommand {
+export class WasmSourcemapsUploadCommand extends BaseCommand<CommandContext & {repositoryData?: RepositoryData}> {
   public static paths = [['wasm-sourcemaps', 'upload']]
 
   public static usage = Command.Usage({
@@ -61,6 +63,8 @@ export class WasmSourcemapsUploadCommand extends BaseCommand {
       ],
     ],
   })
+
+  public static authRequirement = apiKeyAuth
 
   private basePath = Option.String({required: true})
   private service = Option.String('--service')
@@ -115,7 +119,7 @@ export class WasmSourcemapsUploadCommand extends BaseCommand {
     )
 
     if (!this.disableGit) {
-      this.gitData = await this.getGitMetadata()
+      this.gitData = this.context.repositoryData ?? (await this.getGitMetadata())
     }
 
     const initialTime = Date.now()

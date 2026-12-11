@@ -6,6 +6,7 @@ import type {RequestBuilder, SpanTag, SpanTags} from './interfaces'
 import type {RequestConfig} from './request'
 import type {DatadogRoute} from './request/datadog-route'
 import type {BaseContext, CommandClass} from 'clipanion'
+import type {Agent} from 'http'
 
 import {Cli} from 'clipanion'
 import deepExtend from 'deep-extend'
@@ -98,7 +99,7 @@ export const resolveConfigFromFile = async <T extends object>(
   }
   const parsedConfig = await getConfig(resolvedConfigPath)
 
-  return deepExtend(baseConfig, parsedConfig ?? {}) as unknown as T
+  return deepExtend(baseConfig, parsedConfig ?? {})
 }
 
 type ProxyType =
@@ -136,13 +137,17 @@ export const getProxyUrl = (options?: ProxyConfiguration): string => {
     return ''
   }
 
-  const authFragment = auth ? `${auth.username}:${auth.password}@` : ''
+  // Credentials are percent-encoded so that reserved characters (`#`, `/`, `?`, `%`...) stay part of the userinfo.
+  // Both `undici` and `proxy-agent` decode them before building the `Proxy-Authorization` header.
+  const authFragment = auth ? `${encodeURIComponent(auth.username)}:${encodeURIComponent(auth.password)}@` : ''
 
   return `${protocol}://${authFragment}${host}:${port}`
 }
 
 export interface RequestOptions {
-  apiKey: string
+  /** Bearer access token, for example from a Datadog Workload Identity Federation identity mapping. */
+  accessToken?: string
+  apiKey?: string
   appKey?: string
   baseUrl: string
   headers?: Map<string, string>
@@ -151,7 +156,7 @@ export interface RequestOptions {
 }
 
 export const getRequestBuilder = (options: RequestOptions): RequestBuilder => {
-  const {apiKey, appKey, baseUrl, overrideUrl, proxyOpts} = options
+  const {accessToken, apiKey, appKey, baseUrl, overrideUrl, proxyOpts} = options
   const proxyUrlFromConfiguration = getProxyUrl(proxyOpts)
   const dispatcher = getProxyDispatcher(proxyUrlFromConfiguration)
 
@@ -161,8 +166,9 @@ export const getRequestBuilder = (options: RequestOptions): RequestBuilder => {
       baseURL: baseUrl,
       dispatcher,
       headers: {
-        'DD-API-KEY': apiKey,
-        ...(appKey ? {'DD-APPLICATION-KEY': appKey} : {}),
+        ...(apiKey ? {'DD-API-KEY': apiKey} : {}),
+        // An access token takes precedence over an application key: never send both.
+        ...(accessToken ? {Authorization: `Bearer ${accessToken}`} : appKey ? {'DD-APPLICATION-KEY': appKey} : {}),
         ...args.headers,
       },
     }
@@ -183,9 +189,9 @@ export const getRequestBuilder = (options: RequestOptions): RequestBuilder => {
   return (args: RequestConfig) => httpRequest(overrideArgs(args))
 }
 
-const proxyAgentCache = new Map<string, ProxyAgent>()
+const proxyAgentCache = new Map<string, Agent>()
 
-export const getProxyAgent = (proxyOpts?: ProxyConfiguration): ProxyAgent => {
+export const getProxyAgent = (proxyOpts?: ProxyConfiguration): Agent => {
   const proxyUrlFromConfiguration = getProxyUrl(proxyOpts)
 
   let proxyAgent = proxyAgentCache.get(proxyUrlFromConfiguration)
@@ -197,7 +203,7 @@ export const getProxyAgent = (proxyOpts?: ProxyConfiguration): ProxyAgent => {
   return proxyAgent
 }
 
-const createProxyAgentForUrl = (proxyUrl: string) => {
+const createProxyAgentForUrl = (proxyUrl: string): Agent => {
   if (!proxyUrl) {
     // Let the default proxy agent discover environment variables.
     return new ProxyAgent()

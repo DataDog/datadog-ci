@@ -10,7 +10,7 @@ describe('deployment', () => {
   describe('getApiHelper', () => {
     test('should throw an error if API key is undefined', () => {
       process.env = {}
-      const write = jest.fn()
+      const write = vi.fn()
       const command = createCommand(DORADeploymentCommand, {stdout: {write}})
 
       expect(command['getApiHelper'].bind(command)).toThrow('API key is missing')
@@ -25,11 +25,11 @@ describe('execute', () => {
   describe('dry-run', () => {
     const fakeCurrentDate = new Date(1699960651000)
     beforeAll(() => {
-      jest.useFakeTimers()
-      jest.setSystemTime(fakeCurrentDate)
+      vi.useFakeTimers()
+      vi.setSystemTime(fakeCurrentDate)
     })
     afterAll(() => {
-      jest.useRealTimers()
+      vi.useRealTimers()
     })
 
     test('with all parameters provided', async () => {
@@ -100,8 +100,8 @@ describe('execute', () => {
     })
 
     test('with automatic git info', async () => {
-      const mockGitRepositoryURL = jest.spyOn(gitFunctions, 'gitRepositoryURL')
-      const mockGitHash = jest.spyOn(gitFunctions, 'gitHash')
+      const mockGitRepositoryURL = vi.spyOn(gitFunctions, 'gitRepositoryURL')
+      const mockGitHash = vi.spyOn(gitFunctions, 'gitHash')
       const gitInfo = {
         repoURL: 'https://github.com/DataDog/datadog-ci',
         commitSHA: '2186e1b0ab2a87e312a8c831d5bc947fa081d4f9',
@@ -152,8 +152,8 @@ describe('execute', () => {
         isRequestError: true,
         response: {status: 401, statusText: 'Unauthorized'},
       })
-      const mockApi = {sendDeploymentEvent: jest.fn().mockRejectedValue(mockError)}
-      jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+      const mockApi = {sendDeploymentEvent: vi.fn().mockRejectedValue(mockError)}
+      vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
       // prettier-ignore
       const {context, code} = await runCLI([

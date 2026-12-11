@@ -1,9 +1,9 @@
 import chalk from 'chalk'
 import {Command, Option} from 'clipanion'
 
-import {listAllPlugins} from '../../helpers/plugin'
-
 import {BaseCommand} from '../..'
+import {noAuth} from '../../helpers/auth'
+import {listAllPlugins} from '../../helpers/plugin'
 
 export class PluginListCommand extends BaseCommand {
   public static paths = [['plugin', 'list']]
@@ -19,6 +19,8 @@ export class PluginListCommand extends BaseCommand {
       ['List all plugins, including built-in plugins', 'datadog-ci plugin list --all'],
     ],
   })
+
+  public static authRequirement = noAuth
 
   // Positional
   public json = Option.Boolean('--json', {required: false})

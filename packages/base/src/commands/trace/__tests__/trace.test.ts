@@ -1,9 +1,8 @@
 /* eslint-disable no-null/no-null */
 import {PassThrough} from 'stream'
 
-import {Cli} from 'clipanion'
-
 import {createMockContext, getEnvVarPlaceholders} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+import {Cli} from 'clipanion'
 
 import {makeCIProviderTests} from '../test-utils'
 import {TraceCommand} from '../trace'
@@ -34,7 +33,7 @@ describe('trace', () => {
   }
 
   afterEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('signalToNumber', () => {

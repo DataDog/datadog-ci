@@ -1,10 +1,11 @@
 {
   "compilerOptions": {
-    "lib": ["es2020"],
-    "target": "es6",
-    "module": "commonjs",
-    "moduleResolution": "node16",
+    "lib": ["es2024"],
+    "target": "es2024",
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "declaration": true,
+    "emitDeclarationOnly": true,
     "sourceMap": true,
     "strict": true,
     "noImplicitAny": true,
@@ -12,6 +13,8 @@
     "useUnknownInCatchVariables": false,
     "esModuleInterop": true, // Allows default imports from modules with no default export
     "resolveJsonModule": true, // Used for SBOM json schemas
-    "customConditions": ["development"]
+    "customConditions": ["development"],
+    "types": ["node", "vitest/globals"],
+    "skipLibCheck": true // Type definitions of `quickjs-wasi` (used by `proxy-agent`) rely on DOM-only `WebAssembly` types
   }
 }

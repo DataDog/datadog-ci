@@ -3,7 +3,7 @@ import {createCommand, makeRunCLI} from '@datadog/datadog-ci-base/helpers/__test
 import * as apiModule from '../api'
 import {PluginCommand as DeploymentGateCommand} from '../commands/gate'
 
-const fixturesPath = `${__dirname}/fixtures`
+const fixturesPath = `${import.meta.dirname}/fixtures`
 
 const buildEvaluationRequestResponse = (evaluationId: string) => ({
   data: {
@@ -49,14 +49,16 @@ describe('gate', () => {
       process.env.DD_SITE = 'datadoghq.com'
       process.env.DD_API_KEY = 'test-api-key'
       process.env.DD_APP_KEY = 'test-app-key'
+      delete process.env.DATADOG_ACCESS_TOKEN
+      delete process.env.DD_ACCESS_TOKEN
 
-      jest.useFakeTimers()
+      vi.useFakeTimers()
     })
 
     afterEach(() => {
       process.env = originalEnv
-      jest.useRealTimers()
-      jest.clearAllMocks()
+      vi.useRealTimers()
+      vi.clearAllMocks()
     })
 
     describe('validation', () => {
@@ -78,7 +80,9 @@ describe('gate', () => {
 
         const {context, code} = await runCLI(['--service', 'test-service', '--env', 'prod'])
         expect(code).toBe(1)
-        expect(context.stdout.toString()).toContain('Neither DATADOG_API_KEY nor DD_API_KEY are in your environment')
+        expect(context.stdout.toString()).toContain(
+          '`deployment gate` needs an API key (DD_API_KEY) to go with the application key, or an access token (DD_ACCESS_TOKEN).'
+        )
       })
 
       test('should fail if APP key is not provided', async () => {
@@ -87,7 +91,46 @@ describe('gate', () => {
 
         const {context, code} = await runCLI(['--service', 'test-service', '--env', 'prod'])
         expect(code).toBe(1)
-        expect(context.stdout.toString()).toContain('Neither DATADOG_APP_KEY nor DD_APP_KEY are in your environment')
+        expect(context.stdout.toString()).toContain(
+          '`deployment gate` needs an application key (DD_APP_KEY) or an access token (DD_ACCESS_TOKEN).'
+        )
+        expect(context.stdout.toString()).toContain('An intake mapping only provides an API key')
+      })
+
+      test('should accept an access token instead of an API key and an APP key', async () => {
+        delete process.env.DD_API_KEY
+        delete process.env.DD_APP_KEY
+        process.env.DD_ACCESS_TOKEN = 'test-access-token'
+        const mockApi = {
+          requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+          getGateEvaluationResult: vi.fn().mockResolvedValue(buildGateEvaluationResultResponse('pass')),
+        }
+        const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+
+        const {code} = await runCLI(['--service', 'test-service', '--env', 'prod'])
+
+        expect(code).toBe(0)
+        expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+          accessToken: 'test-access-token',
+          apiKey: undefined,
+        })
+      })
+
+      test('should drop the APP key when an access token is set', async () => {
+        process.env.DATADOG_ACCESS_TOKEN = 'test-access-token'
+        const mockApi = {
+          requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+          getGateEvaluationResult: vi.fn().mockResolvedValue(buildGateEvaluationResultResponse('pass')),
+        }
+        const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+
+        const {code} = await runCLI(['--service', 'test-service', '--env', 'prod'])
+
+        expect(code).toBe(0)
+        expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+          accessToken: 'test-access-token',
+          apiKey: 'test-api-key',
+        })
       })
 
       test('should fail if timeout is invalid', async () => {
@@ -139,17 +182,20 @@ describe('gate', () => {
     describe('successful evaluation', () => {
       test('should succeed when gate evaluation passes on first poll', async () => {
         const mockApi = {
-          requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-          getGateEvaluationResult: jest.fn().mockResolvedValue(buildGateEvaluationResultResponse('pass')),
+          requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+          getGateEvaluationResult: vi.fn().mockResolvedValue(buildGateEvaluationResultResponse('pass')),
         }
-        const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+        const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
         const {context, code} = await runCLI(['--service', 'test-service', '--env', 'prod'])
 
         expect(code).toBe(0)
         expect(context.stdout.toString()).toMatchSnapshot()
 
-        expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', 'test-api-key', 'test-app-key')
+        expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+          apiKey: 'test-api-key',
+          appKey: 'test-app-key',
+        })
         expect(mockApi.requestGateEvaluation).toHaveBeenCalledTimes(1)
         expect(mockApi.requestGateEvaluation).toHaveBeenCalledWith({service: 'test-service', env: 'prod'})
         expect(mockApi.getGateEvaluationResult).toHaveBeenCalledTimes(1)
@@ -158,26 +204,29 @@ describe('gate', () => {
 
       test('should pass when gate evaluation passes after multiple in_progress calls', async () => {
         const mockApi = {
-          requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-          getGateEvaluationResult: jest
+          requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+          getGateEvaluationResult: vi
             .fn()
             .mockResolvedValueOnce(buildGateEvaluationResultResponse('in_progress', ['in_progress', 'in_progress']))
             .mockResolvedValueOnce(buildGateEvaluationResultResponse('in_progress', ['in_progress', 'pass']))
             .mockResolvedValueOnce(buildGateEvaluationResultResponse('pass', ['pass', 'pass'])),
         }
-        const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+        const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
         const runPromise = runCLI(['--service', 'test-service', '--env', 'prod'])
 
         // Run all timers and wait for all pending promises to resolve
-        await jest.runAllTimersAsync()
+        await vi.runAllTimersAsync()
 
         const {context, code} = await runPromise
 
         expect(code).toBe(0)
         expect(context.stdout.toString()).toMatchSnapshot()
 
-        expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', 'test-api-key', 'test-app-key')
+        expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+          apiKey: 'test-api-key',
+          appKey: 'test-app-key',
+        })
         expect(mockApi.requestGateEvaluation).toHaveBeenCalledTimes(1)
         expect(mockApi.requestGateEvaluation).toHaveBeenCalledWith({service: 'test-service', env: 'prod'})
         expect(mockApi.getGateEvaluationResult).toHaveBeenCalledTimes(3)
@@ -188,19 +237,22 @@ describe('gate', () => {
 
       test('should fail when gate evaluation fails', async () => {
         const mockApi = {
-          requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-          getGateEvaluationResult: jest
+          requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+          getGateEvaluationResult: vi
             .fn()
             .mockResolvedValue(buildGateEvaluationResultResponse('fail', ['fail', 'in_progress', 'pass'])),
         }
-        const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+        const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
         const {context, code} = await runCLI(['--service', 'test-service', '--env', 'prod'])
 
         expect(code).toBe(1)
         expect(context.stdout.toString()).toMatchSnapshot()
 
-        expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', 'test-api-key', 'test-app-key')
+        expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+          apiKey: 'test-api-key',
+          appKey: 'test-app-key',
+        })
         expect(mockApi.requestGateEvaluation).toHaveBeenCalledTimes(1)
         expect(mockApi.requestGateEvaluation).toHaveBeenCalledWith({service: 'test-service', env: 'prod'})
         expect(mockApi.getGateEvaluationResult).toHaveBeenCalledTimes(1)
@@ -209,10 +261,10 @@ describe('gate', () => {
 
       test('should pass configuration to the API when config file is provided', async () => {
         const mockApi = {
-          requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-          getGateEvaluationResult: jest.fn().mockResolvedValue(buildGateEvaluationResultResponse('pass')),
+          requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+          getGateEvaluationResult: vi.fn().mockResolvedValue(buildGateEvaluationResultResponse('pass')),
         }
-        jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+        vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
         const {code} = await runCLI([
           '--service',
@@ -257,27 +309,30 @@ describe('gate', () => {
         })
 
         const mockApi = {
-          requestGateEvaluation: jest
+          requestGateEvaluation: vi
             .fn()
             .mockRejectedValueOnce(mockError)
             .mockResolvedValueOnce(buildEvaluationRequestResponse('test-evaluation-id')),
-          getGateEvaluationResult: jest
+          getGateEvaluationResult: vi
             .fn()
             .mockRejectedValueOnce(mockError)
             .mockResolvedValueOnce(buildGateEvaluationResultResponse('pass')),
         }
-        const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+        const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
         const runPromise = runCLI(['--service', 'test-service', '--env', 'prod', '--timeout', '30'])
 
-        await jest.runAllTimersAsync()
+        await vi.runAllTimersAsync()
 
         const {context, code} = await runPromise
 
         expect(code).toBe(0)
         expect(context.stdout.toString()).toMatchSnapshot()
 
-        expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', 'test-api-key', 'test-app-key')
+        expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+          apiKey: 'test-api-key',
+          appKey: 'test-app-key',
+        })
         expect(mockApi.requestGateEvaluation).toHaveBeenCalledTimes(2)
         expect(mockApi.requestGateEvaluation).toHaveBeenNthCalledWith(1, {service: 'test-service', env: 'prod'})
         expect(mockApi.requestGateEvaluation).toHaveBeenNthCalledWith(2, {service: 'test-service', env: 'prod'})
@@ -307,17 +362,20 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockRejectedValue(mockError),
-            getGateEvaluationResult: jest.fn(),
+            requestGateEvaluation: vi.fn().mockRejectedValue(mockError),
+            getGateEvaluationResult: vi.fn(),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const {context, code} = await runCLI(['--service', 'test-service', '--env', 'prod'])
 
           expect(code).toBe(1)
           expect(context.stdout.toString()).toMatchSnapshot()
 
-          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', 'test-api-key', 'test-app-key')
+          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+            apiKey: 'test-api-key',
+            appKey: 'test-app-key',
+          })
           expect(mockApi.requestGateEvaluation).toHaveBeenCalledTimes(1)
           expect(mockApi.getGateEvaluationResult).not.toHaveBeenCalled()
         })
@@ -331,21 +389,24 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockRejectedValue(mockError),
-            getGateEvaluationResult: jest.fn(),
+            requestGateEvaluation: vi.fn().mockRejectedValue(mockError),
+            getGateEvaluationResult: vi.fn(),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI(['--service', 'test-service', '--env', 'prod'])
 
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
           expect(code).toBe(0)
           expect(context.stdout.toString()).toMatchSnapshot()
 
-          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', 'test-api-key', 'test-app-key')
+          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+            apiKey: 'test-api-key',
+            appKey: 'test-app-key',
+          })
           expect(mockApi.requestGateEvaluation).toHaveBeenCalledTimes(6)
           expect(mockApi.getGateEvaluationResult).not.toHaveBeenCalled()
         })
@@ -359,22 +420,25 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockRejectedValue(mockError),
-            getGateEvaluationResult: jest.fn(),
+            requestGateEvaluation: vi.fn().mockRejectedValue(mockError),
+            getGateEvaluationResult: vi.fn(),
           }
 
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI(['--service', 'test-service', '--env', 'prod', '--fail-on-error'])
 
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
           expect(code).toBe(1)
           expect(context.stdout.toString()).toMatchSnapshot()
 
-          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', 'test-api-key', 'test-app-key')
+          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+            apiKey: 'test-api-key',
+            appKey: 'test-app-key',
+          })
           expect(mockApi.requestGateEvaluation).toHaveBeenCalledTimes(6)
           expect(mockApi.getGateEvaluationResult).not.toHaveBeenCalled()
         })
@@ -390,21 +454,24 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-            getGateEvaluationResult: jest.fn().mockRejectedValue(mockError),
+            requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+            getGateEvaluationResult: vi.fn().mockRejectedValue(mockError),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI(['--service', 'test-service', '--env', 'prod', '--timeout', '60'])
 
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
           expect(code).toBe(0)
           expect(context.stdout.toString()).toMatchSnapshot()
 
-          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', 'test-api-key', 'test-app-key')
+          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+            apiKey: 'test-api-key',
+            appKey: 'test-app-key',
+          })
           expect(mockApi.requestGateEvaluation).toHaveBeenCalledTimes(1)
           expect(mockApi.getGateEvaluationResult).toHaveBeenCalledTimes(5)
         })
@@ -418,21 +485,24 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-            getGateEvaluationResult: jest.fn().mockRejectedValue(mockError),
+            requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+            getGateEvaluationResult: vi.fn().mockRejectedValue(mockError),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI(['--service', 'test-service', '--env', 'prod', '--timeout', '30'])
 
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
           expect(code).toBe(0)
           expect(context.stdout.toString()).toMatchSnapshot()
 
-          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', 'test-api-key', 'test-app-key')
+          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+            apiKey: 'test-api-key',
+            appKey: 'test-app-key',
+          })
           expect(mockApi.requestGateEvaluation).toHaveBeenCalledTimes(1)
           expect(mockApi.getGateEvaluationResult).toHaveBeenCalledTimes(3)
         })
@@ -446,10 +516,10 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-            getGateEvaluationResult: jest.fn().mockRejectedValue(mockError),
+            requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+            getGateEvaluationResult: vi.fn().mockRejectedValue(mockError),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI([
             '--service',
@@ -461,14 +531,17 @@ describe('gate', () => {
             '--fail-on-error',
           ])
 
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
           expect(code).toBe(1)
           expect(context.stdout.toString()).toMatchSnapshot()
 
-          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', 'test-api-key', 'test-app-key')
+          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+            apiKey: 'test-api-key',
+            appKey: 'test-app-key',
+          })
           expect(mockApi.requestGateEvaluation).toHaveBeenCalledTimes(1)
           expect(mockApi.getGateEvaluationResult).toHaveBeenCalledTimes(3)
         })
@@ -482,10 +555,10 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-            getGateEvaluationResult: jest.fn().mockRejectedValue(mockError),
+            requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+            getGateEvaluationResult: vi.fn().mockRejectedValue(mockError),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI([
             '--service',
@@ -497,39 +570,45 @@ describe('gate', () => {
             '--fail-on-error',
           ])
 
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
           expect(code).toBe(1)
           expect(context.stdout.toString()).toMatchSnapshot()
 
-          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', 'test-api-key', 'test-app-key')
+          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+            apiKey: 'test-api-key',
+            appKey: 'test-app-key',
+          })
           expect(mockApi.requestGateEvaluation).toHaveBeenCalledTimes(1)
           expect(mockApi.getGateEvaluationResult).toHaveBeenCalledTimes(3)
         })
 
         test('should not fail when gate evaluation result is invalid', async () => {
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-            getGateEvaluationResult: jest
+            requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+            getGateEvaluationResult: vi
               .fn()
               .mockResolvedValueOnce(buildGateEvaluationResultResponse('unexpected'))
               .mockResolvedValueOnce(buildGateEvaluationResultResponse('pass')),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI(['--service', 'test-service', '--env', 'prod'])
 
           // Run all timers and wait for all pending promises to resolve
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
           expect(code).toBe(0)
           expect(context.stdout.toString()).toMatchSnapshot()
 
-          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', 'test-api-key', 'test-app-key')
+          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+            apiKey: 'test-api-key',
+            appKey: 'test-app-key',
+          })
           expect(mockApi.requestGateEvaluation).toHaveBeenCalledTimes(1)
           expect(mockApi.getGateEvaluationResult).toHaveBeenCalledTimes(2)
         })
@@ -543,25 +622,28 @@ describe('gate', () => {
             },
           })
           const mockApi = {
-            requestGateEvaluation: jest.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
-            getGateEvaluationResult: jest
+            requestGateEvaluation: vi.fn().mockResolvedValue(buildEvaluationRequestResponse('test-evaluation-id')),
+            getGateEvaluationResult: vi
               .fn()
               .mockRejectedValueOnce(mock404Error)
               .mockResolvedValueOnce(buildGateEvaluationResultResponse('in_progress', ['in_progress', 'in_progress']))
               .mockResolvedValueOnce(buildGateEvaluationResultResponse('pass', ['pass', 'pass'])),
           }
-          const apiConstructorSpy = jest.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
+          const apiConstructorSpy = vi.spyOn(apiModule, 'apiConstructor').mockReturnValue(mockApi)
 
           const runPromise = runCLI(['--service', 'test-service', '--env', 'prod'])
 
-          await jest.runAllTimersAsync()
+          await vi.runAllTimersAsync()
 
           const {context, code} = await runPromise
 
           expect(code).toBe(0)
           expect(context.stdout.toString()).toMatchSnapshot()
 
-          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', 'test-api-key', 'test-app-key')
+          expect(apiConstructorSpy).toHaveBeenCalledWith('https://api.datadoghq.com', {
+            apiKey: 'test-api-key',
+            appKey: 'test-app-key',
+          })
           expect(mockApi.requestGateEvaluation).toHaveBeenCalledTimes(1)
           expect(mockApi.getGateEvaluationResult).toHaveBeenCalledTimes(3)
           expect(mockApi.getGateEvaluationResult).toHaveBeenNthCalledWith(1, 'test-evaluation-id')

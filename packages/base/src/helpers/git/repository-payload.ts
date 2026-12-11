@@ -1,5 +1,5 @@
-import type {RepositoryData} from './format-git-sourcemaps-data'
 import type {MultipartValue} from '../upload'
+import type {RepositoryData} from './format-git-sourcemaps-data'
 
 // Builds the 'repository' multipart value sent along symbol uploads.
 // It contains every tracked file of the repository, so it can be large: build it once per command run

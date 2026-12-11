@@ -1,7 +1,6 @@
 import crypto from 'node:crypto'
 
 import {DATADOG_CI_COMMAND, execPromise, execPromiseWithRetries} from '../../helpers/exec'
-
 import {SSI_CASES as ssiCases} from '../helpers/ssi'
 import {checkTelemetryFlowing} from '../helpers/telemetry-checker'
 import {triggerTraffic} from '../helpers/traffic'
@@ -86,7 +85,7 @@ describeOrSkip('cloud-run SSI', () => {
         }
       }
     },
-    600_000
+    1_200_000
   )
 
   it('detects and injects the Node.js tracer', async () => {
@@ -145,5 +144,5 @@ describeOrSkip('cloud-run SSI', () => {
         console.error(`Failed to delete Cloud Run service "${serviceName}": ${deleteResult.stderr}`)
       }
     }
-  }, 600_000)
+  }, 1_200_000)
 })

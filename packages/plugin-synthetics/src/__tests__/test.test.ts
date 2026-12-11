@@ -1,6 +1,6 @@
-jest.mock('@datadog/datadog-ci-base/helpers/request', () => ({
-  ...jest.requireActual('@datadog/datadog-ci-base/helpers/request'),
-  httpRequest: jest.fn(),
+vi.mock('@datadog/datadog-ci-base/helpers/request', async () => ({
+  ...(await vi.importActual('@datadog/datadog-ci-base/helpers/request')),
+  httpRequest: vi.fn(),
 }))
 
 import type {APIHelper} from '../api'
@@ -21,7 +21,7 @@ import {getApiTest, getSummary, mockReporter} from './fixtures'
 describe('getTestsFromSearchQuery', () => {
   it('should return an empty array if an empty string is given', async () => {
     const api = {
-      searchTests: jest.fn().mockResolvedValue({tests: []}),
+      searchTests: vi.fn().mockResolvedValue({tests: []}),
     }
     const config = {defaultTestOverrides: {}, testSearchQuery: ''}
 
@@ -32,7 +32,7 @@ describe('getTestsFromSearchQuery', () => {
 
   it('should return an empty array if no tests are found', async () => {
     const api = {
-      searchTests: jest.fn().mockResolvedValue({tests: []}),
+      searchTests: vi.fn().mockResolvedValue({tests: []}),
     }
     const config = {defaultTestOverrides: {}, testSearchQuery: 'my search query'}
 
@@ -85,7 +85,7 @@ describe('getTestsToTrigger', () => {
   }
 
   beforeEach(() => {
-    jest.mocked(requestModule.httpRequest).mockImplementation(((e: any) => {
+    vi.mocked(requestModule.httpRequest).mockImplementation(((e: any) => {
       const publicId = e.url.slice(18)
       if (fakeTests[publicId]) {
         return Promise.resolve({data: fakeTests[publicId], status: 200, statusText: 'OK', headers: {}, config: e})
@@ -156,8 +156,11 @@ describe('getTestsToTrigger', () => {
 
     test('fails outside of search', async () => {
       const tooManyTests = Array(MAX_TESTS_TO_TRIGGER + 10).fill({id: 'stu-vwx-yza'})
-      await expect(getTestsToTrigger(fakeApi, tooManyTests, mockReporter, false)).rejects.toEqual(
-        new Error(`Cannot trigger more than ${MAX_TESTS_TO_TRIGGER} tests (received ${tooManyTests.length})`)
+      await expect(getTestsToTrigger(fakeApi, tooManyTests, mockReporter, false)).rejects.toThrow(
+        new CiError(
+          'TOO_MANY_TESTS_TO_TRIGGER',
+          `Cannot trigger more than ${MAX_TESTS_TO_TRIGGER} tests (received ${tooManyTests.length})`
+        )
       )
     })
 
@@ -171,7 +174,7 @@ describe('getTestsToTrigger', () => {
   })
 
   test('call uploadApplicationAndOverrideConfig on mobile test', async () => {
-    const spy = jest.spyOn(mobile, 'uploadMobileApplicationsAndUpdateOverrideConfigs').mockImplementation()
+    const spy = vi.spyOn(mobile, 'uploadMobileApplicationsAndUpdateOverrideConfigs').mockResolvedValue(undefined)
     const triggerConfigs = [
       {suite: 'Suite 1', id: '123-456-789'},
       {suite: 'Suite 3', id: 'mob-ile-tes'},
@@ -195,7 +198,7 @@ describe('getTestAndOverrideConfig', () => {
   const api = apiConstructor(apiConfiguration)
 
   test('Forbidden error when getting a test', async () => {
-    jest.mocked(requestModule.httpRequest).mockImplementation(((_e: any) => {
+    vi.mocked(requestModule.httpRequest).mockImplementation(((_e: any) => {
       throw getRequestError(403, {message: 'Forbidden'})
     }) as any)
 
@@ -207,13 +210,13 @@ describe('getTestAndOverrideConfig', () => {
   })
 
   test('Passes when public ID is valid', async () => {
-    jest.mocked(requestModule.httpRequest).mockResolvedValue({
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
       data: {subtype: 'http', public_id: '123-456-789'},
       status: 200,
       statusText: 'OK',
       headers: {},
       config: {},
-    } as any)
+    })
 
     const triggerConfig = {suite: 'Suite 1', id: '123-456-789'}
     expect(await getTestAndOverrideConfig(api, triggerConfig, mockReporter, getSummary())).toEqual(
@@ -231,7 +234,7 @@ describe('getTestAndOverrideConfig', () => {
   })
 
   test('Version not found error when version is provided', async () => {
-    jest.mocked(requestModule.httpRequest).mockImplementation(((e: any) => {
+    vi.mocked(requestModule.httpRequest).mockImplementation(((e: any) => {
       if (e.url?.includes('/synthetics/tests/123-456-789/version_history/50')) {
         throw getRequestError(404, {errors: ['Version not found']})
       }
@@ -253,7 +256,7 @@ describe('getTestAndOverrideConfig', () => {
   })
 
   test('Passes when version exists and is provided', async () => {
-    jest.mocked(requestModule.httpRequest).mockImplementation(((e: any) => {
+    vi.mocked(requestModule.httpRequest).mockImplementation(((e: any) => {
       const data = e.url?.includes('/synthetics/tests/123-456-789/version_history/50')
         ? {}
         : {subtype: 'http', public_id: '123-456-789'}
@@ -268,13 +271,13 @@ describe('getTestAndOverrideConfig', () => {
   })
 
   test('Passes when the tunnel is enabled for HTTP test', async () => {
-    jest.mocked(requestModule.httpRequest).mockResolvedValue({
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
       data: {subtype: 'http', public_id: '123-456-789'},
       status: 200,
       statusText: 'OK',
       headers: {},
       config: {},
-    } as any)
+    })
 
     const triggerConfig = {suite: 'Suite 1', id: '123-456-789'}
     expect(await getTestAndOverrideConfig(api, triggerConfig, mockReporter, getSummary(), true)).toEqual(
@@ -283,13 +286,13 @@ describe('getTestAndOverrideConfig', () => {
   })
 
   test('Passes when the tunnel is enabled for Browser test', async () => {
-    jest.mocked(requestModule.httpRequest).mockResolvedValue({
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
       data: {type: 'browser', public_id: '123-456-789'},
       status: 200,
       statusText: 'OK',
       headers: {},
       config: {},
-    } as any)
+    })
 
     const triggerConfig = {suite: 'Suite 1', id: '123-456-789'}
     expect(await getTestAndOverrideConfig(api, triggerConfig, mockReporter, getSummary(), true)).toEqual(
@@ -298,7 +301,7 @@ describe('getTestAndOverrideConfig', () => {
   })
 
   test('Passes when the tunnel is enabled for Multi step test with HTTP steps only', async () => {
-    jest.mocked(requestModule.httpRequest).mockResolvedValue({
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
       data: {
         type: 'api',
         subtype: 'multi',
@@ -309,7 +312,7 @@ describe('getTestAndOverrideConfig', () => {
       statusText: 'OK',
       headers: {},
       config: {},
-    } as any)
+    })
 
     const triggerConfig = {suite: 'Suite 1', id: '123-456-789'}
     expect(await getTestAndOverrideConfig(api, triggerConfig, mockReporter, getSummary(), true)).toEqual(
@@ -325,13 +328,13 @@ describe('getTestAndOverrideConfig', () => {
   })
 
   test('Fails when the tunnel is enabled for an unsupported test type', async () => {
-    jest.mocked(requestModule.httpRequest).mockResolvedValue({
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
       data: {subtype: 'grpc', type: 'api', public_id: '123-456-789'},
       status: 200,
       statusText: 'OK',
       headers: {},
       config: {},
-    } as any)
+    })
 
     const triggerConfig = {suite: 'Suite 1', id: '123-456-789'}
     await expect(() => getTestAndOverrideConfig(api, triggerConfig, mockReporter, getSummary(), true)).rejects.toThrow(
@@ -340,7 +343,7 @@ describe('getTestAndOverrideConfig', () => {
   })
 
   test('Fails when the tunnel is enabled for unsupported steps in a Multi step test', async () => {
-    jest.mocked(requestModule.httpRequest).mockResolvedValue({
+    vi.mocked(requestModule.httpRequest).mockResolvedValue({
       data: {
         type: 'api',
         subtype: 'multi',
@@ -351,7 +354,7 @@ describe('getTestAndOverrideConfig', () => {
       statusText: 'OK',
       headers: {},
       config: {},
-    } as any)
+    })
 
     const triggerConfig = {suite: 'Suite 1', id: '123-456-789'}
     await expect(() => getTestAndOverrideConfig(api, triggerConfig, mockReporter, getSummary(), true)).rejects.toThrow(
@@ -360,7 +363,7 @@ describe('getTestAndOverrideConfig', () => {
   })
 
   test('Not found error when public ID is neither a test nor a suite', async () => {
-    jest.mocked(requestModule.httpRequest).mockImplementation(((_e: any) => {
+    vi.mocked(requestModule.httpRequest).mockImplementation(((_e: any) => {
       throw getRequestError(404, {errors: ['Not found']})
     }) as any)
 
@@ -371,7 +374,7 @@ describe('getTestAndOverrideConfig', () => {
   })
 
   test('Resolves a Test Suite public ID as a suite placeholder', async () => {
-    jest.mocked(requestModule.httpRequest).mockImplementation(((e: any) => {
+    vi.mocked(requestModule.httpRequest).mockImplementation(((e: any) => {
       if (e.url?.includes('/synthetics/suites/aet-7st-a66')) {
         return Promise.resolve({
           data: {
