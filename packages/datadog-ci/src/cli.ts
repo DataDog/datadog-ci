@@ -14,7 +14,20 @@ export * as gitMetadata from '@datadog/datadog-ci-base/commands/git-metadata/lib
 export * as utils from '@datadog/datadog-ci-base/helpers/utils'
 export {cliVersion, printVersion} from '@datadog/datadog-ci-base/version'
 
-export const BETA_COMMANDS = new Set(['deployment', 'elf-symbols', 'wasm-sourcemaps', 'wasm-symbols'])
+// Entries are either a whole scope (`elf-symbols`) or a single command (`deployment mark`).
+export const BETA_COMMANDS = new Set([
+  'deployment mark',
+  'deployment correlate',
+  'deployment correlate-image',
+  'elf-symbols',
+  'wasm-sourcemaps',
+  'wasm-symbols',
+])
+
+export const isBetaCommand = (command: {paths?: string[][]}): boolean =>
+  (command.paths ?? []).some(
+    ([scope, subcommand]) => BETA_COMMANDS.has(scope) || BETA_COMMANDS.has(`${scope} ${subcommand}`)
+  )
 
 const betaCommandsEnabled =
   process.env.DD_BETA_COMMANDS_ENABLED === '1' || process.env.DD_BETA_COMMANDS_ENABLED === 'true'
@@ -29,12 +42,10 @@ const cli = new CliWithAuthHelp<CommandContext>({
 cli.register(Builtins.HelpCommand)
 cli.register(Builtins.VersionCommand)
 
-Object.entries(commandDeclarations).forEach(([scope, commands]) => {
-  if (!betaCommandsEnabled && BETA_COMMANDS.has(scope)) {
-    return
-  }
-
-  commands.forEach((command) => cli.register(command))
+Object.values(commandDeclarations).forEach((commands) => {
+  commands
+    .filter((command) => betaCommandsEnabled || !isBetaCommand(command))
+    .forEach((command) => cli.register(command))
 })
 
 const builtinPlugins = Object.keys(packageJson.devDependencies).filter((plugin) =>
