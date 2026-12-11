@@ -62,6 +62,17 @@ For example: if we define `key:foo` in the argument `--tags` and `key:bar` in th
 The tag command only works for the following CI providers: Buildkite, CircleCI, GitHub, GitLab, Azure Pipelines and Jenkins. If used in
 any other provider it will fail.
 
+#### GitHub Actions matrix jobs
+
+When running `datadog-ci tag --level job` on GitHub Actions, matrix jobs are automatically tagged with:
+
+- `ci.job.group`: YAML job-ID path derived from `ACTIONS_ORCHESTRATION_ID` (falling back to `system.github.job` from runner diagnostic logs)
+- `ci.job.parallel.type`: `matrix`
+- `ci.job.parallel.node.index`: 1-based leg index (when runner diagnostic logs are readable)
+- `ci.job.parallel.node.total`: total leg count (when runner diagnostic logs are readable)
+
+For `container:` jobs where runner diagnostic logs are not mounted, set `DD_GITHUB_JOB_NAME` so tags correlate to the matrix job (`ci.job.group` and `ci.job.parallel.type` are still derived from `ACTIONS_ORCHESTRATION_ID`). Any explicit value passed via `--tags`, `DD_TAGS`, or `--tags-file` overrides the corresponding auto-derived tag (for example, `--tags ci.job.parallel.type:shard`). Non-matrix jobs receive no parallelization tags.
+
 ### End-to-end testing process
 
 To verify this command works as expected, you can tag a mock pipeline and validate the command returns 0:

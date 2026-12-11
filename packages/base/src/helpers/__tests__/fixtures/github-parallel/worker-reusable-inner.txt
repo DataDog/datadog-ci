@@ -1,0 +1,33 @@
+[2026-01-01 00:00:01Z INFO Worker] Job message:
+ {
+  "variables": {
+    "system.github.job": {
+      "value": "inner",
+      "isSecret": false
+    },
+    "system.orchestrationId": {
+      "value": "00000000-0000-0000-0000-000000000001.reusable.a.inner.y",
+      "isSecret": false
+    }
+  },
+  "jobId": "00000000-0000-0000-0000-000000000014",
+  "jobDisplayName": "reusable (a) / inner (y)",
+  "jobName": "y",
+  "contextData": {
+    "matrix": {
+      "t": 2,
+      "d": [
+        { "k": "part", "v": { "t": 0, "s": "y" } }
+      ]
+    },
+    "strategy": {
+      "t": 2,
+      "d": [
+        { "k": "fail-fast", "v": { "t": 3, "b": true } },
+        { "k": "job-index", "v": { "t": 4, "n": 1.0 } },
+        { "k": "job-total", "v": { "t": 4, "n": 2.0 } },
+        { "k": "max-parallel", "v": { "t": 4, "n": 2.0 } }
+      ]
+    }
+  }
+}

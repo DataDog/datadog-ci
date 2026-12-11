@@ -1,12 +1,18 @@
 import fs from 'fs'
+import os from 'os'
 
 import {Cli} from 'clipanion'
+import upath from 'upath'
 
 import {createMockContext, getEnvVarPlaceholders} from '../../../helpers/__tests__/testing-tools'
 import * as utils from '../../../helpers/utils'
 import {TagCommand} from '../tag'
 
 const fixturesPath = './src/commands/tag/__tests__/fixtures'
+const githubParallelFixturesPath = upath.join(
+  import.meta.dirname,
+  '../../../helpers/__tests__/fixtures/github-parallel'
+)
 
 describe('execute', () => {
   const runCLI = async (level: string, tags: string[], env: Record<string, string>, extraArgs: string[] = []) => {
@@ -461,5 +467,400 @@ describe('execute', () => {
     const out = result.context.stdout.toString()
     expect(out).not.toContain('Determining GitHub job name')
     expect(out).not.toContain('"DD_GITHUB_JOB_NAME"')
+  })
+
+  describe('GitHub Actions automatic parallel job tags', () => {
+    const baseGithubEnv = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_SERVER_URL: 'https://github.com',
+      GITHUB_REPOSITORY: 'org/repo',
+      GITHUB_RUN_ID: '123',
+      GITHUB_RUN_ATTEMPT: '1',
+      GITHUB_JOB: 'shard',
+    }
+
+    const mockWorkerFixture = (fixtureFile: string) => {
+      const content = fs.readFileSync(upath.join(githubParallelFixturesPath, fixtureFile), 'utf8')
+      const readdirSpy = vi.spyOn(fs, 'readdirSync').mockReturnValue([
+        {
+          name: 'Worker_20260101-000001-utc.log' as any,
+          isFile: () => true,
+          isDirectory: () => false,
+          isBlockDevice: () => false,
+          isCharacterDevice: () => false,
+          isSymbolicLink: () => false,
+          isFIFO: () => false,
+          isSocket: () => false,
+          parentPath: '',
+          path: '',
+        },
+      ])
+      const readFileSpy = vi.spyOn(fs, 'readFileSync').mockReturnValue(content)
+
+      return {readdirSpy, readFileSpy}
+    }
+
+    const parseDryRunRequests = (stdout: string) => {
+      const requests: {
+        data: {attributes: {ci_env: Record<string, string>; ci_level: number; tags: Record<string, string>}}
+      }[] = []
+      const marker = '[DRYRUN] Tag request: '
+      let pos = 0
+      while ((pos = stdout.indexOf(marker, pos)) !== -1) {
+        const start = stdout.indexOf('{', pos + marker.length)
+        let depth = 0
+        for (let i = start; i < stdout.length; i++) {
+          if (stdout[i] === '{') {
+            depth++
+          } else if (stdout[i] === '}' && --depth === 0) {
+            requests.push(JSON.parse(stdout.slice(start, i + 1)))
+            pos = i + 1
+            break
+          }
+        }
+      }
+
+      return requests
+    }
+
+    beforeEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    test('auto-adds all four parallel tags on --level job for a static matrix job and reads _diag once', async () => {
+      const {readdirSpy, readFileSpy} = mockWorkerFixture('worker-static-matrix.txt')
+      const result = await runCLI(
+        'job',
+        ['team:ci'],
+        {
+          ...baseGithubEnv,
+          ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.shard._2',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      const [req] = parseDryRunRequests(result.context.stdout.toString())
+      expect(req.data.attributes.ci_env.DD_GITHUB_JOB_NAME).toBe('shard (2)')
+      expect(req.data.attributes.tags).toEqual({
+        'ci.job.group': 'shard',
+        'ci.job.parallel.type': 'matrix',
+        'ci.job.parallel.node.index': '2',
+        'ci.job.parallel.node.total': '4',
+        team: 'ci',
+      })
+      expect(readdirSpy).toHaveBeenCalledTimes(1)
+      expect(readFileSpy).toHaveBeenCalledTimes(1)
+    })
+
+    test('auto-adds group and type only for caller-only reusable matrix jobs', async () => {
+      mockWorkerFixture('worker-reusable-caller-only.txt')
+      const result = await runCLI(
+        'job',
+        ['team:ci'],
+        {
+          ...baseGithubEnv,
+          GITHUB_JOB: 'get_parameters',
+          ACTIONS_ORCHESTRATION_ID:
+            '00000000-0000-0000-0000-000000000001.callerOnly.java_lambda.get_parameters.__default',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      const [req] = parseDryRunRequests(result.context.stdout.toString())
+      expect(req.data.attributes.ci_env.DD_GITHUB_JOB_NAME).toBe('callerOnly (java_lambda) / get_parameters')
+      expect(req.data.attributes.tags).toEqual({
+        'ci.job.group': 'callerOnly.get_parameters',
+        'ci.job.parallel.type': 'matrix',
+        team: 'ci',
+      })
+    })
+
+    test('adds no parallel tags for non-matrix control jobs', async () => {
+      mockWorkerFixture('worker-nomatrix.txt')
+      const result = await runCLI(
+        'job',
+        ['team:ci'],
+        {
+          ...baseGithubEnv,
+          GITHUB_JOB: 'nomatrix',
+          ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.nomatrix.__default',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      const [req] = parseDryRunRequests(result.context.stdout.toString())
+      expect(req.data.attributes.tags).toEqual({team: 'ci'})
+    })
+
+    test('container job fallback uses DD_GITHUB_JOB_NAME and ACTIONS_ORCHESTRATION_ID without warning', async () => {
+      vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
+        const error = new Error('ENOENT') as NodeJS.ErrnoException
+        error.code = 'ENOENT'
+        throw error
+      })
+      const result = await runCLI(
+        'job',
+        ['team:ci'],
+        {
+          ...baseGithubEnv,
+          GITHUB_JOB: 'container_named',
+          DD_GITHUB_JOB_NAME: 'container_named (1)',
+          ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.container_named._1',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      expect(result.context.stderr.toString()).toBe('')
+      const [req] = parseDryRunRequests(result.context.stdout.toString())
+      expect(req.data.attributes.ci_env.DD_GITHUB_JOB_NAME).toBe('container_named (1)')
+      expect(req.data.attributes.tags).toEqual({
+        'ci.job.group': 'container_named',
+        'ci.job.parallel.type': 'matrix',
+        team: 'ci',
+      })
+    })
+
+    test('explicit --tags values win over auto-derived parallel tags', async () => {
+      mockWorkerFixture('worker-static-matrix.txt')
+      const result = await runCLI(
+        'job',
+        ['ci.job.parallel.type:shard', 'ci.job.group:custom-group'],
+        {
+          ...baseGithubEnv,
+          ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.shard._2',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      const [req] = parseDryRunRequests(result.context.stdout.toString())
+      expect(req.data.attributes.tags).toEqual({
+        'ci.job.group': 'custom-group',
+        'ci.job.parallel.type': 'shard',
+        'ci.job.parallel.node.index': '2',
+        'ci.job.parallel.node.total': '4',
+      })
+    })
+
+    test('adds parallel tags only to job level when --level pipeline,job is used', async () => {
+      mockWorkerFixture('worker-dynamic-matrix.txt')
+      const result = await runCLI(
+        'pipeline,job',
+        ['team:ci'],
+        {
+          ...baseGithubEnv,
+          GITHUB_JOB: 'dynamic',
+          ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.dynamic.integ_2',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      const requests = parseDryRunRequests(result.context.stdout.toString())
+      expect(requests).toHaveLength(2)
+      // Level 0 = pipeline: no parallel job tags
+      expect(requests[0].data.attributes.ci_level).toBe(0)
+      expect(requests[0].data.attributes.tags).toEqual({team: 'ci'})
+      // Level 1 = job: includes auto-derived parallel tags
+      expect(requests[1].data.attributes.ci_level).toBe(1)
+      expect(requests[1].data.attributes.tags).toEqual({
+        'ci.job.group': 'dynamic',
+        'ci.job.parallel.type': 'matrix',
+        'ci.job.parallel.node.index': '2',
+        'ci.job.parallel.node.total': '3',
+        team: 'ci',
+      })
+    })
+
+    test.each([
+      {label: 'without --no-fail', extraArgs: ['--dry-run']},
+      {label: 'with --no-fail', extraArgs: ['--no-fail', '--dry-run']},
+    ])(
+      'does not fail tag when Worker log read throws EACCES with DD_GITHUB_JOB_NAME set ($label)',
+      async ({extraArgs}) => {
+        vi.spyOn(fs, 'readdirSync').mockReturnValue([
+          {
+            name: 'Worker_20260101-000001-utc.log' as any,
+            isFile: () => true,
+            isDirectory: () => false,
+            isBlockDevice: () => false,
+            isCharacterDevice: () => false,
+            isSymbolicLink: () => false,
+            isFIFO: () => false,
+            isSocket: () => false,
+            parentPath: '',
+            path: '',
+          },
+        ])
+        vi.spyOn(fs, 'readFileSync').mockImplementation(() => {
+          const error = new Error('EACCES: permission denied') as NodeJS.ErrnoException
+          error.code = 'EACCES'
+          throw error
+        })
+
+        const result = await runCLI(
+          'job',
+          ['a:b'],
+          {
+            ...baseGithubEnv,
+            DD_GITHUB_JOB_NAME: 'shard (2)',
+            ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.shard._2',
+          },
+          extraArgs
+        )
+        expect(result.code).toBe(0)
+        expect(result.context.stderr.toString()).toBe('')
+        const [req] = parseDryRunRequests(result.context.stdout.toString())
+        expect(req.data.attributes.tags).toEqual({a: 'b'})
+      }
+    )
+
+    test('DD_TAGS values win over auto-derived parallel tags', async () => {
+      mockWorkerFixture('worker-static-matrix.txt')
+      const result = await runCLI(
+        'job',
+        [],
+        {
+          ...baseGithubEnv,
+          DD_TAGS: 'ci.job.parallel.type:shard,ci.job.group:env-group',
+          ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.shard._2',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      const [req] = parseDryRunRequests(result.context.stdout.toString())
+      expect(req.data.attributes.tags).toEqual({
+        'ci.job.group': 'env-group',
+        'ci.job.parallel.type': 'shard',
+        'ci.job.parallel.node.index': '2',
+        'ci.job.parallel.node.total': '4',
+      })
+    })
+
+    test('--tags-file values win over auto-derived parallel tags', async () => {
+      const workerContent = fs.readFileSync(upath.join(githubParallelFixturesPath, 'worker-static-matrix.txt'), 'utf8')
+      const tmpTagsFile = upath.join(os.tmpdir(), `datadog-ci-tag-precedence-${process.pid}-${Date.now()}.json`)
+      fs.writeFileSync(
+        tmpTagsFile,
+        JSON.stringify({'ci.job.parallel.type': 'custom', 'ci.job.parallel.node.index': '9'})
+      )
+      const realReadFileSync = fs.readFileSync.bind(fs)
+      try {
+        vi.spyOn(fs, 'readdirSync').mockReturnValue([
+          {
+            name: 'Worker_20260101-000001-utc.log' as any,
+            isFile: () => true,
+            isDirectory: () => false,
+            isBlockDevice: () => false,
+            isCharacterDevice: () => false,
+            isSymbolicLink: () => false,
+            isFIFO: () => false,
+            isSocket: () => false,
+            parentPath: '',
+            path: '',
+          },
+        ])
+        vi.spyOn(fs, 'readFileSync').mockImplementation(((filePath: fs.PathOrFileDescriptor, options?: any) => {
+          if (typeof filePath === 'string' && filePath.endsWith('Worker_20260101-000001-utc.log')) {
+            return workerContent
+          }
+
+          return realReadFileSync(filePath, options)
+        }) as typeof fs.readFileSync)
+
+        const result = await runCLI(
+          'job',
+          [],
+          {
+            ...baseGithubEnv,
+            ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.shard._2',
+          },
+          ['--tags-file', tmpTagsFile, '--dry-run']
+        )
+        expect(result.code).toBe(0)
+        const [req] = parseDryRunRequests(result.context.stdout.toString())
+        expect(req.data.attributes.tags).toEqual({
+          'ci.job.group': 'shard',
+          'ci.job.parallel.type': 'custom',
+          'ci.job.parallel.node.index': '9',
+          'ci.job.parallel.node.total': '4',
+        })
+      } finally {
+        fs.rmSync(tmpTagsFile, {force: true})
+      }
+    })
+
+    test('preserves step-level "Looked in" warning on --level job,step when DD_GITHUB_JOB_NAME is set', async () => {
+      vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
+        const error = new Error('ENOENT') as NodeJS.ErrnoException
+        error.code = 'ENOENT'
+        throw error
+      })
+      const result = await runCLI(
+        'job,step',
+        ['team:ci'],
+        {
+          ...baseGithubEnv,
+          DD_GITHUB_JOB_NAME: 'shard (2)',
+          GITHUB_ACTION: '__run',
+          ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.shard._2',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(1)
+      expect(result.context.stderr.toString()).toContain(
+        'could not find GitHub diagnostic log files (Worker_*.log). Looked in:'
+      )
+    })
+
+    test('preserves step-level "Found Worker log" message on --level job,step when DD_GITHUB_JOB_NAME is set', async () => {
+      const {readFileSpy} = mockWorkerFixture('worker-static-matrix.txt')
+      const result = await runCLI(
+        'job,step',
+        ['team:ci'],
+        {
+          ...baseGithubEnv,
+          DD_GITHUB_JOB_NAME: 'shard (2)',
+          GITHUB_ACTION: '__run',
+          ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.shard._2',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      expect(result.context.stdout.toString()).toContain(
+        'Found Worker log via system.orchestrationId for 00000000-0000-0000-0000-000000000001.shard._2:'
+      )
+      expect(readFileSpy).toHaveBeenCalledTimes(1)
+      const requests = parseDryRunRequests(result.context.stdout.toString())
+      expect(requests).toHaveLength(2)
+      expect(requests[0].data.attributes.tags).toEqual({
+        'ci.job.group': 'shard',
+        'ci.job.parallel.type': 'matrix',
+        'ci.job.parallel.node.index': '2',
+        'ci.job.parallel.node.total': '4',
+        team: 'ci',
+      })
+      expect(requests[1].data.attributes.tags).toEqual({team: 'ci'})
+    })
+
+    test('ignores another job _diag when ACTIONS_ORCHESTRATION_ID is absent (non-matrix job)', async () => {
+      mockWorkerFixture('worker-static-matrix.txt')
+      const result = await runCLI(
+        'job',
+        ['a:b'],
+        {
+          ...baseGithubEnv,
+          GITHUB_JOB: 'nomatrix',
+          DD_GITHUB_JOB_NAME: 'nomatrix',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      expect(result.context.stderr.toString()).toBe('')
+      const [req] = parseDryRunRequests(result.context.stdout.toString())
+      expect(req.data.attributes.tags).toEqual({a: 'b'})
+    })
   })
 })

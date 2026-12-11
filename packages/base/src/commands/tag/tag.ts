@@ -7,7 +7,14 @@ import {BaseCommand} from '../..'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '../../constants'
 import {getDatadogSite} from '../../helpers/api'
 import {apiKeyAuth} from '../../helpers/auth'
-import {getCIEnv, parseLevels, processLevels} from '../../helpers/ci'
+import {
+  CI_LEVELS,
+  getCIEnv,
+  getGithubParallelJobTags,
+  LEVEL_TO_NUMBER,
+  parseLevels,
+  processLevels,
+} from '../../helpers/ci'
 import {toBoolean} from '../../helpers/env'
 import {enableFips} from '../../helpers/fips'
 import {datadogRoute} from '../../helpers/request/datadog-route'
@@ -122,9 +129,19 @@ export class TagCommand extends BaseCommand {
       const {provider, ciEnv} = getCIEnv()
 
       // The same tag set is sent to each requested level (one request per level).
-      const anyFailed = await processLevels(this.context, levels, ciEnv, (levelEnv, levelNumber) =>
-        this.sendTags(levelEnv, levelNumber, provider, tags)
-      )
+      // For GitHub Actions job spans, auto-derived matrix parallelization tags are
+      // added as defaults; explicit user tags take precedence for any overlapping key.
+      const anyFailed = await processLevels(this.context, levels, ciEnv, (levelEnv, levelNumber, cache) => {
+        const levelTags =
+          levelNumber === LEVEL_TO_NUMBER[CI_LEVELS.JOB]
+            ? {
+                ...getGithubParallelJobTags(this.context, cache),
+                ...tags,
+              }
+            : tags
+
+        return this.sendTags(levelEnv, levelNumber, provider, levelTags)
+      })
 
       if (anyFailed && this.noFail) {
         this.context.stderr.write(

@@ -16,10 +16,13 @@ vi.mock('../glob', async () => {
 })
 
 import {
+  deriveGithubParallelJobTags,
+  extractGithubJobDiagMetadata,
   getCIEnv,
   getCIMetadata,
   getCISpanTags,
   getGithubJobNameFromLogs,
+  getGithubParallelJobTags,
   getGithubStepInfoFromLogs,
   githubWellKnownDiagnosticDirPatternsUnix,
   githubWellKnownDiagnosticDirPatternsWin,
@@ -1775,6 +1778,379 @@ describe('processLevels', () => {
     expect(anyFailed).toBe(false)
     // The orchestrationId match runs once for the whole command, not once per level.
     expect(context.stdout.toString().match(/Found Worker log via system\.orchestrationId/g)).toHaveLength(1)
+  })
+})
+
+describe('GitHub Actions parallel job tags', () => {
+  const originalEnv = process.env
+  const fixturesDir = upath.join(import.meta.dirname, 'fixtures', 'github-parallel')
+  const readFixture = (name: string) => fs.readFileSync(upath.join(fixturesDir, name), 'utf8')
+
+  const mockDiagFixture = (fixtureContent: string) => {
+    vi.spyOn(fs, 'readdirSync').mockReturnValue([
+      {
+        name: 'Worker_20260101-000001-utc.log' as any,
+        isFile: () => true,
+        isDirectory: () => false,
+        isBlockDevice: () => false,
+        isCharacterDevice: () => false,
+        isSymbolicLink: () => false,
+        isFIFO: () => false,
+        isSocket: () => false,
+        parentPath: '',
+        path: '',
+      },
+    ])
+    vi.spyOn(fs, 'readFileSync').mockReturnValue(fixtureContent)
+  }
+
+  afterEach(() => {
+    process.env = originalEnv
+    vi.restoreAllMocks()
+  })
+
+  test('extractGithubJobDiagMetadata extracts strategy, matrix presence, and non-secret vars without matching steps', () => {
+    const metadata = extractGithubJobDiagMetadata(readFixture('worker-static-matrix.txt'))
+    expect(metadata).toEqual({
+      jobDisplayName: 'shard (2)',
+      strategy: {jobIndex: 1, jobTotal: 4},
+      hasMatrix: true,
+      systemGithubJob: 'shard',
+      systemOrchestrationId: '00000000-0000-0000-0000-000000000001.shard._2',
+    })
+  })
+
+  test('extractGithubJobDiagMetadata treats matrix: null as hasMatrix=false', () => {
+    const metadata = extractGithubJobDiagMetadata(readFixture('worker-nomatrix.txt'))
+    expect(metadata).toEqual({
+      jobDisplayName: 'nomatrix',
+      strategy: {jobIndex: 0, jobTotal: 1},
+      hasMatrix: false,
+      systemGithubJob: 'nomatrix',
+      systemOrchestrationId: '00000000-0000-0000-0000-000000000001.nomatrix.__default',
+    })
+  })
+
+  test('extractGithubJobDiagMetadata returns undefined when Job message is absent', () => {
+    expect(extractGithubJobDiagMetadata('{"jobDisplayName": "foo"}')).toBeUndefined()
+  })
+
+  test('extractGithubJobDiagMetadata ignores secret system variables', () => {
+    const log = `Job message: ${JSON.stringify({
+      jobDisplayName: 'secret-test',
+      variables: {
+        'system.github.job': {value: 'secret-job', isSecret: true},
+        'system.orchestrationId': {value: 'plan.secret._1', isSecret: true},
+      },
+      contextData: {
+        strategy: {'job-index': 0, 'job-total': 2},
+        matrix: {a: 1},
+      },
+    })}`
+    expect(extractGithubJobDiagMetadata(log)).toEqual({
+      jobDisplayName: 'secret-test',
+      strategy: {jobIndex: 0, jobTotal: 2},
+      hasMatrix: true,
+      systemGithubJob: undefined,
+      systemOrchestrationId: undefined,
+    })
+  })
+
+  test.each([
+    {
+      name: 'static matrix (shard)',
+      fixture: 'worker-static-matrix.txt',
+      orchId: '00000000-0000-0000-0000-000000000001.shard._2',
+      expected: {
+        'ci.job.group': 'shard',
+        'ci.job.parallel.type': 'matrix',
+        'ci.job.parallel.node.index': '2',
+        'ci.job.parallel.node.total': '4',
+      },
+    },
+    {
+      name: 'static combo matrix (include/exclude, dot normalized)',
+      fixture: 'worker-combo-matrix.txt',
+      orchId: '00000000-0000-0000-0000-000000000001.combo.ubuntu-22_04_20',
+      expected: {
+        'ci.job.group': 'combo',
+        'ci.job.parallel.type': 'matrix',
+        'ci.job.parallel.node.index': '3',
+        'ci.job.parallel.node.total': '3',
+      },
+    },
+    {
+      name: 'custom named matrix (YAML key preserved as group)',
+      fixture: 'worker-named-matrix.txt',
+      orchId: '00000000-0000-0000-0000-000000000001.named._2',
+      expected: {
+        'ci.job.group': 'named',
+        'ci.job.parallel.type': 'matrix',
+        'ci.job.parallel.node.index': '2',
+        'ci.job.parallel.node.total': '2',
+      },
+    },
+    {
+      name: 'dynamic matrix (fromJSON)',
+      fixture: 'worker-dynamic-matrix.txt',
+      orchId: '00000000-0000-0000-0000-000000000001.dynamic.integ_2',
+      expected: {
+        'ci.job.group': 'dynamic',
+        'ci.job.parallel.type': 'matrix',
+        'ci.job.parallel.node.index': '2',
+        'ci.job.parallel.node.total': '3',
+      },
+    },
+    {
+      name: 'reusable workflow with inner matrix',
+      fixture: 'worker-reusable-inner.txt',
+      orchId: '00000000-0000-0000-0000-000000000001.reusable.a.inner.y',
+      expected: {
+        'ci.job.group': 'reusable.a.inner',
+        'ci.job.parallel.type': 'matrix',
+        'ci.job.parallel.node.index': '2',
+        'ci.job.parallel.node.total': '2',
+      },
+    },
+    {
+      name: 'reusable workflow with caller-only matrix (group + type only)',
+      fixture: 'worker-reusable-caller-only.txt',
+      orchId: '00000000-0000-0000-0000-000000000001.callerOnly.java_lambda.get_parameters.__default',
+      expected: {
+        'ci.job.group': 'callerOnly.get_parameters',
+        'ci.job.parallel.type': 'matrix',
+      },
+    },
+    {
+      name: 'non-matrix top-level control',
+      fixture: 'worker-nomatrix.txt',
+      orchId: '00000000-0000-0000-0000-000000000001.nomatrix.__default',
+      expected: {},
+    },
+    {
+      name: 'non-matrix reusable workflow control',
+      fixture: 'worker-plain-reusable.txt',
+      orchId: '00000000-0000-0000-0000-000000000001.plainReusable.get_parameters.__default',
+      expected: {},
+    },
+  ])('getGithubParallelJobTags handles $name', ({fixture, orchId, expected}) => {
+    const content = readFixture(fixture)
+    mockDiagFixture(content)
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      ACTIONS_ORCHESTRATION_ID: orchId,
+    }
+    const context = createMockContext() as BaseContext
+
+    expect(getGithubParallelJobTags(context)).toEqual(expected)
+    expect(context.stderr.toString()).toBe('')
+  })
+
+  test('falls back to system.github.job when ACTIONS_ORCHESTRATION_ID is absent (older runner)', () => {
+    const diag = {
+      jobDisplayName: 'shard (2)',
+      strategy: {jobIndex: 1, jobTotal: 4},
+      hasMatrix: true,
+      systemGithubJob: 'shard',
+      systemOrchestrationId: undefined,
+    }
+    expect(deriveGithubParallelJobTags(undefined, diag, undefined, 'shard')).toEqual({
+      'ci.job.group': 'shard',
+      'ci.job.parallel.type': 'matrix',
+      'ci.job.parallel.node.index': '2',
+      'ci.job.parallel.node.total': '4',
+    })
+  })
+
+  test('emits 1/1 for single-leg matrix (total=1, hasMatrix=true)', () => {
+    const diag = {
+      jobDisplayName: 'single (only)',
+      strategy: {jobIndex: 0, jobTotal: 1},
+      hasMatrix: true,
+      systemGithubJob: 'single',
+      systemOrchestrationId: 'plan.single.only',
+    }
+    expect(deriveGithubParallelJobTags('plan.single.only', diag)).toEqual({
+      'ci.job.group': 'single',
+      'ci.job.parallel.type': 'matrix',
+      'ci.job.parallel.node.index': '1',
+      'ci.job.parallel.node.total': '1',
+    })
+  })
+
+  test.each([
+    {
+      name: '2-level all-non-matrix reusable skipped',
+      orchId: 'plan.c0.c1.leaf.__default',
+      displayName: 'c0 / c1 / leaf',
+      expected: {},
+    },
+    {
+      name: '2-level mixed reusable (outer matrix only) skipped as ambiguous',
+      orchId: 'plan.c0.a.c1.leaf.__default',
+      displayName: 'c0 (a) / c1 / leaf',
+      expected: {},
+    },
+    {
+      name: '2-level mixed reusable (inner caller matrix only) skipped as ambiguous',
+      orchId: 'plan.c0.c1.x.leaf.__default',
+      displayName: 'c0 / c1 (x) / leaf',
+      expected: {},
+    },
+    {
+      name: '2-level all-matrix reusable derived cleanly',
+      orchId: 'plan.c0.a.c1.x.leaf.__default',
+      displayName: 'c0 (a) / c1 (x) / leaf',
+      expected: {
+        'ci.job.group': 'c0.a.c1.leaf',
+        'ci.job.parallel.type': 'matrix',
+      },
+    },
+    {
+      name: 'depth-1 caller with " / " in display name safely skipped (false negative)',
+      orchId: 'plan.caller.java.leaf.__default',
+      displayName: 'Build / Test (java) / leaf',
+      expected: {},
+    },
+  ])('multi-level caller-only edge case: $name', ({orchId, displayName, expected}) => {
+    const diag = {
+      jobDisplayName: displayName,
+      strategy: {jobIndex: 0, jobTotal: 1},
+      hasMatrix: false,
+      systemGithubJob: 'leaf',
+      systemOrchestrationId: orchId,
+    }
+    expect(deriveGithubParallelJobTags(orchId, diag)).toEqual(expected)
+  })
+
+  test('container fallback without _diag uses ACTIONS_ORCHESTRATION_ID and DD_GITHUB_JOB_NAME silently', () => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
+      const error = new Error('ENOTDIR') as NodeJS.ErrnoException
+      error.code = 'ENOTDIR'
+      throw error
+    })
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      ACTIONS_ORCHESTRATION_ID: 'plan.container_named._1',
+      DD_GITHUB_JOB_NAME: 'container_named (1)',
+    }
+    const context = createMockContext() as BaseContext
+
+    expect(getGithubParallelJobTags(context)).toEqual({
+      'ci.job.group': 'container_named',
+      'ci.job.parallel.type': 'matrix',
+    })
+    expect(context.stderr.toString()).toBe('')
+  })
+
+  test('container fallback uses DD_GITHUB_JOB_NAME for callDepth to skip 2-level non-matrix reusable', () => {
+    expect(deriveGithubParallelJobTags('plan.c0.c1.leaf.__default', undefined, 'c0 / c1 / leaf')).toEqual({})
+    expect(
+      deriveGithubParallelJobTags(
+        'plan.callerOnly.java.get_parameters.__default',
+        undefined,
+        'callerOnly (java) / get_parameters'
+      )
+    ).toEqual({
+      'ci.job.group': 'callerOnly.get_parameters',
+      'ci.job.parallel.type': 'matrix',
+    })
+  })
+
+  test('container fallback with no DD_GITHUB_JOB_NAME skips 1-level non-matrix reusable and tags direct matrix leg', () => {
+    const plainReusableOrchId = '00000000-0000-0000-0000-000000000001.plainReusable.get_parameters.__default'
+    expect(deriveGithubParallelJobTags(plainReusableOrchId, undefined, undefined)).toEqual({})
+    expect(deriveGithubParallelJobTags('plan.container_unnamed._1', undefined, undefined)).toEqual({
+      'ci.job.group': 'container_unnamed',
+      'ci.job.parallel.type': 'matrix',
+    })
+
+    vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
+      const error = new Error('ENOENT') as NodeJS.ErrnoException
+      error.code = 'ENOENT'
+      throw error
+    })
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      ACTIONS_ORCHESTRATION_ID: plainReusableOrchId,
+    }
+    const context = createMockContext() as BaseContext
+    expect(getGithubParallelJobTags(context)).toEqual({})
+    expect(context.stderr.toString()).toBe('')
+  })
+
+  test('ignores _diag strategy and matrix when ACTIONS_ORCHESTRATION_ID does not match system.orchestrationId', () => {
+    const otherJobFixture = readFixture('worker-static-matrix.txt')
+    const otherJobDiag = extractGithubJobDiagMetadata(otherJobFixture)!
+
+    // Non-matrix job must not inherit another job's matrix tags (newest-log fallback / multi-runner host)
+    expect(
+      deriveGithubParallelJobTags('00000000-0000-0000-0000-000000000002.nomatrix.__default', otherJobDiag)
+    ).toEqual({})
+    // Missing system.orchestrationId in _diag is also ignored when ACTIONS_ORCHESTRATION_ID is set
+    expect(
+      deriveGithubParallelJobTags('00000000-0000-0000-0000-000000000002.nomatrix.__default', {
+        ...otherJobDiag,
+        systemOrchestrationId: undefined,
+      })
+    ).toEqual({})
+    // Matrix job falls back to orchestration-ID-only tags rather than another job's index/total
+    expect(deriveGithubParallelJobTags('00000000-0000-0000-0000-000000000002.other_matrix._1', otherJobDiag)).toEqual({
+      'ci.job.group': 'other_matrix',
+      'ci.job.parallel.type': 'matrix',
+    })
+
+    // End-to-end through getGithubParallelJobTags newest-log fallback
+    mockDiagFixture(otherJobFixture)
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000002.nomatrix.__default',
+    }
+    const context = createMockContext() as BaseContext
+    expect(getGithubParallelJobTags(context)).toEqual({})
+    expect(context.stderr.toString()).toBe('')
+  })
+
+  test('when ACTIONS_ORCHESTRATION_ID is absent, ignores _diag unless GITHUB_JOB matches system.github.job', () => {
+    const otherJobFixture = readFixture('worker-static-matrix.txt')
+    const otherJobDiag = extractGithubJobDiagMetadata(otherJobFixture)!
+
+    // Non-matrix job reading another job's _diag (mismatched GITHUB_JOB) must get no parallel tags
+    expect(deriveGithubParallelJobTags(undefined, otherJobDiag, 'nomatrix', 'nomatrix')).toEqual({})
+    // Unset GITHUB_JOB must also ignore _diag
+    expect(deriveGithubParallelJobTags(undefined, otherJobDiag, 'nomatrix', undefined)).toEqual({})
+    // Missing system.github.job in _diag must also be ignored
+    expect(
+      deriveGithubParallelJobTags(undefined, {...otherJobDiag, systemGithubJob: undefined}, undefined, 'shard')
+    ).toEqual({})
+
+    // End-to-end probe: no ACTIONS_ORCHESTRATION_ID, GITHUB_JOB=nomatrix, newest Worker log belongs to shard (2)
+    mockDiagFixture(otherJobFixture)
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'nomatrix',
+      DD_GITHUB_JOB_NAME: 'nomatrix',
+    }
+    const mismatchContext = createMockContext() as BaseContext
+    expect(getGithubParallelJobTags(mismatchContext)).toEqual({})
+    expect(mismatchContext.stderr.toString()).toBe('')
+
+    // End-to-end probe: GITHUB_JOB unset
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      DD_GITHUB_JOB_NAME: 'nomatrix',
+    }
+    const unsetContext = createMockContext() as BaseContext
+    expect(getGithubParallelJobTags(unsetContext)).toEqual({})
+    expect(unsetContext.stderr.toString()).toBe('')
+  })
+
+  test('returns empty object on non-GitHub providers', () => {
+    process.env = {
+      GITLAB_CI: 'true',
+      ACTIONS_ORCHESTRATION_ID: 'plan.shard._1',
+    }
+    expect(getGithubParallelJobTags(createMockContext() as BaseContext)).toEqual({})
   })
 })
 
