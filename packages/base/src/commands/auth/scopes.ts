@@ -2,22 +2,17 @@
  * OAuth scopes requested by `datadog-ci auth login`, for each datadog-ci command scope that accepts the session.
  *
  * Keep this in sync with the endpoints called by those commands: a missing scope makes the API reject the request.
+ * OAuth clients can only request the scopes listed in https://docs.datadoghq.com/api/latest/scopes/: requesting any
+ * other permission fails the whole authorization. For this reason, `gate evaluate` (`quality_gates_evaluations_read`),
+ * `deployment gate` (`deployment_gates_evaluate`), and `deployment correlate-image` (`cd_visibility_read`) don't use
+ * the session, and `synthetics run-tests` can't read the default settings (`synthetics_default_settings_read`).
  */
 export const OAUTH_SCOPES_BY_COMMAND_SCOPE = {
-  // `deployment gate` (/api/v2/deployments/gates/evaluation) and `deployment correlate-image`.
-  deployment: ['cd_visibility_read', 'deployment_gates_evaluate'],
-  // `gate evaluate` (/api/v2/quality-gates/evaluate).
-  gate: ['quality_gates_evaluations_read'],
   // `sbom upload` (/api/v2/static-analysis-sca/dependencies).
   sbom: ['code_analysis_read'],
-  // `synthetics run-tests`, `deploy-tests`, `import-tests`, and `upload-application`: read and trigger tests,
-  // read the default settings, and use private locations.
-  synthetics: [
-    'synthetics_default_settings_read',
-    'synthetics_private_location_read',
-    'synthetics_read',
-    'synthetics_write',
-  ],
+  // `synthetics run-tests`, `deploy-tests`, `import-tests`, and `upload-application`: read, edit, and trigger tests,
+  // and use private locations.
+  synthetics: ['synthetics_private_location_read', 'synthetics_read', 'synthetics_write'],
 } as const satisfies Record<string, readonly string[]>
 
 export type OAuthCommandScope = keyof typeof OAUTH_SCOPES_BY_COMMAND_SCOPE
