@@ -4,22 +4,22 @@ import {PassThrough} from 'node:stream'
 import {parseCallbackUrl, readManualCallback, startCallbackServer, withTimeout} from '../callback'
 
 describe('OAuth callback', () => {
-  test('parses a successful localhost redirect', () => {
+  test('parses a successful 127.0.0.1 redirect', () => {
     expect(
       parseCallbackUrl(
-        'http://localhost:8000/oauth/callback?code=secret-code&state=expected&domain=datadoghq.eu',
+        'http://127.0.0.1:8000/oauth/callback?code=secret-code&state=expected&domain=datadoghq.eu',
         'expected'
       )
     ).toEqual({code: 'secret-code', domain: 'datadoghq.eu'})
   })
 
   test.each([
-    ['not a url', 'complete localhost'],
-    ['https://localhost:8000/oauth/callback?code=x&state=s', 'Expected an http://localhost'],
-    ['http://localhost:8000/wrong?code=x&state=s', 'ending in /oauth/callback'],
-    ['http://localhost:8000/oauth/callback?code=x&state=wrong', 'state did not match'],
-    ['http://localhost:8000/oauth/callback?state=s', 'authorization code'],
-    ['http://localhost:8000/oauth/callback?error=access_denied&error_description=No&state=s', 'denied: No'],
+    ['not a url', 'complete 127.0.0.1'],
+    ['https://127.0.0.1:8000/oauth/callback?code=x&state=s', 'Expected an http://127.0.0.1'],
+    ['http://127.0.0.1:8000/wrong?code=x&state=s', 'ending in /oauth/callback'],
+    ['http://127.0.0.1:8000/oauth/callback?code=x&state=wrong', 'state did not match'],
+    ['http://127.0.0.1:8000/oauth/callback?state=s', 'authorization code'],
+    ['http://127.0.0.1:8000/oauth/callback?error=access_denied&error_description=No&state=s', 'denied: No'],
   ])('rejects invalid callback %s', (url, message) => {
     expect(() => parseCallbackUrl(url, 's')).toThrow(message)
   })
@@ -40,9 +40,9 @@ describe('OAuth callback', () => {
     stdout.on('data', (chunk) => (output += chunk.toString()))
     const callback = readManualCallback(stdin, stdout, 'state')
     stdin.write('not-a-url\n')
-    stdin.write('http://localhost:8000/oauth/callback?code=code&state=state\n')
+    stdin.write('http://127.0.0.1:8000/oauth/callback?code=code&state=state\n')
     await expect(callback).resolves.toEqual({code: 'code', domain: undefined})
-    expect(output).toContain('complete localhost redirect URL')
+    expect(output).toContain('complete 127.0.0.1 redirect URL')
   })
 
   test('reports an explicitly busy port and releases a successful listener', async () => {

@@ -17,10 +17,10 @@ export const parseCallbackUrl = (value: string, expectedState: string): OAuthCal
   try {
     url = new URL(value.trim())
   } catch {
-    throw new Error('Enter the complete localhost redirect URL from your browser.')
+    throw new Error('Enter the complete 127.0.0.1 redirect URL from your browser.')
   }
-  if (url.protocol !== 'http:' || url.hostname !== 'localhost' || url.pathname !== CALLBACK_PATH) {
-    throw new Error(`Expected an http://localhost URL ending in ${CALLBACK_PATH}.`)
+  if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || url.pathname !== CALLBACK_PATH) {
+    throw new Error(`Expected an http://127.0.0.1 URL ending in ${CALLBACK_PATH}.`)
   }
   const error = url.searchParams.get('error')
   if (error) {
@@ -62,14 +62,14 @@ export const startCallbackServer = async (expectedState: string, selectedPort?: 
     rejectCallback = reject
   })
   const server = http.createServer((request, response) => {
-    const requestUrl = new URL(request.url || '/', 'http://localhost')
+    const requestUrl = new URL(request.url || '/', 'http://127.0.0.1')
     if (requestUrl.pathname !== CALLBACK_PATH) {
       response.writeHead(404).end('Not found')
 
       return
     }
     try {
-      const parsed = parseCallbackUrl(`http://localhost${request.url}`, expectedState)
+      const parsed = parseCallbackUrl(`http://127.0.0.1${request.url}`, expectedState)
       response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'})
       response.end('<!doctype html><title>Datadog CLI authenticated</title><p>You can close this window.</p>')
       resolveCallback(parsed)

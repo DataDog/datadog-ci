@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto'
 
 import {
   CALLBACK_PORTS,
-  REQUIRED_SCOPE,
+  DEFAULT_SCOPES,
   buildAuthorizationUrl,
   createPKCE,
   getRedirectUri,
@@ -18,12 +18,11 @@ describe('OAuth helpers', () => {
     expect(pkce.challenge).not.toContain('=')
   })
 
-  test('normalizes required and additional scopes', () => {
-    expect(normalizeScopes([' z_scope ', REQUIRED_SCOPE, '', 'a_scope', 'z_scope'])).toEqual([
-      'a_scope',
-      REQUIRED_SCOPE,
-      'z_scope',
-    ])
+  test('adds additional scopes to the default ones', () => {
+    expect(normalizeScopes([' z_scope ', 'synthetics_read', '', 'a_scope', 'z_scope'])).toEqual(
+      ['a_scope', ...DEFAULT_SCOPES, 'z_scope'].sort()
+    )
+    expect(normalizeScopes()).toEqual(DEFAULT_SCOPES)
   })
 
   test('resolves site using CLI, DATADOG_SITE, DD_SITE, then default', () => {
@@ -56,7 +55,7 @@ describe('OAuth helpers', () => {
       client_id: 'client',
       code_challenge: 'challenge',
       code_challenge_method: 'S256',
-      redirect_uri: 'http://localhost:8000/oauth/callback',
+      redirect_uri: 'http://127.0.0.1:8000/oauth/callback',
       response_type: 'code',
       scope: 'a b',
       state: 'state',
@@ -65,10 +64,10 @@ describe('OAuth helpers', () => {
 
   test('keeps the supported callback port list stable for DCR', () => {
     expect(CALLBACK_PORTS.map(getRedirectUri)).toEqual([
-      'http://localhost:8000/oauth/callback',
-      'http://localhost:8080/oauth/callback',
-      'http://localhost:8888/oauth/callback',
-      'http://localhost:9000/oauth/callback',
+      'http://127.0.0.1:8000/oauth/callback',
+      'http://127.0.0.1:8080/oauth/callback',
+      'http://127.0.0.1:8888/oauth/callback',
+      'http://127.0.0.1:9000/oauth/callback',
     ])
   })
 })

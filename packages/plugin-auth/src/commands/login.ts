@@ -13,7 +13,6 @@ import {
   createPKCE,
   createState,
   exchangeAuthorizationCode,
-  getCurrentUser,
   getRedirectUri,
   normalizeScopes,
   registerClient,
@@ -85,7 +84,7 @@ export class PluginCommand extends AuthLoginCommand {
       let manualController: AbortController | undefined
       if (manual) {
         this.context.stdout.write(
-          `Open this URL in a browser:\n\n${authorizationUrl}\n\nThe localhost page may fail to load. Copy its complete URL from the address bar and paste it here.\nPaste the complete redirect URL: `
+          `Open this URL in a browser:\n\n${authorizationUrl}\n\nThe 127.0.0.1 page may fail to load. Copy its complete URL from the address bar and paste it here.\nPaste the complete redirect URL: `
         )
         manualController = new AbortController()
         callbackPromise = Promise.race([
@@ -108,7 +107,6 @@ export class PluginCommand extends AuthLoginCommand {
         site: effectiveSite,
         verifier: pkce.verifier,
       })
-      const user = await getCurrentUser(effectiveSite, tokens.accessToken)
       await saveOAuthSession(
         {
           accessToken: tokens.accessToken,
@@ -118,12 +116,10 @@ export class PluginCommand extends AuthLoginCommand {
           scopes: tokens.scope,
           site: effectiveSite,
           tokenType: tokens.tokenType,
-          user,
         },
         (message) => this.context.stderr.write(`${message}\n`)
       )
-      const identity = user.email || user.name || 'your Datadog account'
-      this.context.stdout.write(`Authenticated as ${identity} on ${effectiveSite}.\n`)
+      this.context.stdout.write(`Authenticated on ${effectiveSite} with scopes: ${tokens.scope.join(', ')}.\n`)
 
       return 0
     } catch (error) {

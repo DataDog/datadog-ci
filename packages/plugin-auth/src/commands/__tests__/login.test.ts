@@ -4,7 +4,7 @@ import {createCommand} from '@datadog/datadog-ci-base/helpers/__tests__/testing-
 
 import {readManualCallback, startCallbackServer} from '../../callback'
 import {openBrowser, shouldOpenBrowser} from '../../environment'
-import {exchangeAuthorizationCode, getCurrentUser, registerClient} from '../../oauth'
+import {exchangeAuthorizationCode, registerClient} from '../../oauth'
 import {saveOAuthSession} from '../../storage'
 import {PluginCommand} from '../login'
 
@@ -19,7 +19,6 @@ vi.mock('../../oauth', async () => ({
   createPKCE: vi.fn(() => ({challenge: 'challenge', verifier: 'verifier'})),
   createState: vi.fn(() => 'state'),
   exchangeAuthorizationCode: vi.fn(),
-  getCurrentUser: vi.fn(),
   registerClient: vi.fn(),
 }))
 vi.mock('../../storage', () => ({saveOAuthSession: vi.fn()}))
@@ -29,7 +28,6 @@ const mockStartCallbackServer = startCallbackServer as MockedFunction<typeof sta
 const mockOpenBrowser = openBrowser as MockedFunction<typeof openBrowser>
 const mockShouldOpenBrowser = shouldOpenBrowser as MockedFunction<typeof shouldOpenBrowser>
 const mockExchangeAuthorizationCode = exchangeAuthorizationCode as MockedFunction<typeof exchangeAuthorizationCode>
-const mockGetCurrentUser = getCurrentUser as MockedFunction<typeof getCurrentUser>
 const mockRegisterClient = registerClient as MockedFunction<typeof registerClient>
 const mockSaveOAuthSession = saveOAuthSession as MockedFunction<typeof saveOAuthSession>
 
@@ -47,10 +45,9 @@ describe('auth login command', () => {
       accessToken: 'access-secret',
       expiresIn: 3600,
       refreshToken: 'refresh-secret',
-      scope: ['user_self_profile_read'],
+      scope: ['synthetics_read'],
       tokenType: 'Bearer',
     })
-    mockGetCurrentUser.mockResolvedValue({email: 'person@example.com', name: 'Person'})
     mockSaveOAuthSession.mockResolvedValue(undefined)
     mockOpenBrowser.mockResolvedValue(undefined)
     mockShouldOpenBrowser.mockReturnValue(true)
@@ -58,22 +55,22 @@ describe('auth login command', () => {
 
   afterEach(() => vi.clearAllMocks())
 
-  test('opens the browser, validates the user, persists the session, and cleans up', async () => {
+  test('opens the browser, persists the session, and cleans up', async () => {
     const command = createCommand(PluginCommand)
     await expect(command.execute()).resolves.toBe(0)
     expect(mockOpenBrowser).toHaveBeenCalledWith(expect.stringContaining('/oauth2/v1/authorize?'))
-    expect(mockGetCurrentUser).toHaveBeenCalledWith('datadoghq.com', 'access-secret')
+    expect(mockRegisterClient).toHaveBeenCalledWith('datadoghq.com', 'http://127.0.0.1:8000/oauth/callback')
     expect(mockSaveOAuthSession).toHaveBeenCalledWith(
       expect.objectContaining({
         clientId: 'client',
+        scopes: ['synthetics_read'],
         site: 'datadoghq.com',
-        user: {email: 'person@example.com', name: 'Person'},
       }),
       expect.any(Function)
     )
     expect(close).toHaveBeenCalled()
     const output = `${command.context.stdout.toString()}${command.context.stderr.toString()}`
-    expect(output).toContain('Authenticated as person@example.com on datadoghq.com')
+    expect(output).toContain('Authenticated on datadoghq.com with scopes: synthetics_read')
     expect(output).not.toContain('access-secret')
     expect(output).not.toContain('refresh-secret')
   })
@@ -89,7 +86,7 @@ describe('auth login command', () => {
     expect(mockExchangeAuthorizationCode).toHaveBeenCalledWith(
       expect.objectContaining({code: 'manual-code', site: 'datadoghq.eu'})
     )
-    expect(command.context.stdout.toString()).toContain('The localhost page may fail to load')
+    expect(command.context.stdout.toString()).toContain('The 127.0.0.1 page may fail to load')
   })
 
   test('falls back to pasted callback input when opening the browser fails', async () => {

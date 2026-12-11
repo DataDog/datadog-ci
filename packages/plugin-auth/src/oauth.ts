@@ -8,7 +8,8 @@ import {datadogRoute} from '@datadog/datadog-ci-base/helpers/request/datadog-rou
 
 export const CALLBACK_PATH = '/oauth/callback'
 export const CALLBACK_PORTS = [8000, 8080, 8888, 9000]
-export const REQUIRED_SCOPE = 'user_self_profile_read'
+/** Scopes requested by default: the Synthetics commands accept an OAuth access token. Add more with `--scope`. */
+export const DEFAULT_SCOPES = ['synthetics_private_location_read', 'synthetics_read', 'synthetics_write']
 
 export interface OAuthTokens {
   accessToken: string
@@ -41,8 +42,10 @@ export const resolveSite = (site?: string, env: NodeJS.ProcessEnv = process.env)
   return resolved
 }
 
-export const normalizeScopes = (scopes: string[] = []): string[] =>
-  [...new Set([REQUIRED_SCOPE, ...scopes.map((scope) => scope.trim()).filter(Boolean)])].sort()
+const uniqueSortedScopes = (scopes: string[]): string[] =>
+  [...new Set(scopes.map((scope) => scope.trim()).filter(Boolean))].sort()
+
+export const normalizeScopes = (scopes: string[] = []): string[] => uniqueSortedScopes([...DEFAULT_SCOPES, ...scopes])
 
 export const createPKCE = () => {
   const verifier = randomBytes(48).toString('base64url')
@@ -55,7 +58,8 @@ export const createPKCE = () => {
 
 export const createState = () => randomBytes(32).toString('base64url')
 
-export const getRedirectUri = (port: number) => `http://localhost:${port}${CALLBACK_PATH}`
+// Datadog allows these loopback redirect URIs for dynamically registered clients: use 127.0.0.1, not localhost.
+export const getRedirectUri = (port: number) => `http://127.0.0.1:${port}${CALLBACK_PATH}`
 
 export const buildAuthorizationUrl = (input: {
   challenge: string
@@ -79,19 +83,13 @@ export const buildAuthorizationUrl = (input: {
   return url.toString()
 }
 
-export const registerClient = async (site: string, selectedRedirectUri?: string): Promise<string> => {
-  const redirectUris = [
-    ...CALLBACK_PORTS.map(getRedirectUri),
-    ...(selectedRedirectUri ? [selectedRedirectUri] : []),
-  ].filter((value, index, values) => values.indexOf(value) === index)
+export const registerClient = async (site: string, redirectUri: string): Promise<string> => {
   const response = await httpRequest<DCRResponse>({
     baseURL: getApiUrl(site),
     data: {
       client_name: 'datadog-ci',
       grant_types: ['authorization_code', 'refresh_token'],
-      redirect_uris: redirectUris,
-      response_types: ['code'],
-      token_endpoint_auth_method: 'none',
+      redirect_uris: [redirectUri],
     },
     dispatcher: getProxyDispatcher(),
     method: 'POST',
@@ -112,7 +110,7 @@ const tokenRequest = async (site: string, params: URLSearchParams): Promise<Toke
     dispatcher: getProxyDispatcher(),
     headers: {'Content-Type': 'application/x-www-form-urlencoded'},
     method: 'POST',
-    url: datadogRoute('/oauth2/v1/token'),
+    url: datadogRoute('/api/v2/oauth2/token'),
   })
 
   return response.data
@@ -128,7 +126,7 @@ const normalizeTokens = (tokens: TokenResponse, previousRefreshToken?: string): 
     accessToken: tokens.access_token,
     expiresIn: tokens.expires_in,
     refreshToken,
-    scope: normalizeScopes((tokens.scope || '').split(' ')),
+    scope: uniqueSortedScopes((tokens.scope || '').split(' ')),
     tokenType: tokens.token_type,
   }
 }
@@ -169,16 +167,3 @@ export const refreshAccessToken = async (input: {
     ),
     input.refreshToken
   )
-
-export const getCurrentUser = async (site: string, accessToken: string): Promise<{email?: string; name?: string}> => {
-  type UserAttributes = {email?: string; name?: string}
-  const response = await httpRequest<{data?: {attributes?: UserAttributes}; attributes?: UserAttributes}>({
-    baseURL: getApiUrl(site),
-    dispatcher: getProxyDispatcher(),
-    headers: {Authorization: `Bearer ${accessToken}`},
-    url: datadogRoute('/api/v2/users/me'),
-  })
-  const attributes: UserAttributes = response.data?.data?.attributes || response.data?.attributes || {}
-
-  return {email: attributes.email, name: attributes.name}
-}

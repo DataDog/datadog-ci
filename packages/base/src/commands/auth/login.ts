@@ -32,7 +32,7 @@ export class AuthLoginCommand extends BaseCommand {
     details: `
       Opens Datadog in your browser and stores an OAuth session in your operating system keychain,
       or in a protected configuration file when no keychain is available (for example in the standalone binary).
-      In a cloud shell or headless terminal, prints a URL and accepts the final localhost redirect URL on stdin.
+      In a cloud shell or headless terminal, prints a URL and accepts the final 127.0.0.1 redirect URL on stdin.
     `,
     examples: [
       ['Log in with the default site and scopes', 'datadog-ci auth login'],
