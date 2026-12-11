@@ -25,7 +25,7 @@ describe('getTestsFromSearchQuery', () => {
     }
     const config = {defaultTestOverrides: {}, testSearchQuery: ''}
 
-    const result = await getTestsFromSearchQuery(api as any, config)
+    const result = await getTestsFromSearchQuery(api as any, config, mockReporter)
 
     expect(result).toEqual([])
   })
@@ -36,9 +36,37 @@ describe('getTestsFromSearchQuery', () => {
     }
     const config = {defaultTestOverrides: {}, testSearchQuery: 'my search query'}
 
-    const result = await getTestsFromSearchQuery(api as any, config)
+    const result = await getTestsFromSearchQuery(api as any, config, mockReporter)
 
     expect(result).toEqual([])
+  })
+
+  it('should send a legacy query in its normalized form and warn once', async () => {
+    const api = {
+      searchTests: jest.fn().mockResolvedValue({tests: [{public_id: 'aaa-bbb-ccc'}]}),
+    }
+    const reporter = {...mockReporter, log: jest.fn()}
+    const config = {defaultTestOverrides: {}, testSearchQuery: 'tag:team:unicorn [TO_DELETE]'}
+
+    const result = await getTestsFromSearchQuery(api as any, config, reporter)
+
+    expect(api.searchTests).toHaveBeenCalledWith('tag:"team:unicorn" \\[TO_DELETE\\]')
+    expect(reporter.log).toHaveBeenCalledTimes(1)
+    expect(reporter.log.mock.calls[0][0]).toContain('tag:"team:unicorn" \\[TO_DELETE\\]')
+    expect(result).toEqual([{id: 'aaa-bbb-ccc', suite: 'Query: tag:team:unicorn [TO_DELETE]', testOverrides: {}}])
+  })
+
+  it('should send a valid query unchanged without warning', async () => {
+    const api = {
+      searchTests: jest.fn().mockResolvedValue({tests: []}),
+    }
+    const reporter = {...mockReporter, log: jest.fn()}
+    const config = {defaultTestOverrides: {}, testSearchQuery: 'team:unicorn tag:"managedBy:terraform"'}
+
+    await getTestsFromSearchQuery(api as any, config, reporter)
+
+    expect(api.searchTests).toHaveBeenCalledWith('team:unicorn tag:"managedBy:terraform"')
+    expect(reporter.log).not.toHaveBeenCalled()
   })
 })
 
