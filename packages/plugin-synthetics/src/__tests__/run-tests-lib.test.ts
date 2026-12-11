@@ -415,6 +415,43 @@ describe('run-test', () => {
       expect(stopTunnelSpy).toHaveBeenCalledTimes(1)
     })
 
+    test('runTests throws with a hint when application keys are rejected', async () => {
+      vi.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
+        Promise.resolve({
+          testPlan: [
+            {
+              test: {options: {ci: {executionRule: ExecutionRule.BLOCKING}}, public_id: 'publicId'} as any,
+              testOverrides: {public_id: 'publicId'} as any,
+              executionRule: ExecutionRule.BLOCKING,
+            },
+          ],
+          initialSummary: utils.createInitialSummary(),
+        })
+      )
+
+      const apiHelper = {
+        triggerTests: vi.fn(() => {
+          throw getRequestError(403, {
+            errors: [
+              "Application keys can't make this request. Use a personal or service access token, or OAuth, instead.",
+            ],
+          })
+        }),
+      }
+
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      await expect(runTests.executeTests(mockReporter, {...ciConfig, publicIds: ['publicId']})).rejects.toThrow(
+        new CriticalError(
+          'TRIGGER_TESTS_FAILED',
+          '[publicId] Failed to trigger tests: query on https://app.datadoghq.com/example returned: ' +
+            '"Application keys can\'t make this request. Use a personal or service access token, or OAuth, instead."\n\n' +
+            'Use a personal or service access token (PAT/SAT) instead of an application key: ' +
+            'set it in DD_ACCESS_TOKEN or --accessToken, or in place of the application key in DD_APP_KEY or --appKey.\n' +
+            'See https://docs.datadoghq.com/account_management/personal-access-tokens/\n'
+        )
+      )
+    })
+
     test('waitForResults throws', async () => {
       const location = {
         display_name: 'us1',

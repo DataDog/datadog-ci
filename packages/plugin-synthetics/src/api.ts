@@ -71,6 +71,15 @@ export const extractUnauthorizedTestPublicIds = (requestError: RequestError): Se
   return new Set(matchResult)
 }
 
+// Returned with a 403 when an application key is used on an endpoint that requires an access token (PAT, SAT or OAuth).
+const isAccessTokenRequiredError = (message: unknown) =>
+  typeof message === 'string' && message.includes("Application keys can't make this request")
+
+const ACCESS_TOKEN_REQUIRED_HINT =
+  '\nUse a personal or service access token (PAT/SAT) instead of an application key: ' +
+  'set it in DD_ACCESS_TOKEN or --accessToken, or in place of the application key in DD_APP_KEY or --appKey.' +
+  '\nSee https://docs.datadoghq.com/account_management/personal-access-tokens/'
+
 export const formatBackendErrors = (requestError: RequestError, scopeName?: string) => {
   if (requestError.response?.data?.errors) {
     const serverHead = `query on ${requestError.config?.baseURL}${requestError.config?.url} returned:`
@@ -85,8 +94,12 @@ export const formatBackendErrors = (requestError: RequestError, scopeName?: stri
       reportMessage.push(`error querying ${requestError.config?.baseURL}${requestError.config?.url}`)
     }
 
-    if (requestError.response.status === 403 && scopeName) {
-      reportMessage.push(`Is the App key granted the ${scopeName} scope?`)
+    if (requestError.response.status === 403) {
+      if (errors.some(isAccessTokenRequiredError)) {
+        reportMessage.push(ACCESS_TOKEN_REQUIRED_HINT)
+      } else if (scopeName) {
+        reportMessage.push(`Is the App key granted the ${scopeName} scope?`)
+      }
     }
 
     return reportMessage.join('\n')
