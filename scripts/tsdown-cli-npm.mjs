@@ -11,6 +11,8 @@ import {
   createOutputOptions,
   createQuickjsWasmInlining,
   formatBundleSizeMb,
+  getAllPluginExternalPatterns,
+  readRootMeta,
   summarizeBundle,
   writeLegalFiles,
 } from './tsdown-shared.mjs'
@@ -37,7 +39,7 @@ try {
     outputOptions: createOutputOptions(),
     deps: {
       alwaysBundle: [/.*/],
-      neverBundle: ['cpu-features'],
+      neverBundle: ['cpu-features', ...getAllPluginExternalPatterns(await readRootMeta())],
       onlyBundle: false,
     },
     plugins: [

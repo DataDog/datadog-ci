@@ -13,7 +13,9 @@ import {
   createOutputOptions,
   createQuickjsWasmInlining,
   formatBundleSizeMb,
+  getPluginExternalPatterns,
   summarizeBundle,
+  toPackagePrefixRegExp,
   writeLegalFiles,
 } from './tsdown-shared.mjs'
 
@@ -112,7 +114,7 @@ try {
     outputOptions: createOutputOptions(),
     deps: {
       alwaysBundle: [/.*/],
-      neverBundle: ['cpu-features'],
+      neverBundle: ['cpu-features', ...getPluginExternalPatterns(rootMeta, pluginName)],
       onlyBundle: false,
     },
     plugins: [createQuickjsWasmInlining()],
@@ -131,9 +133,7 @@ try {
           ...buildOptions.deps,
           neverBundle: [
             ...buildOptions.deps.neverBundle,
-            ...extraBundleExternalPatterns.map(
-              (prefix) => new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
-            ),
+            ...extraBundleExternalPatterns.map(toPackagePrefixRegExp),
           ],
         }
       : buildOptions.deps

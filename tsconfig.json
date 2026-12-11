@@ -10,6 +10,7 @@
     {"path": "./packages/datadog-ci"},
     {"path": "./packages/ci-visibility"},
     {"path": "./packages/plugin-aas"},
+    {"path": "./packages/plugin-auth"},
     {"path": "./packages/plugin-cloud-run"},
     {"path": "./packages/plugin-container-app"},
     {"path": "./packages/plugin-coverage"},

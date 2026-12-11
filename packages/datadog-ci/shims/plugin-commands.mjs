@@ -11,6 +11,7 @@ export const builtinPluginCommands = {
 
 export const allPluginCommands = {
   'aas': ['instrument', 'uninstrument'],
+  'auth': ['login'],
   'cloud-run': ['flare', 'instrument', 'uninstrument'],
   'container-app': ['instrument', 'uninstrument'],
   'coverage': ['upload'],
