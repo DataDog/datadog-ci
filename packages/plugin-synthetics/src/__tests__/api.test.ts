@@ -9,11 +9,12 @@ import type {PollResult, RawPollResult, ServerResult, ServerTrigger, Test, TestP
 import type {RecursivePartial} from '../utils/internal'
 import type {AddressInfo} from 'net'
 
-import {getRequestError} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+import {getRequestError, MOCK_BASE_URL} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import * as requestModule from '@datadog/datadog-ci-base/helpers/request'
 import {RequestError} from '@datadog/datadog-ci-base/helpers/request'
+import {thirdParty} from '@datadog/datadog-ci-base/helpers/request/third-party'
 
-import {apiConstructor, formatBackendErrors, getApiHelper} from '../api'
+import {apiConstructor, extractUnauthorizedTestPublicIds, formatBackendErrors, getApiHelper} from '../api'
 import {ExecutionRule} from '../interfaces'
 import {MAX_TESTS_TO_TRIGGER} from '../test'
 import * as internalUtils from '../utils/internal'
@@ -668,14 +669,14 @@ describe('formatBackendErrors', () => {
   test('backend error - single error', () => {
     const backendError = getRequestError(500, {errors: ['single error']})
     expect(formatBackendErrors(backendError)).toBe(
-      'query on https://app.datadoghq.com/example returned: "single error"'
+      'query on https://app.datadoghq.com/example returned 500: "single error"'
     )
   })
 
   test('backend error - multiple errors', () => {
     const backendError = getRequestError(500, {errors: ['error 1', 'error 2']})
     expect(formatBackendErrors(backendError)).toBe(
-      'query on https://app.datadoghq.com/example returned:\n  - error 1\n  - error 2'
+      'query on https://app.datadoghq.com/example returned 500:\n  - error 1\n  - error 2'
     )
   })
 
@@ -687,7 +688,95 @@ describe('formatBackendErrors', () => {
   test('missing scope error', () => {
     const requestError = getRequestError(403, {errors: ['Forbidden', 'Failed permission authorization checks']})
     expect(formatBackendErrors(requestError, 'synthetics_default_settings_read')).toBe(
-      'query on https://app.datadoghq.com/example returned:\n  - Forbidden\n  - Failed permission authorization checks\nIs the App key granted the synthetics_default_settings_read scope?'
+      'query on https://app.datadoghq.com/example returned 403:\n  - Forbidden\n  - Failed permission authorization checks\nIs the App key granted the synthetics_default_settings_read scope?'
     )
+  })
+
+  describe('JSON:API errors', () => {
+    const accessTokenRequiredError = {
+      status: '403',
+      code: 'access_token_required',
+      title: 'Forbidden',
+      detail: "Application keys can't make this request. Use a personal or service access token, or OAuth, instead.",
+    }
+    const accessTokenRequiredHint =
+      'Use a personal or service access token (PAT/SAT) instead of an application key: ' +
+      'set it in DD_ACCESS_TOKEN or --accessToken, or in place of the application key in DD_APP_KEY. ' +
+      'See https://docs.datadoghq.com/account_management/personal-access-tokens/'
+
+    const getJsonApiRequestError = (status: number, data: unknown) =>
+      new RequestError(
+        `Request failed with status code ${status}`,
+        {baseURL: MOCK_BASE_URL, url: thirdParty('example')},
+        {data, status, statusText: ''}
+      )
+
+    test('single error object', () => {
+      const requestError = getJsonApiRequestError(403, accessTokenRequiredError)
+      expect(formatBackendErrors(requestError)).toBe(
+        'query on https://app.datadoghq.com/example returned 403: "Forbidden: Application keys can\'t make this request. Use a personal or service access token, or OAuth, instead."\n' +
+          accessTokenRequiredHint
+      )
+    })
+
+    test('errors array of objects', () => {
+      const requestError = getJsonApiRequestError(403, {errors: [accessTokenRequiredError]})
+      expect(formatBackendErrors(requestError, 'synthetics_default_settings_read')).toBe(
+        'query on https://app.datadoghq.com/example returned 403: "Forbidden: Application keys can\'t make this request. Use a personal or service access token, or OAuth, instead."\n' +
+          accessTokenRequiredHint
+      )
+    })
+
+    test('error object with only some fields', () => {
+      const requestError = getJsonApiRequestError(400, {errors: [{title: 'Bad Request'}, {code: 'some_code'}]})
+      expect(formatBackendErrors(requestError)).toBe(
+        'query on https://app.datadoghq.com/example returned 400:\n  - Bad Request\n  - some_code'
+      )
+    })
+
+    test('no hint for other 403 errors', () => {
+      const requestError = getJsonApiRequestError(403, {
+        errors: [
+          {status: '403', code: 'forbidden', title: 'Forbidden', detail: 'Failed permission authorization checks'},
+        ],
+      })
+      expect(formatBackendErrors(requestError)).toBe(
+        'query on https://app.datadoghq.com/example returned 403: "Forbidden: Failed permission authorization checks"'
+      )
+    })
+
+    test('body without errors', () => {
+      const requestError = getJsonApiRequestError(403, '<html>Forbidden</html>')
+      expect(formatBackendErrors(requestError)).toBe(
+        'could not query https://app.datadoghq.com/example\nRequest failed with status code 403'
+      )
+    })
+  })
+})
+
+describe('extractUnauthorizedTestPublicIds', () => {
+  const message = "Cannot write tests or results (test ids: ['aaa-aaa-aaa', 'bbb-bbb-bbb'])"
+
+  test('errors array of strings', () => {
+    const requestError = getRequestError(403, {errors: [message]})
+    expect(extractUnauthorizedTestPublicIds(requestError)).toStrictEqual(new Set(['aaa-aaa-aaa', 'bbb-bbb-bbb']))
+  })
+
+  test('errors array of JSON:API objects', () => {
+    const requestError = new RequestError(
+      'Request failed with status code 403',
+      {baseURL: MOCK_BASE_URL, url: thirdParty('example')},
+      {
+        data: {errors: [{code: 'access_token_required', title: 'Forbidden'}, {detail: message}]},
+        status: 403,
+        statusText: '',
+      }
+    )
+    expect(extractUnauthorizedTestPublicIds(requestError)).toStrictEqual(new Set(['aaa-aaa-aaa', 'bbb-bbb-bbb']))
+  })
+
+  test('no unauthorized tests', () => {
+    const requestError = getRequestError(403, {errors: ['Forbidden']})
+    expect(extractUnauthorizedTestPublicIds(requestError)).toBeUndefined()
   })
 })

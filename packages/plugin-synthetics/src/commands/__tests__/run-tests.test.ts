@@ -1372,7 +1372,7 @@ describe('run-tests', () => {
       expect(writeMock).toHaveBeenNthCalledWith(2, '[bbb-bbb-bbb] Found test "bbb-bbb-bbb" (1 test override)\n')
       expect(writeMock).toHaveBeenNthCalledWith(
         3,
-        '[for-bid-den] Test not authorized: query on https://app.datadoghq.com/tests/for-bid-den returned: "Forbidden"\n\n'
+        '[for-bid-den] Test not authorized: query on https://app.datadoghq.com/tests/for-bid-den returned 403: "Forbidden"\n\n'
       )
       expect(writeMock).toHaveBeenNthCalledWith(4, expect.stringContaining('Not implemented'))
     })

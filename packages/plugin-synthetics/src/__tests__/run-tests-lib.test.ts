@@ -4,7 +4,9 @@ import os from 'os'
 
 import type {Suite} from '../interfaces'
 
-import {getRequestError} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+import {getRequestError, MOCK_BASE_URL} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+import {RequestError} from '@datadog/datadog-ci-base/helpers/request'
+import {thirdParty} from '@datadog/datadog-ci-base/helpers/request/third-party'
 import * as ciUtils from '@datadog/datadog-ci-base/helpers/utils'
 
 import * as api from '../api'
@@ -277,7 +279,7 @@ describe('run-test', () => {
       ).rejects.toThrow(
         new CriticalError(
           'UNAVAILABLE_TEST_CONFIG',
-          'Failed to get test: query on https://app.datadoghq.com/example returned: "Some message"\n'
+          'Failed to get test: query on https://app.datadoghq.com/example returned 502: "Some message"\n'
         )
       )
     })
@@ -409,10 +411,58 @@ describe('run-test', () => {
       ).rejects.toThrow(
         new CriticalError(
           'TRIGGER_TESTS_FAILED',
-          '[publicId] Failed to trigger tests: query on https://app.datadoghq.com/example returned: "Bad Gateway"\n'
+          '[publicId] Failed to trigger tests: query on https://app.datadoghq.com/example returned 502: "Bad Gateway"\n'
         )
       )
       expect(stopTunnelSpy).toHaveBeenCalledTimes(1)
+    })
+
+    test('runTests throws with a hint when application keys are rejected', async () => {
+      vi.spyOn(testUtils, 'getTestsToTrigger').mockReturnValue(
+        Promise.resolve({
+          testPlan: [
+            {
+              test: {options: {ci: {executionRule: ExecutionRule.BLOCKING}}, public_id: 'publicId'} as any,
+              testOverrides: {public_id: 'publicId'} as any,
+              executionRule: ExecutionRule.BLOCKING,
+            },
+          ],
+          initialSummary: utils.createInitialSummary(),
+        })
+      )
+
+      const apiHelper = {
+        triggerTests: vi.fn(() => {
+          // Body returned by the trigger endpoint when application keys are rejected.
+          throw new RequestError(
+            'Request failed with status code 403',
+            {baseURL: MOCK_BASE_URL, url: thirdParty('example')},
+            {
+              data: {
+                status: '403',
+                code: 'access_token_required',
+                title: 'Forbidden',
+                detail:
+                  "Application keys can't make this request. Use a personal or service access token, or OAuth, instead.",
+              },
+              status: 403,
+              statusText: 'Forbidden',
+            }
+          )
+        }),
+      }
+
+      vi.spyOn(api, 'getApiHelper').mockImplementation(() => apiHelper as any)
+      await expect(runTests.executeTests(mockReporter, {...ciConfig, publicIds: ['publicId']})).rejects.toThrow(
+        new CriticalError(
+          'TRIGGER_TESTS_FAILED',
+          '[publicId] Failed to trigger tests: query on https://app.datadoghq.com/example returned 403: ' +
+            '"Forbidden: Application keys can\'t make this request. Use a personal or service access token, or OAuth, instead."\n' +
+            'Use a personal or service access token (PAT/SAT) instead of an application key: ' +
+            'set it in DD_ACCESS_TOKEN or --accessToken, or in place of the application key in DD_APP_KEY. ' +
+            'See https://docs.datadoghq.com/account_management/personal-access-tokens/\n'
+        )
+      )
     })
 
     test('waitForResults throws', async () => {
@@ -456,7 +506,7 @@ describe('run-test', () => {
       ).rejects.toThrow(
         new CriticalError(
           'POLL_RESULTS_FAILED',
-          'Failed to poll results: query on https://app.datadoghq.com/example returned: "Bad Gateway"\n'
+          'Failed to poll results: query on https://app.datadoghq.com/example returned 502: "Bad Gateway"\n'
         )
       )
       expect(stopTunnelSpy).toHaveBeenCalledTimes(1)
