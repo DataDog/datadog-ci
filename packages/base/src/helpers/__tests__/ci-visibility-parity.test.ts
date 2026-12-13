@@ -1,10 +1,17 @@
-import {copyFileSync, mkdtempSync, mkdirSync, rmSync} from 'node:fs'
+import {copyFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
 import type {BaseContext} from 'clipanion'
 
-import {getGithubJobIDFromLogs, getGithubJobNameFromLogs, getGithubStepInfoFromLogs} from '../ci'
+import {
+  CI_LEVELS,
+  enrichCIEnvFromGithubLogs,
+  getCISpanTags,
+  getGithubJobIDFromLogs,
+  getGithubJobNameFromLogs,
+  getGithubStepInfoFromLogs,
+} from '../ci'
 
 import {createMockContext} from './testing-tools'
 
@@ -35,6 +42,60 @@ describe('CLI and SDK GitHub metadata parity', () => {
   })
 
   const standard = {jobName: 'Build (linux)', jobId: '200', stepIndex: 1}
+
+  const decoy = {k: 'other_numeric', v: 999}
+  const wrapped = {d: [decoy, {k: 'check_run_id', v: {t: 4, n: 200}}]}
+
+  test.each([
+    {name: 'unrelated number before wrapped ID', job: wrapped, expected: '200'},
+    {name: 'no ID', job: {d: [decoy]}, expected: undefined},
+    {name: 'no orchestration and wrong job', job: wrapped, otherJob: true, expected: undefined},
+    {name: 'zero', job: {check_run_id: 0}, expected: undefined},
+    {name: 'unsafe JS number', job: {check_run_id: 2 ** 53}, expected: undefined},
+    {
+      name: 'wrapped string at int64 max',
+      job: {d: [{k: 'check_run_id', v: {s: '9223372036854775807'}}]},
+      expected: '9223372036854775807',
+    },
+    {name: 'overflow', job: {check_run_id: '9223372036854775808'}, expected: undefined},
+    {name: 'valid override', job: wrapped, override: '300', expected: '300'},
+    ...['abc', '0', '9223372036854775808'].map((override) => ({
+      name: 'invalid override ' + override,
+      job: wrapped,
+      override,
+      expected: '200',
+    })),
+  ])('check-run ID: $name', ({job, override, otherJob, expected}) => {
+    const diagnostic = join(root, '_diag')
+    mkdirSync(diagnostic)
+    const orchestration = 'plan.build.default'
+    const message = {
+      jobDisplayName: 'Build',
+      variables: {
+        'system.orchestrationId': {value: orchestration},
+        'system.github.job': {value: otherJob ? 'other' : 'build'},
+      },
+      contextData: {job},
+    }
+    writeFileSync(join(diagnostic, 'Worker_20260101.log'), 'Job message: ' + JSON.stringify(message) + '\ntrailing log')
+    const explicit: Record<string, string> = override === undefined ? {} : {JOB_CHECK_RUN_ID: override}
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'build',
+      RUNNER_TEMP: join(root, '_work', '_temp'),
+      ...(otherJob ? {} : {ACTIONS_ORCHESTRATION_ID: orchestration}),
+      ...explicit,
+    }
+    const context = createMockContext() as BaseContext
+    enrichCIEnvFromGithubLogs(context, CI_LEVELS.JOB, explicit)
+    expect(explicit.JOB_CHECK_RUN_ID).toBe(expected)
+    const logged = getGithubJobIDFromLogs(context)
+    expect(logged).toBe(override === undefined ? expected : '200')
+    const sdk = createGithubContext(process.env)()
+    expect(sdk.ciEnv.JOB_CHECK_RUN_ID).toBe(expected)
+    expect(sdk.tags['ci.job.id']).toBe(expected ?? 'build')
+    expect(getCISpanTags(undefined, logged)?.['ci.job.id']).toBe(sdk.tags['ci.job.id'])
+  })
 
   test.each([
     {name: 'standard job', fixture: 'basic', expected: standard},

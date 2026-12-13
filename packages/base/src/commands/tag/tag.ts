@@ -19,7 +19,13 @@ import {toBoolean} from '../../helpers/env'
 import {enableFips} from '../../helpers/fips'
 import {datadogRoute} from '../../helpers/request/datadog-route'
 import {retryRequest} from '../../helpers/retry'
-import {parseTags, parseTagsFile} from '../../helpers/tags'
+import {
+  CI_JOB_GROUP,
+  CI_JOB_PARALLEL_NODE_INDEX,
+  CI_JOB_PARALLEL_NODE_TOTAL,
+  parseTags,
+  parseTagsFile,
+} from '../../helpers/tags'
 import {getApiHostForSite, getRequestBuilder} from '../../helpers/utils'
 
 export class TagCommand extends BaseCommand {
@@ -115,12 +121,11 @@ export class TagCommand extends BaseCommand {
       ...tagsFromFile,
     }
 
-    if (Object.keys(tags).length === 0) {
-      this.context.stderr.write(
-        `${chalk.red.bold(
-          '[ERROR]'
-        )} DD_TAGS environment variable, --tags or --tags-file command line argument is required\n`
-      )
+    const missingTagsError = 'DD_TAGS environment variable, --tags or --tags-file command line argument is required'
+    // `--level job` alone may rely on automatic GitHub matrix tags; it still fails below if none are derived.
+    const jobOnly = levels.length === 1 && levels[0] === CI_LEVELS.JOB
+    if (Object.keys(tags).length === 0 && !jobOnly) {
+      this.context.stderr.write(`${chalk.red.bold('[ERROR]')} ${missingTagsError}\n`)
 
       return 1
     }
@@ -132,13 +137,19 @@ export class TagCommand extends BaseCommand {
       // For GitHub Actions job spans, auto-derived matrix parallelization tags are
       // added as defaults; explicit user tags take precedence for any overlapping key.
       const anyFailed = await processLevels(this.context, levels, ciEnv, (levelEnv, levelNumber, cache) => {
-        const levelTags =
-          levelNumber === LEVEL_TO_NUMBER[CI_LEVELS.JOB]
-            ? {
-                ...getGithubParallelJobTags(this.context, cache),
-                ...tags,
-              }
-            : tags
+        let levelTags = tags
+        if (levelNumber === LEVEL_TO_NUMBER[CI_LEVELS.JOB]) {
+          const autoTags = getGithubParallelJobTags(this.context, cache)
+          // Automatic positions belong to the automatic group: drop them when an explicit group differs.
+          if (tags[CI_JOB_GROUP] !== undefined && tags[CI_JOB_GROUP] !== autoTags[CI_JOB_GROUP]) {
+            delete autoTags[CI_JOB_PARALLEL_NODE_INDEX]
+            delete autoTags[CI_JOB_PARALLEL_NODE_TOTAL]
+          }
+          levelTags = {...autoTags, ...tags}
+        }
+        if (Object.keys(levelTags).length === 0) {
+          throw new Error(missingTagsError)
+        }
 
         return this.sendTags(levelEnv, levelNumber, provider, levelTags)
       })

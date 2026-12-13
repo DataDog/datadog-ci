@@ -172,7 +172,8 @@ describe('GitHub context', () => {
     })
   })
 
-  test('does not construct a job URL from an invalid explicit ID', () => {
+  test('does not construct a job URL from an invalid explicit ID without diagnostic data', () => {
+    fs.rmSync(data.diagnostic, {recursive: true})
     data.env.JOB_CHECK_RUN_ID = 'build'
     delete data.env.GITHUB_SHA
     const context = createGithubContext(data.env)()

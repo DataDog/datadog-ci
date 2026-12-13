@@ -26,7 +26,7 @@ export const fixture = () => {
     const log = `Job message: ${JSON.stringify({
       jobDisplayName: jobName,
       contextData: {job: {d: [{k: 'check_run_id', v: 200}]}},
-      variables: {'system.orchestrationId': {value: orchestration}},
+      variables: {'system.orchestrationId': {value: orchestration}, 'system.github.job': {value: 'build'}},
       steps: [
         {contextName: 'checkout'},
         {contextName: 'compile', displayName: 'Compile [sources]'},

@@ -2062,6 +2062,28 @@ describe('GitHub Actions parallel job tags', () => {
     })
   })
 
+  test('skips caller-only inference when the display name (call depth) is unknown', () => {
+    // Without a display name, `outer.first` may be a matrix caller leg or a nested non-matrix caller:
+    // inferring would collapse distinct jobs (`plan.outer.first.leaf` and `plan.outer.second.leaf`) into `outer.leaf`.
+    for (const orchId of ['plan.outer.first.leaf.__default', 'plan.outer.second.leaf.__default']) {
+      expect(deriveGithubParallelJobTags(orchId, undefined, undefined)).toEqual({})
+      const diag = {
+        strategy: {jobIndex: 0, jobTotal: 1},
+        hasMatrix: false,
+        systemGithubJob: 'leaf',
+        systemOrchestrationId: orchId,
+      }
+      expect(deriveGithubParallelJobTags(orchId, diag)).toEqual({})
+    }
+    // Known depth-1 caller matrix is still inferred
+    expect(deriveGithubParallelJobTags('plan.outer.first.leaf.__default', undefined, 'outer (first) / leaf')).toEqual({
+      'ci.job.group': 'outer.leaf',
+      'ci.job.parallel.type': 'matrix',
+    })
+    // Segment count inconsistent with the call depth is skipped
+    expect(deriveGithubParallelJobTags('plan.a.b.c.leaf.__default', undefined, 'a (b) / leaf')).toEqual({})
+  })
+
   test('container fallback with no DD_GITHUB_JOB_NAME skips 1-level non-matrix reusable and tags direct matrix leg', () => {
     const plainReusableOrchId = '00000000-0000-0000-0000-000000000001.plainReusable.get_parameters.__default'
     expect(deriveGithubParallelJobTags(plainReusableOrchId, undefined, undefined)).toEqual({})
@@ -2170,16 +2192,20 @@ describe('GitHub Actions parallel job tags', () => {
           t: 2,
           d: [
             {k: 'other_numeric', v: 999},
-            {k: 'check_run_id', v: {t: 4, n: 149202407018.0}},
+            {k: 'check_run_id', v: {t: 4, n: 123456789012.0}},
           ],
         },
       },
     })}`
-    expect(extractGithubJobDiagMetadata(wrappedLog)?.checkRunId).toBe('149202407018')
+    expect(extractGithubJobDiagMetadata(wrappedLog)?.checkRunId).toBe('123456789012')
 
     // Plain object and string check_run_id
     const plainLog = `Job message: ${JSON.stringify({contextData: {job: {check_run_id: '42'}}})}`
     expect(extractGithubJobDiagMetadata(plainLog)?.checkRunId).toBe('42')
+    for (const checkRunId of [0, '0', {s: '9223372036854775808'}]) {
+      const log = `Job message: ${JSON.stringify({contextData: {job: {check_run_id: checkRunId}}})}`
+      expect(extractGithubJobDiagMetadata(log)?.checkRunId).toBeUndefined()
+    }
 
     // Missing check_run_id or non-numeric / negative / fractional values are ignored
     const decoyOnly = `Job message: ${JSON.stringify({contextData: {job: {d: [{k: 'other_id', v: 999}]}}})}`
@@ -2223,6 +2249,20 @@ describe('GitHub Actions parallel job tags', () => {
     const pipelineEnv: Record<string, string> = {}
     enrichCIEnvFromGithubLogs(context, CI_LEVELS.PIPELINE, pipelineEnv, cache)
     expect(pipelineEnv.JOB_CHECK_RUN_ID).toBeUndefined()
+
+    // Invalid explicit values (non-numeric, zero, blank) fall back to the _diag value
+    for (const invalid of ['abc', '0', '000', '-5', '12.5', ' ', '9223372036854775808']) {
+      const invalidEnv: Record<string, string> = {JOB_CHECK_RUN_ID: invalid}
+      enrichCIEnvFromGithubLogs(context, CI_LEVELS.JOB, invalidEnv, cache)
+      expect(invalidEnv.JOB_CHECK_RUN_ID).toBe('200')
+    }
+
+    // An explicit value is only sent at job level
+    for (const level of [CI_LEVELS.PIPELINE, CI_LEVELS.STAGE]) {
+      const nonJobEnv: Record<string, string> = {JOB_CHECK_RUN_ID: '999'}
+      enrichCIEnvFromGithubLogs(context, level, nonJobEnv, cache)
+      expect(nonJobEnv.JOB_CHECK_RUN_ID).toBeUndefined()
+    }
   })
 
   test('enrichCIEnvFromGithubLogs stays silent when _diag is missing and DD_GITHUB_JOB_NAME is set', () => {

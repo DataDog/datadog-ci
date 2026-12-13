@@ -637,8 +637,28 @@ describe('execute', () => {
       )
       expect(result.code).toBe(0)
       const [req] = parseDryRunRequests(result.context.stdout.toString())
+      // A different explicit group does not inherit positions derived for the automatic group
       expect(req.data.attributes.tags).toEqual({
         'ci.job.group': 'custom-group',
+        'ci.job.parallel.type': 'shard',
+      })
+    })
+
+    test('explicit type-only override keeps automatic group and positions', async () => {
+      mockWorkerFixture('worker-static-matrix.txt')
+      const result = await runCLI(
+        'job',
+        ['ci.job.parallel.type:shard', 'ci.job.group:shard'],
+        {
+          ...baseGithubEnv,
+          ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.shard._2',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      const [req] = parseDryRunRequests(result.context.stdout.toString())
+      expect(req.data.attributes.tags).toEqual({
+        'ci.job.group': 'shard',
         'ci.job.parallel.type': 'shard',
         'ci.job.parallel.node.index': '2',
         'ci.job.parallel.node.total': '4',
@@ -734,8 +754,6 @@ describe('execute', () => {
       expect(req.data.attributes.tags).toEqual({
         'ci.job.group': 'env-group',
         'ci.job.parallel.type': 'shard',
-        'ci.job.parallel.node.index': '2',
-        'ci.job.parallel.node.total': '4',
       })
     })
 
@@ -871,7 +889,7 @@ describe('execute', () => {
           'system.orchestrationId': {value: 'plan.collide._2', isSecret: false},
         },
         contextData: {
-          job: {t: 2, d: [{k: 'check_run_id', v: {t: 4, n: 149202407018.0}}]},
+          job: {t: 2, d: [{k: 'check_run_id', v: {t: 4, n: 123456789012.0}}]},
           matrix: {t: 2, d: [{k: 'leg', v: {t: 4, n: 2.0}}]},
           strategy: {
             t: 2,
@@ -915,7 +933,7 @@ describe('execute', () => {
       expect(requests[0].data.attributes.ci_env.JOB_CHECK_RUN_ID).toBeUndefined()
       expect(requests[1].data.attributes.ci_level).toBe(1)
       expect(requests[1].data.attributes.ci_env.DD_GITHUB_JOB_NAME).toBe('collide')
-      expect(requests[1].data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('149202407018')
+      expect(requests[1].data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('123456789012')
       expect(requests[1].data.attributes.tags).toEqual({
         'ci.job.group': 'collide',
         'ci.job.parallel.type': 'matrix',
@@ -986,6 +1004,69 @@ describe('execute', () => {
       expect(result.code).toBe(0)
       const [req] = parseDryRunRequests(result.context.stdout.toString())
       expect(req.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('222')
+    })
+
+    test('sends automatic matrix tags on --level job without user tags', async () => {
+      mockWorkerFixture('worker-static-matrix.txt')
+      const result = await runCLI(
+        'job',
+        [],
+        {...baseGithubEnv, ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.shard._2'},
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      const requests = parseDryRunRequests(result.context.stdout.toString())
+      expect(requests).toHaveLength(1)
+      expect(requests[0].data.attributes.tags).toEqual({
+        'ci.job.group': 'shard',
+        'ci.job.parallel.type': 'matrix',
+        'ci.job.parallel.node.index': '2',
+        'ci.job.parallel.node.total': '4',
+      })
+    })
+
+    test.each([
+      {level: 'job', fixture: 'worker-nomatrix.txt', job: 'nomatrix', orch: 'plan.nomatrix.__default'},
+      {level: 'pipeline,job', fixture: 'worker-static-matrix.txt', job: 'shard', orch: 'plan.shard._2'},
+      {level: 'job,step', fixture: 'worker-static-matrix.txt', job: 'shard', orch: 'plan.shard._2'},
+    ])(
+      'fails without sending when there are no tags for --level $level ($job)',
+      async ({level, fixture, job, orch}) => {
+        mockWorkerFixture(fixture)
+        const result = await runCLI(
+          level,
+          [],
+          {...baseGithubEnv, GITHUB_JOB: job, ACTIONS_ORCHESTRATION_ID: orch, GITHUB_ACTION: 'run'},
+          ['--dry-run']
+        )
+        expect(result.code).toBe(1)
+        expect(result.context.stderr.toString()).toContain(
+          'DD_TAGS environment variable, --tags or --tags-file command line argument is required'
+        )
+        expect(parseDryRunRequests(result.context.stdout.toString())).toHaveLength(0)
+      }
+    )
+
+    test('ignores an invalid explicit JOB_CHECK_RUN_ID in favor of _diag and sends it only at job level', async () => {
+      const diagContent = `Job message: ${JSON.stringify({
+        jobDisplayName: 'collide',
+        variables: {'system.orchestrationId': {value: 'plan.collide._1', isSecret: false}},
+        contextData: {job: {d: [{k: 'check_run_id', v: 111}]}},
+      })}`
+      mockWorkerFixture('worker-static-matrix.txt')
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(diagContent)
+
+      const result = await runCLI(
+        'pipeline,job',
+        ['leg:1'],
+        {...baseGithubEnv, JOB_CHECK_RUN_ID: 'abc', ACTIONS_ORCHESTRATION_ID: 'plan.collide._1'},
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      const requests = parseDryRunRequests(result.context.stdout.toString())
+      expect(requests).toHaveLength(2)
+      expect(requests[0].data.attributes.ci_env.JOB_CHECK_RUN_ID).toBeUndefined()
+      expect(requests[1].data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('111')
     })
   })
 })

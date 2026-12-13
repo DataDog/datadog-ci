@@ -12,16 +12,40 @@ interface WorkerMetadata {
 const compact = (values: Record<string, string | undefined>): Record<string, string> =>
   Object.fromEntries(Object.entries(values).filter((entry): entry is [string, string] => !!entry[1]))
 
-/** Read only the requested JSON array, respecting brackets inside quoted strings. */
-const readSteps = (content: string): WorkerMetadata['steps'] => {
-  const jobMessage = content.indexOf('Job message:')
-  if (jobMessage < 0) {
-    return []
+// Match the CLI and the positive int64 range accepted by the job tag API.
+const checkRunId = (value: unknown): string | undefined => {
+  if (typeof value === 'number') {
+    return Number.isSafeInteger(value) && value > 0 ? String(value) : undefined
   }
-  const key = content.indexOf('"steps"', jobMessage)
-  const start = key < 0 ? -1 : content.indexOf('[', key)
+  if (typeof value !== 'string' || !/^\d{1,19}$/.test(value)) {
+    return undefined
+  }
+  const id = BigInt(value)
+
+  return id > 0n && id <= 9223372036854775807n ? value : undefined
+}
+
+const readCheckRunId = (job: unknown): string | undefined => {
+  if (!job || typeof job !== 'object') {
+    return undefined
+  }
+  const entries = 'd' in job && Array.isArray(job.d) ? (job.d as {k?: unknown; v?: unknown}[]) : undefined
+  const raw = entries
+    ? entries.find((entry) => entry?.k === 'check_run_id')?.v
+    : 'check_run_id' in job
+      ? job.check_run_id
+      : undefined
+  const value = raw && typeof raw === 'object' ? ('n' in raw ? raw.n : 's' in raw ? raw.s : undefined) : raw
+
+  return checkRunId(typeof value === 'string' ? value.trim() : value)
+}
+
+// Isolate the job message from the surrounding log, respecting braces in JSON strings.
+const readJobMessage = (content: string, env: Environment): WorkerMetadata | undefined => {
+  const jobMessage = content.indexOf('Job message:')
+  const start = jobMessage < 0 ? -1 : content.indexOf('{', jobMessage)
   if (start < 0) {
-    return []
+    return undefined
   }
   let depth = 0
   let quoted = false
@@ -38,13 +62,20 @@ const readSteps = (content: string): WorkerMetadata['steps'] => {
       }
     } else if (character === '"') {
       quoted = true
-    } else if (character === '[') {
+    } else if (character === '{') {
       depth++
-    } else if (character === ']' && --depth === 0) {
-      const steps: unknown = JSON.parse(content.slice(start, i + 1))
-
-      return Array.isArray(steps)
-        ? (steps as unknown[]).map((step) => {
+    } else if (character === '}' && --depth === 0) {
+      const message = JSON.parse(content.slice(start, i + 1)) as {
+        jobDisplayName?: unknown
+        contextData?: {job?: unknown}
+        variables?: Record<string, {value?: unknown; isSecret?: boolean}>
+        steps?: unknown
+      }
+      if (typeof message.jobDisplayName !== 'string' || !message.jobDisplayName) {
+        return undefined
+      }
+      const steps = Array.isArray(message.steps)
+        ? (message.steps as unknown[]).map((step) => {
             if (typeof step !== 'object' || !step || !('contextName' in step) || typeof step.contextName !== 'string') {
               return {}
             }
@@ -52,10 +83,21 @@ const readSteps = (content: string): WorkerMetadata['steps'] => {
             return {contextName: step.contextName}
           })
         : []
+
+      const orchestration = env.ACTIONS_ORCHESTRATION_ID?.trim()
+      const expected = orchestration || env.GITHUB_JOB?.trim()
+      const identity = message.variables?.[orchestration ? 'system.orchestrationId' : 'system.github.job']
+      const trusted = expected && !identity?.isSecret && identity?.value === expected
+
+      return {
+        jobName: message.jobDisplayName,
+        jobId: trusted ? readCheckRunId(message.contextData?.job) : undefined,
+        steps,
+      }
     }
   }
 
-  return []
+  return undefined
 }
 
 export const diagnosticRoots = (env: Environment): string[] => {
@@ -124,16 +166,9 @@ const workerMetadata = (env: Environment): WorkerMetadata => {
         ) {
           continue
         }
-        const encodedName = content.match(/"jobDisplayName":\s*"((?:[^"\\]|\\.)*)"/)?.[1]
-        const steps = readSteps(content)
-        if (!encodedName) {
-          continue
-        }
-
-        return {
-          jobName: JSON.parse(`"${encodedName}"`) as string,
-          jobId: content.match(/"job":\s*{[\s\S]*?"v"\s*:\s*(\d+)(?:\.0)?/)?.[1],
-          steps,
+        const metadata = readJobMessage(content, env)
+        if (metadata) {
+          return metadata
         }
       } catch {
         // A partial worker log must not prevent recording other annotations.
@@ -191,8 +226,7 @@ export const createGithubContext = (env: Environment): (() => GithubContext) => 
     const attempt = env.GITHUB_RUN_ATTEMPT || '1'
     const repository = env.GITHUB_REPOSITORY
     const jobName = env.DD_GITHUB_JOB_NAME || metadata.jobName || env.GITHUB_JOB
-    const resolvedJobId = env.JOB_CHECK_RUN_ID || metadata.jobId
-    const jobId = resolvedJobId && /^\d+$/.test(resolvedJobId) ? resolvedJobId : undefined
+    const jobId = checkRunId(env.JOB_CHECK_RUN_ID) ?? metadata.jobId
     const offset = env.ACTIONS_RUNNER_HOOK_JOB_STARTED ? 1 : 0
     const declaredIndex = metadata.steps.findIndex((step) => step.contextName === env.GITHUB_ACTION)
     const override = env.DD_GITHUB_STEP_INDEX

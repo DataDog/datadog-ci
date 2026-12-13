@@ -180,7 +180,6 @@ export const githubWellKnownDiagnosticDirPatternsWin = ['C:/actions-runner/*/_di
 // Keep worker-log resolution aligned with ci-visibility/src/github.ts.
 // Shared fixtures in __tests__/ci-visibility-parity.test.ts compare both implementations.
 const githubJobDisplayNameRegex = /"jobDisplayName":\s*"((?:[^"\\]|\\.)*)"/
-const githubJodIDRegex = /"job":\s*{[\s\S]*?"v"\s*:\s*(\d+)(?:\.0)?/
 
 /**
  * Properly unescape a JSON string value by leveraging JSON.parse
@@ -516,7 +515,12 @@ export const getCISpanTags = (fallbackGithubJobName?: string, fallbackGithubJobI
 
     // GitHub exposes the numeric job ID via JOB_CHECK_RUN_ID. Prefer it over the
     // log-scraped fallback when available.
-    const githubJobID = JOB_CHECK_RUN_ID ?? fallbackGithubJobID
+    const githubJobID =
+      JOB_CHECK_RUN_ID && isValidCheckRunId(JOB_CHECK_RUN_ID)
+        ? JOB_CHECK_RUN_ID
+        : fallbackGithubJobID && isValidCheckRunId(fallbackGithubJobID)
+          ? fallbackGithubJobID
+          : undefined
 
     tags = {
       [CI_JOB_NAME]: GITHUB_JOB,
@@ -1582,6 +1586,9 @@ export const enrichCIEnvFromGithubLogs = (
   cache?: GithubLogCache
 ): void => {
   const logCache = cache ?? createGithubLogCache()
+  // JOB_CHECK_RUN_ID is only meaningful at job level, and only as a positive integer.
+  const explicitCheckRunId = ciEnv[envGithubJobCheckRunId]
+  delete ciEnv[envGithubJobCheckRunId]
   switch (level) {
     case CI_LEVELS.STEP: {
       const stepInfo = getGithubStepInfoFromLogs(context, logCache)
@@ -1596,7 +1603,9 @@ export const enrichCIEnvFromGithubLogs = (
       if (jobName) {
         ciEnv[envDDGithubJobName] = jobName
       }
-      if (!ciEnv[envGithubJobCheckRunId]) {
+      if (explicitCheckRunId && isValidCheckRunId(explicitCheckRunId)) {
+        ciEnv[envGithubJobCheckRunId] = explicitCheckRunId
+      } else {
         try {
           const diag = getGithubJobDiagMetadata(context, logCache)
           if (
@@ -1956,26 +1965,19 @@ const unwrapPipelineContextNumber = (value: unknown): number | undefined => {
   return undefined
 }
 
+// The job tag API parses a positive signed 64-bit ID. Keep string IDs exact beyond Number.MAX_SAFE_INTEGER.
+const isValidCheckRunId = (id: string): boolean =>
+  /^[0-9]{1,19}$/.test(id) && BigInt(id) > 0n && BigInt(id) <= 9223372036854775807n
+
 const unwrapPipelineContextNumericId = (value: unknown): string | undefined => {
   const num = unwrapPipelineContextNumber(value)
   if (num !== undefined) {
-    return Number.isSafeInteger(num) && num >= 0 ? String(num) : undefined
+    return Number.isSafeInteger(num) && num > 0 ? String(num) : undefined
   }
-  if (typeof value === 'string') {
-    const trimmed = value.trim()
+  const raw = typeof value === 'object' && value && 's' in value ? value.s : value
+  const id = typeof raw === 'string' ? raw.trim() : ''
 
-    return /^\d+$/.test(trimmed) ? trimmed : undefined
-  }
-  if (typeof value === 'object' && value && 's' in value) {
-    const s = (value as {s?: unknown}).s
-    if (typeof s === 'string') {
-      const trimmed = s.trim()
-
-      return /^\d+$/.test(trimmed) ? trimmed : undefined
-    }
-  }
-
-  return undefined
+  return isValidCheckRunId(id) ? id : undefined
 }
 
 const parseJobCheckRunIdContextData = (raw: unknown): string | undefined => {
@@ -2208,12 +2210,11 @@ export const deriveGithubParallelJobTags = (
     if (ancestors.length < 2 || !leafJob) {
       return {}
     }
+    // Each caller adds 1 segment (non-matrix) or 2 (matrix). Only infer when the display name gives the call depth
+    // and every caller is a matrix leg; otherwise `plan.outer.first.leaf` may be a nested non-matrix chain.
     const displayName = trustedDiag?.jobDisplayName || fallbackDisplayName
-    const callDepth = displayName ? displayName.split(' / ').length - 1 : undefined
-    if (callDepth !== undefined && ancestors.length <= callDepth) {
-      return {}
-    }
-    if (callDepth !== undefined && callDepth >= 2 && ancestors.length < 2 * callDepth) {
+    const callDepth = displayName ? displayName.split(' / ').length - 1 : 0
+    if (callDepth < 1 || ancestors.length !== 2 * callDepth) {
       return {}
     }
     const group = [...ancestors.slice(0, -1), leafJob].join('.')
@@ -2303,13 +2304,10 @@ export const getGithubJobIDFromLogs = (context: BaseContext): string | undefined
 
   context.stdout.write('Determining GitHub job ID\n')
 
-  const result = getGithubWorkerLogFiles(context)
-  if (!result) {
-    return
-  }
-  const [foundDiagDir, workerLogFiles] = result
-
-  const jobID = getGithubJobAttributeFromLogFiles(context, foundDiagDir, workerLogFiles, githubJodIDRegex)
+  const diag = getGithubJobDiagMetadata(context)
+  const jobID = isGithubDiagMetadataTrusted(diag, process.env.ACTIONS_ORCHESTRATION_ID, process.env.GITHUB_JOB)
+    ? diag?.checkRunId
+    : undefined
 
   if (!jobID) {
     context.stderr.write(`${chalk.yellow.bold('[WARNING]')} could not find "jobID" attribute in GitHub diagnostic logs`)
