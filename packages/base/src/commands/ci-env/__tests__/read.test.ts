@@ -99,6 +99,31 @@ describe('ci-env read', () => {
       expect(output).toContain('ci.pipeline.name:"Test \\"quoted\\" and back\\\\slash"')
       expect(output).toContain('ci.job.name:"job\'s name"')
     })
+
+    test('should map ci.git.merge_commit_sha to DD_CI_GIT_MERGE_COMMIT_SHA in bash and json formats', async () => {
+      const mergeSha = 'b9f0fb3fdbb94c9d24b2c75b49663122a529e123'
+      const mergeEnv = {
+        ...githubEnv,
+        GITHUB_REF: 'refs/pull/42/merge',
+        GITHUB_SHA: mergeSha.toUpperCase(),
+      }
+
+      const bashResult = await runCLI(mergeEnv)
+      expect(bashResult.code).toBe(0)
+      const bashOutput = bashResult.context.stdout.toString()
+      expect(bashOutput).toContain(`DD_CI_GIT_MERGE_COMMIT_SHA='${mergeSha}'`)
+      expect(bashOutput).not.toContain('ci.git.merge_commit_sha=')
+
+      const jsonResult = await runCLI(mergeEnv, 'json')
+      expect(jsonResult.code).toBe(0)
+      const json = JSON.parse(jsonResult.context.stdout.toString())
+      expect(json.DD_CI_GIT_MERGE_COMMIT_SHA).toBe(mergeSha)
+      expect(json['ci.git.merge_commit_sha']).toBeUndefined()
+
+      const tagsResult = await runCLI(mergeEnv, 'tags')
+      expect(tagsResult.code).toBe(0)
+      expect(tagsResult.context.stdout.toString()).toContain(`ci.git.merge_commit_sha:"${mergeSha}"`)
+    })
   })
 
   describe('Travis CI', () => {
