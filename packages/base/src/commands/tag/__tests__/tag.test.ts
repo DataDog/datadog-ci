@@ -624,6 +624,44 @@ describe('execute', () => {
       })
     })
 
+    test('container job uses official step contexts for all four tags; explicit tags still win', async () => {
+      vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
+        const error = new Error('ENOENT') as NodeJS.ErrnoException
+        error.code = 'ENOENT'
+        throw error
+      })
+      const env = {
+        ...baseGithubEnv,
+        DD_GITHUB_JOB_NAME: 'shard (2)',
+        JOB_CHECK_RUN_ID: '42',
+        DD_GITHUB_JOB_INDEX: '1',
+        DD_GITHUB_JOB_TOTAL: '4',
+        DD_GITHUB_MATRIX: '{"n":2}',
+      }
+      const result = await runCLI('job', ['team:ci'], env, ['--dry-run'])
+      expect(result.code).toBe(0)
+      expect(result.context.stderr.toString()).toBe('')
+      const [req] = parseDryRunRequests(result.context.stdout.toString())
+      expect(req.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('42')
+      expect(req.data.attributes.tags).toEqual({
+        'ci.job.group': 'shard',
+        'ci.job.parallel.type': 'matrix',
+        'ci.job.parallel.node.index': '2',
+        'ci.job.parallel.node.total': '4',
+        team: 'ci',
+      })
+
+      const overridden = await runCLI('job', ['ci.job.parallel.type:shard', 'ci.job.parallel.node.index:9'], env, [
+        '--dry-run',
+      ])
+      expect(parseDryRunRequests(overridden.context.stdout.toString())[0].data.attributes.tags).toEqual({
+        'ci.job.group': 'shard',
+        'ci.job.parallel.type': 'shard',
+        'ci.job.parallel.node.index': '9',
+        'ci.job.parallel.node.total': '4',
+      })
+    })
+
     test('explicit --tags values win over auto-derived parallel tags', async () => {
       mockWorkerFixture('worker-static-matrix.txt')
       const result = await runCLI(

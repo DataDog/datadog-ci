@@ -87,6 +87,22 @@ steps:
 
 `JOB_CHECK_RUN_ID` must be a positive integer. Other values are ignored, and the ID from the diagnostic logs is used if available. It is only sent for `--level job`. `DD_GITHUB_JOB_NAME`, when set, must exactly match the job's display name as shown in the GitHub UI. In a reusable workflow, that includes the caller prefix (`caller / inner`). Without diagnostic logs, `ci.job.group` and `ci.job.parallel.type` are still derived from `ACTIONS_ORCHESTRATION_ID`, but the node index and total are not. When only the caller of a reusable workflow is a matrix, the group is the caller's job ID path and no index or total is sent. This requires the display name (from the diagnostic logs or `DD_GITHUB_JOB_NAME`) to tell a matrix caller from a nested non-matrix caller, and every caller in the chain to be a matrix. Otherwise no parallelization tags are derived; pass `ci.job.group` and `ci.job.parallel.type` explicitly if needed.
 
+On GitHub-hosted VM runners, the above works with zero configuration. For fully deterministic tags that do not depend on runner diagnostic logs or `ACTIONS_ORCHESTRATION_ID` (for example `container:` jobs, self-hosted runners or reusable workflows), pass GitHub's official contexts in the **step's** `env:`:
+
+```yaml
+steps:
+  - run: datadog-ci tag --level job
+    env:
+      JOB_CHECK_RUN_ID: ${{ job.check_run_id }}
+      DD_GITHUB_JOB_INDEX: ${{ strategy.job-index }}
+      DD_GITHUB_JOB_TOTAL: ${{ strategy.job-total }}
+      DD_GITHUB_MATRIX: ${{ toJSON(matrix) }}
+      # Optional: explicit ci.job.group (defaults to the ACTIONS_ORCHESTRATION_ID path, then GITHUB_JOB)
+      # DD_GITHUB_JOB_GROUP: test
+```
+
+When any of `DD_GITHUB_JOB_INDEX`, `DD_GITHUB_JOB_TOTAL` or `DD_GITHUB_MATRIX` is set, these values take precedence over the runner diagnostic logs. A job is a matrix leg when `DD_GITHUB_MATRIX` is non-empty JSON (not `null`, `{}`, `[]` or blank) or `DD_GITHUB_JOB_TOTAL` is greater than 1. `ci.job.parallel.node.index` (`DD_GITHUB_JOB_INDEX` + 1) and `ci.job.parallel.node.total` are only sent when both values are integers with `0 <= index < total`; invalid values are ignored.
+
 Any explicit value passed via `--tags`, `DD_TAGS`, or `--tags-file` overrides the corresponding auto-derived tag. An explicit `ci.job.group` that differs from the derived one drops the derived node index and total. For example, use `--tags ci.job.parallel.type:shard` when legs split one test suite (sharding) rather than run different configurations (matrix). Non-matrix jobs receive no parallelization tags.
 
 ### End-to-end testing process

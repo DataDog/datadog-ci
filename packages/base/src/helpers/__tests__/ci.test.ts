@@ -2172,6 +2172,136 @@ describe('GitHub Actions parallel job tags', () => {
     expect(unsetContext.stderr.toString()).toBe('')
   })
 
+  describe('official GitHub step contexts (DD_GITHUB_JOB_INDEX/TOTAL/MATRIX/GROUP)', () => {
+    const noDiag = () =>
+      vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
+        const error = new Error('ENOENT') as NodeJS.ErrnoException
+        error.code = 'ENOENT'
+        throw error
+      })
+    const run = (env: Record<string, string>) => {
+      process.env = {GITHUB_ACTIONS: 'true', ...env}
+      const context = createMockContext() as BaseContext
+      const tags = getGithubParallelJobTags(context)
+      expect(context.stderr.toString()).toBe('')
+
+      return tags
+    }
+    const full = (group: string, index: string, total: string) => ({
+      'ci.job.group': group,
+      'ci.job.parallel.type': 'matrix',
+      'ci.job.parallel.node.index': index,
+      'ci.job.parallel.node.total': total,
+    })
+
+    test('emits all four tags without _diag or ACTIONS_ORCHESTRATION_ID (container/self-hosted)', () => {
+      noDiag()
+      expect(
+        run({GITHUB_JOB: 'test', DD_GITHUB_JOB_INDEX: '2', DD_GITHUB_JOB_TOTAL: '3', DD_GITHUB_MATRIX: '{"os":"a"}'})
+      ).toEqual(full('test', '3', '3'))
+      // total > 1 alone proves a matrix
+      expect(run({GITHUB_JOB: 'test', DD_GITHUB_JOB_INDEX: '0', DD_GITHUB_JOB_TOTAL: '2'})).toEqual(
+        full('test', '1', '2')
+      )
+      // non-empty matrix alone proves a matrix (single-leg included), no positions
+      expect(run({GITHUB_JOB: 'test', DD_GITHUB_MATRIX: '{"os":"a"}'})).toEqual({
+        'ci.job.group': 'test',
+        'ci.job.parallel.type': 'matrix',
+      })
+      expect(
+        run({GITHUB_JOB: 'test', DD_GITHUB_JOB_INDEX: '0', DD_GITHUB_JOB_TOTAL: '1', DD_GITHUB_MATRIX: '["x"]'})
+      ).toEqual(full('test', '1', '1'))
+    })
+
+    test('group precedence: DD_GITHUB_JOB_GROUP > orchestration group > GITHUB_JOB', () => {
+      noDiag()
+      const env = {GITHUB_JOB: 'inner', DD_GITHUB_JOB_INDEX: '1', DD_GITHUB_JOB_TOTAL: '2'}
+      expect(run({...env, ACTIONS_ORCHESTRATION_ID: 'plan.reusable.a.inner.y'})).toEqual(
+        full('reusable.a.inner', '2', '2')
+      )
+      expect(
+        run({...env, ACTIONS_ORCHESTRATION_ID: 'plan.reusable.a.inner.y', DD_GITHUB_JOB_GROUP: '  fam  '})
+      ).toEqual(full('fam', '2', '2'))
+      expect(run({...env, DD_GITHUB_JOB_GROUP: '   '})).toEqual(full('inner', '2', '2'))
+      expect(run({DD_GITHUB_JOB_INDEX: '1', DD_GITHUB_JOB_TOTAL: '2'})).toEqual({})
+    })
+
+    test('official contexts override _diag strategy and matrix', () => {
+      mockDiagFixture(readFixture('worker-static-matrix.txt'))
+      const orch = {ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.shard._2'}
+      expect(run({...orch, DD_GITHUB_JOB_INDEX: '3', DD_GITHUB_JOB_TOTAL: '5'})).toEqual(full('shard', '4', '5'))
+      // Official non-matrix wins over a matrix _diag
+      expect(run({...orch, DD_GITHUB_MATRIX: 'null', DD_GITHUB_JOB_INDEX: '0', DD_GITHUB_JOB_TOTAL: '1'})).toEqual({})
+      // DD_GITHUB_JOB_GROUP alone renames the zero-config group and keeps _diag positions
+      expect(run({...orch, DD_GITHUB_JOB_GROUP: 'fam'})).toEqual(full('fam', '2', '4'))
+    })
+
+    test.each(['null', '{}', '[]', '', '   ', '""', '"  "', '{bad', 'undefined'])(
+      'DD_GITHUB_MATRIX=%j does not count as a matrix',
+      (matrix) => {
+        noDiag()
+        expect(run({GITHUB_JOB: 'job', DD_GITHUB_MATRIX: matrix})).toEqual({})
+        expect(
+          run({GITHUB_JOB: 'job', DD_GITHUB_MATRIX: matrix, DD_GITHUB_JOB_INDEX: '0', DD_GITHUB_JOB_TOTAL: '1'})
+        ).toEqual({})
+      }
+    )
+
+    test('non-blank primitive DD_GITHUB_MATRIX counts as a matrix', () => {
+      noDiag()
+      for (const matrix of ['1', 'true', '"x"']) {
+        expect(run({GITHUB_JOB: 'job', DD_GITHUB_MATRIX: matrix})).toEqual({
+          'ci.job.group': 'job',
+          'ci.job.parallel.type': 'matrix',
+        })
+      }
+    })
+
+    test.each([
+      ['-1', '3'],
+      ['3', '3'],
+      ['1.5', '3'],
+      ['1', '3.0'],
+      ['a', '3'],
+      ['', '3'],
+      ['0x1', '3'],
+      ['1e0', '3'],
+      ['9007199254740993', '9007199254740994'],
+    ])('ignores invalid position index=%j total=%j but keeps matrix group', (index, total) => {
+      noDiag()
+      expect(
+        run({GITHUB_JOB: 'job', DD_GITHUB_JOB_INDEX: index, DD_GITHUB_JOB_TOTAL: total, DD_GITHUB_MATRIX: '{"a":1}'})
+      ).toEqual({'ci.job.group': 'job', 'ci.job.parallel.type': 'matrix'})
+    })
+
+    test('invalid or zero total does not prove a matrix', () => {
+      noDiag()
+      for (const total of ['0', '-2', 'abc', '2.5']) {
+        expect(run({GITHUB_JOB: 'job', DD_GITHUB_JOB_INDEX: '0', DD_GITHUB_JOB_TOTAL: total})).toEqual({})
+      }
+    })
+
+    test('official non-matrix still allows caller-only orchestration matrix', () => {
+      noDiag()
+      expect(
+        run({
+          ACTIONS_ORCHESTRATION_ID: 'plan.callerOnly.java.get_parameters.__default',
+          DD_GITHUB_JOB_NAME: 'callerOnly (java) / get_parameters',
+          DD_GITHUB_MATRIX: 'null',
+          DD_GITHUB_JOB_INDEX: '0',
+          DD_GITHUB_JOB_TOTAL: '1',
+        })
+      ).toEqual({'ci.job.group': 'callerOnly.get_parameters', 'ci.job.parallel.type': 'matrix'})
+      expect(
+        run({
+          ACTIONS_ORCHESTRATION_ID: 'plan.plainReusable.get_parameters.__default',
+          DD_GITHUB_MATRIX: '{}',
+          DD_GITHUB_JOB_TOTAL: '1',
+        })
+      ).toEqual({})
+    })
+  })
+
   test('returns empty object on non-GitHub providers', () => {
     process.env = {
       GITLAB_CI: 'true',

@@ -2183,6 +2183,49 @@ const getGithubJobDiagMetadata = (context: BaseContext, cache?: GithubLogCache):
 }
 
 /**
+ * Official GitHub contexts passed through `env:` (no `_diag` dependency):
+ * `DD_GITHUB_JOB_INDEX: ${{ strategy.job-index }}`, `DD_GITHUB_JOB_TOTAL: ${{ strategy.job-total }}`,
+ * `DD_GITHUB_MATRIX: ${{ toJSON(matrix) }}` and optional `DD_GITHUB_JOB_GROUP`.
+ */
+export interface GithubOfficialJobContext {
+  jobIndex?: string
+  jobTotal?: string
+  matrix?: string
+  jobGroup?: string
+}
+
+const getGithubOfficialJobContext = (): GithubOfficialJobContext => ({
+  jobIndex: process.env.DD_GITHUB_JOB_INDEX,
+  jobTotal: process.env.DD_GITHUB_JOB_TOTAL,
+  matrix: process.env.DD_GITHUB_MATRIX,
+  jobGroup: process.env.DD_GITHUB_JOB_GROUP,
+})
+
+const parseGithubSafeInteger = (value: string | undefined): number | undefined => {
+  const trimmed = value?.trim()
+  if (!trimmed || !/^\d+$/.test(trimmed)) {
+    return undefined
+  }
+  const parsed = Number(trimmed)
+
+  return Number.isSafeInteger(parsed) ? parsed : undefined
+}
+
+// `toJSON(matrix)` is `null` (or `{}`) outside a matrix: only a non-empty value proves a matrix leg.
+const isGithubMatrixJson = (value: string | undefined): boolean => {
+  try {
+    const parsed: unknown = JSON.parse(value ?? '')
+    if (typeof parsed === 'string') {
+      return parsed.trim() !== ''
+    }
+
+    return typeof parsed !== 'object' || Object.keys(parsed ?? {}).length > 0
+  } catch {
+    return false
+  }
+}
+
+/**
  * Derives job parallelization tags for GitHub Actions matrix jobs using the
  * orchestration ID (`ACTIONS_ORCHESTRATION_ID` / `system.orchestrationId`) and
  * runner `_diag` metadata (`strategy` + `matrix`).
@@ -2190,14 +2233,19 @@ const getGithubJobDiagMetadata = (context: BaseContext, cache?: GithubLogCache):
  * Orchestration ID grammar: `<planId>.<callerSegments...>.<leafJobId>.<leafLeg>`
  * where a non-matrix caller adds 1 segment and a matrix caller adds 2 segments.
  *
+ * Official step contexts (`official`, see `getGithubOfficialJobContext`) take precedence over `_diag`
+ * strategy/matrix when any of index/total/matrix is set.
+ *
  * Returns an empty object for non-matrix jobs or when signals are ambiguous.
  */
 export const deriveGithubParallelJobTags = (
   envOrchestrationId: string | undefined,
   diag: GithubJobDiagMetadata | undefined,
   fallbackDisplayName?: string,
-  envGithubJob?: string
+  envGithubJob?: string,
+  official: GithubOfficialJobContext = {}
 ): Record<string, string> => {
+  const officialGroup = official.jobGroup?.trim() || undefined
   const trimmedEnvOrchId = envOrchestrationId?.trim() || undefined
   const trustedDiag = isGithubDiagMetadataTrusted(diag, envOrchestrationId, envGithubJob) ? diag : undefined
   const orchId = trimmedEnvOrchId || trustedDiag?.systemOrchestrationId?.trim()
@@ -2217,7 +2265,7 @@ export const deriveGithubParallelJobTags = (
     if (callDepth < 1 || ancestors.length !== 2 * callDepth) {
       return {}
     }
-    const group = [...ancestors.slice(0, -1), leafJob].join('.')
+    const group = officialGroup || [...ancestors.slice(0, -1), leafJob].join('.')
 
     return {
       [CI_JOB_GROUP]: group,
@@ -2225,18 +2273,31 @@ export const deriveGithubParallelJobTags = (
     }
   }
 
-  const hasDiagStrategyOrMatrix =
-    trustedDiag !== undefined && (trustedDiag.strategy !== undefined || trustedDiag.hasMatrix)
+  const hasOfficial = [official.jobIndex, official.jobTotal, official.matrix].some((v) => v !== undefined)
+  const officialTotal = parseGithubSafeInteger(official.jobTotal)
+  const source: GithubJobDiagMetadata | undefined = hasOfficial
+    ? {
+        strategy: {jobIndex: parseGithubSafeInteger(official.jobIndex), jobTotal: officialTotal},
+        hasMatrix: isGithubMatrixJson(official.matrix),
+        systemGithubJob: envGithubJob?.trim() || undefined,
+      }
+    : trustedDiag !== undefined && (trustedDiag.strategy !== undefined || trustedDiag.hasMatrix)
+      ? trustedDiag
+      : undefined
 
   const orchGroup = parts.length >= 3 ? parts.slice(1, -1).join('.') : undefined
 
-  if (hasDiagStrategyOrMatrix) {
-    const total = trustedDiag.strategy?.jobTotal
-    const index = trustedDiag.strategy?.jobIndex
-    if (total === 1 && !trustedDiag.hasMatrix) {
+  if (source) {
+    const total = source.strategy?.jobTotal
+    const index = source.strategy?.jobIndex
+    // Official contexts must prove a matrix; `_diag` keeps its zero-config semantics (only total=1 without matrix is not).
+    const isMatrix = hasOfficial
+      ? source.hasMatrix || (officialTotal !== undefined && officialTotal > 1)
+      : !(total === 1 && !source.hasMatrix)
+    if (!isMatrix) {
       return orchLeg === '__default' ? deriveCallerOnly() : {}
     }
-    const group = orchGroup || trustedDiag.systemGithubJob
+    const group = officialGroup || orchGroup || source.systemGithubJob
     if (!group) {
       return {}
     }
@@ -2269,7 +2330,7 @@ export const deriveGithubParallelJobTags = (
   }
 
   return {
-    [CI_JOB_GROUP]: orchGroup,
+    [CI_JOB_GROUP]: officialGroup || orchGroup,
     [CI_JOB_PARALLEL_TYPE]: 'matrix',
   }
 }
@@ -2290,7 +2351,8 @@ export const getGithubParallelJobTags = (context: BaseContext, cache?: GithubLog
       process.env.ACTIONS_ORCHESTRATION_ID,
       diag,
       process.env[envDDGithubJobName],
-      process.env.GITHUB_JOB
+      process.env.GITHUB_JOB,
+      getGithubOfficialJobContext()
     )
   } catch {
     return {}
