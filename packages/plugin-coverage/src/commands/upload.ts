@@ -34,7 +34,7 @@ import {
   GIT_REPOSITORY_URL,
   GIT_SHA,
 } from '@datadog/datadog-ci-base/helpers/tags'
-import {getUserGitSpanTags} from '@datadog/datadog-ci-base/helpers/user-provided-git'
+import {getUserCISpanTags, getUserGitSpanTags} from '@datadog/datadog-ci-base/helpers/user-provided-git'
 import {getRequestBuilder, timedExecAsync} from '@datadog/datadog-ci-base/helpers/utils'
 import chalk from 'chalk'
 import upath from 'upath'
@@ -355,14 +355,27 @@ export class PluginCommand extends CoverageUploadCommand {
 
   private async getSpanTags(): Promise<SpanTags> {
     const ciSpanTags = getCISpanTags()
+    const userCISpanTags = getUserCISpanTags()
     const gitSpanTags = await getGitMetadata()
     const userGitSpanTags = getUserGitSpanTags()
 
-    const spanTags = {
+    const spanTags: SpanTags = {
       ...gitSpanTags,
       ...ciSpanTags,
+      ...userCISpanTags,
       ...userGitSpanTags,
       ...(this.config.env ? {env: this.config.env} : {}),
+    }
+
+    if (
+      userGitSpanTags[GIT_SHA] &&
+      !userGitSpanTags[GIT_HEAD_SHA] &&
+      userGitSpanTags[GIT_SHA] !== ciSpanTags?.[GIT_SHA] &&
+      userGitSpanTags[GIT_SHA] !== ciSpanTags?.[GIT_HEAD_SHA]
+    ) {
+      // An explicit DD_GIT_COMMIT_SHA selecting a different commit than CI's commit/head SHA
+      // should also govern coverage's reported commit (both locally and on the wire).
+      delete spanTags[GIT_HEAD_SHA]
     }
 
     if (!spanTags[GIT_REPOSITORY_URL]) {

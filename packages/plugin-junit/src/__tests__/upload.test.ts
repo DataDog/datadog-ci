@@ -5,6 +5,7 @@ import type {SpanTags} from '@datadog/datadog-ci-base/helpers/interfaces'
 
 import {createCommand, makeRunCLI} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import id from '@datadog/datadog-ci-base/helpers/id'
+import {CI_GIT_MERGE_COMMIT_SHA, CI_PROVIDER_NAME} from '@datadog/datadog-ci-base/helpers/tags'
 import upath from 'upath'
 
 import {PluginCommand as JunitUploadCommand} from '../commands/upload'
@@ -437,6 +438,16 @@ describe('upload', () => {
     })
   })
   describe('getSpanTags', () => {
+    const originalEnv = process.env
+
+    beforeEach(() => {
+      process.env = {...originalEnv}
+    })
+
+    afterEach(() => {
+      process.env = originalEnv
+    })
+
     test('should parse DD_ENV environment variable', async () => {
       process.env.DD_ENV = 'ci'
       const command = createCommand(JunitUploadCommand)
@@ -449,6 +460,38 @@ describe('upload', () => {
       expect(spanTags).toMatchObject({
         env: 'ci',
       })
+    })
+
+    test('should forward exported DD_CI_GIT_MERGE_COMMIT_SHA from ci-env read', async () => {
+      const mergeSha = 'ABCDEF0123456789ABCDEF0123456789ABCDEF01'
+
+      process.env = {
+        DD_CI_PROVIDER_NAME: 'github',
+        DD_CI_GIT_MERGE_COMMIT_SHA: mergeSha,
+        DD_GIT_REPOSITORY_URL: 'https://github.com/DataDog/datadog-ci.git',
+        DD_GIT_COMMIT_SHA: mergeSha,
+      }
+
+      const command = createCommand(JunitUploadCommand)
+      command['service'] = 'test-service'
+      const spanTags: SpanTags = await command['getSpanTags']()
+
+      expect(spanTags[CI_PROVIDER_NAME]).toBe('github')
+      expect(spanTags[CI_GIT_MERGE_COMMIT_SHA]).toBe(mergeSha.toLowerCase())
+    })
+
+    test('should omit invalid DD_CI_GIT_MERGE_COMMIT_SHA', async () => {
+      process.env = {
+        DD_CI_PROVIDER_NAME: 'github',
+        DD_CI_GIT_MERGE_COMMIT_SHA: 'not-a-sha',
+      }
+
+      const command = createCommand(JunitUploadCommand)
+      command['service'] = 'test-service'
+      const spanTags: SpanTags = await command['getSpanTags']()
+
+      expect(spanTags[CI_PROVIDER_NAME]).toBe('github')
+      expect(spanTags[CI_GIT_MERGE_COMMIT_SHA]).toBeUndefined()
     })
   })
   describe('parseCustomTags', () => {

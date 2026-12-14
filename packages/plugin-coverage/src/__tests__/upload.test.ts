@@ -1,6 +1,7 @@
 import type {SpanTags} from '@datadog/datadog-ci-base/helpers/interfaces'
 
 import {createCommand, createMockContext, makeRunCLI} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
+import {CI_GIT_MERGE_COMMIT_SHA, CI_PROVIDER_NAME, GIT_HEAD_SHA, GIT_SHA} from '@datadog/datadog-ci-base/helpers/tags'
 import upath from 'upath'
 
 import {PluginCommand as CoverageUploadCommand} from '../commands/upload'
@@ -221,6 +222,16 @@ describe('upload', () => {
   })
 
   describe('getSpanTags', () => {
+    const originalEnv = process.env
+
+    beforeEach(() => {
+      process.env = {...originalEnv}
+    })
+
+    afterEach(() => {
+      process.env = originalEnv
+    })
+
     test('should parse DD_ENV environment variable', async () => {
       process.env.DD_ENV = 'ci'
       const context = createMockContext()
@@ -234,6 +245,118 @@ describe('upload', () => {
       expect(spanTags).toMatchObject({
         env: 'ci',
       })
+    })
+
+    test('should preserve explicit DD_GIT_COMMIT_SHA on Azure Repos PR builds without PR number', async () => {
+      const azureSourceSha = '1111111111111111111111111111111111111111'
+      const azureMergeSha = '2222222222222222222222222222222222222222'
+      const explicitSha = '3333333333333333333333333333333333333333'
+
+      process.env = {
+        TF_BUILD: 'True',
+        BUILD_REPOSITORY_URI: 'https://dev.azure.com/org/project/_git/repo',
+        BUILD_SOURCEVERSION: azureMergeSha,
+        SYSTEM_PULLREQUEST_SOURCECOMMITID: azureSourceSha,
+        DD_GIT_COMMIT_SHA: explicitSha,
+      }
+
+      const command = createCommand(CoverageUploadCommand)
+      const spanTags: SpanTags = await command['getSpanTags']()
+
+      expect(spanTags[GIT_SHA]).toBe(explicitSha)
+      expect(spanTags[GIT_HEAD_SHA]).toBeUndefined()
+
+      const parentSha = '5555555555555555555555555555555555555555'
+      const revparse = vi.fn().mockImplementation(async (arg: string | string[]) => {
+        if (Array.isArray(arg)) {
+          if (arg[0] === `${explicitSha}:code-coverage.datadog.yml`) {
+            return 'config-blob-sha'
+          }
+          if (arg[0] === `${explicitSha}:.github/CODEOWNERS`) {
+            return 'codeowners-blob-sha'
+          }
+          throw new Error('not found')
+        }
+        if (arg === `${explicitSha}^`) {
+          return parentSha
+        }
+        if (arg === explicitSha) {
+          return explicitSha
+        }
+        throw new Error(`unexpected revparse arg: ${arg}`)
+      })
+      const diff = vi.fn().mockResolvedValue('')
+      command['git'] = {revparse, diff} as any
+      command['disableFileFixes'] = true
+      command['reportPaths'] = ['src/__tests__/fixtures/jacoco-report.xml']
+
+      const payloads = await command['generatePayloads'](spanTags)
+      expect(payloads).toHaveLength(1)
+      expect(payloads[0].spanTags[GIT_SHA]).toBe(explicitSha)
+      expect(payloads[0].spanTags[GIT_HEAD_SHA]).toBeUndefined()
+      expect(payloads[0].coverageConfig).toEqual({path: 'code-coverage.datadog.yml', sha: 'config-blob-sha'})
+      expect(payloads[0].codeowners).toEqual({path: '.github/CODEOWNERS', sha: 'codeowners-blob-sha'})
+      expect(payloads[0].commitDiff).toEqual({head_sha: explicitSha, base_sha: parentSha, files: {}})
+      expect(diff).toHaveBeenCalledWith(expect.arrayContaining([`${parentSha}..${explicitSha}`]))
+    })
+
+    test('should keep Azure source commit as git.commit.head.sha when DD_GIT_COMMIT_SHA is not overridden', async () => {
+      const azureSourceSha = '1111111111111111111111111111111111111111'
+      const azureMergeSha = '2222222222222222222222222222222222222222'
+
+      process.env = {
+        TF_BUILD: 'True',
+        BUILD_REPOSITORY_URI: 'https://dev.azure.com/org/project/_git/repo',
+        BUILD_SOURCEVERSION: azureMergeSha,
+        SYSTEM_PULLREQUEST_SOURCECOMMITID: azureSourceSha,
+      }
+
+      const command = createCommand(CoverageUploadCommand)
+      const spanTags: SpanTags = await command['getSpanTags']()
+
+      expect(spanTags[GIT_SHA]).toBe(azureSourceSha)
+      expect(spanTags[GIT_HEAD_SHA]).toBe(azureSourceSha)
+    })
+
+    test('should preserve explicit DD_GIT_COMMIT_HEAD_SHA alongside DD_GIT_COMMIT_SHA', async () => {
+      const azureSourceSha = '1111111111111111111111111111111111111111'
+      const explicitSha = '3333333333333333333333333333333333333333'
+      const explicitHeadSha = '4444444444444444444444444444444444444444'
+
+      process.env = {
+        TF_BUILD: 'True',
+        BUILD_REPOSITORY_URI: 'https://dev.azure.com/org/project/_git/repo',
+        SYSTEM_PULLREQUEST_SOURCECOMMITID: azureSourceSha,
+        DD_GIT_COMMIT_SHA: explicitSha,
+        DD_GIT_COMMIT_HEAD_SHA: explicitHeadSha,
+      }
+
+      const command = createCommand(CoverageUploadCommand)
+      const spanTags: SpanTags = await command['getSpanTags']()
+
+      expect(spanTags[GIT_SHA]).toBe(explicitSha)
+      expect(spanTags[GIT_HEAD_SHA]).toBe(explicitHeadSha)
+    })
+
+    test('should forward exported DD_CI_GIT_MERGE_COMMIT_SHA from ci-env read', async () => {
+      const mergeSha = 'ABCDEF0123456789ABCDEF0123456789ABCDEF01'
+      const headSha = '724faca55efebf66fc15bfccc34577c64c5480bd'
+
+      process.env = {
+        DD_CI_PROVIDER_NAME: 'github',
+        DD_CI_GIT_MERGE_COMMIT_SHA: mergeSha,
+        DD_GIT_REPOSITORY_URL: 'https://github.com/DataDog/datadog-ci.git',
+        DD_GIT_COMMIT_SHA: mergeSha,
+        DD_GIT_COMMIT_HEAD_SHA: headSha,
+      }
+
+      const command = createCommand(CoverageUploadCommand)
+      const spanTags: SpanTags = await command['getSpanTags']()
+
+      expect(spanTags[CI_PROVIDER_NAME]).toBe('github')
+      expect(spanTags[CI_GIT_MERGE_COMMIT_SHA]).toBe(mergeSha.toLowerCase())
+      expect(spanTags[GIT_SHA]).toBe(mergeSha.toLowerCase())
+      expect(spanTags[GIT_HEAD_SHA]).toBe(headSha)
     })
   })
 

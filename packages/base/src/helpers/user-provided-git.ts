@@ -1,3 +1,5 @@
+import type {SpanTags} from './interfaces'
+
 import {
   CI_GIT_MERGE_COMMIT_SHA,
   CI_JOB_ID,
@@ -34,7 +36,7 @@ import {
   filterSensitiveInfoFromRepository,
 } from './utils'
 
-export const getUserGitSpanTags = () => {
+export const getUserGitSpanTags = (): SpanTags => {
   const {
     DD_GIT_REPOSITORY_URL,
     DD_GIT_COMMIT_SHA,
@@ -80,7 +82,7 @@ export const getUserGitSpanTags = () => {
   })
 }
 
-export const getUserCISpanTags = () => {
+export const getUserCISpanTags = (): SpanTags => {
   const {
     DD_CI_GIT_MERGE_COMMIT_SHA,
     DD_CI_JOB_ID,
