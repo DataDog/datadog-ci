@@ -1,4 +1,5 @@
 import {
+  CI_GIT_MERGE_COMMIT_SHA,
   CI_JOB_NAME,
   CI_JOB_URL,
   CI_PIPELINE_ID,
@@ -106,6 +107,20 @@ describe('getUserGitSpanTags', () => {
     })
   })
 
+  it('normalizes mixed-case full 40-character Git SHAs to lowercase', () => {
+    process.env = {
+      DD_GIT_COMMIT_SHA: 'B9F0FB3FDBb94c9d24b2c75b49663122a529e123',
+      DD_GIT_COMMIT_HEAD_SHA: '724FACA55Efebf66fc15bfccc34577c64c5480bd',
+      DD_GIT_PULL_REQUEST_BASE_BRANCH_SHA: '1234567890ABCDEF1234567890abcdef12345678',
+    }
+    const result = getUserGitSpanTags()
+    expect(result).toEqual({
+      [GIT_SHA]: 'b9f0fb3fdbb94c9d24b2c75b49663122a529e123',
+      [GIT_HEAD_SHA]: '724faca55efebf66fc15bfccc34577c64c5480bd',
+      [GIT_PULL_REQUEST_BASE_BRANCH_SHA]: '1234567890abcdef1234567890abcdef12345678',
+    })
+  })
+
   it('returns an empty object if no user git is defined', () => {
     process.env = {}
     const result = getUserGitSpanTags()
@@ -114,6 +129,16 @@ describe('getUserGitSpanTags', () => {
 })
 
 describe('getUserCISpanTags', () => {
+  it('normalizes the exported merge SHA without requiring provider variables', () => {
+    process.env = {DD_CI_GIT_MERGE_COMMIT_SHA: 'ABCDEF0123456789ABCDEF0123456789ABCDEF01'}
+    expect(getUserCISpanTags()).toEqual({[CI_GIT_MERGE_COMMIT_SHA]: 'abcdef0123456789abcdef0123456789abcdef01'})
+  })
+
+  it.each(['', 'invalid', 'a'.repeat(39)])('ignores an invalid exported merge SHA: %s', (sha) => {
+    process.env = {DD_CI_GIT_MERGE_COMMIT_SHA: sha}
+    expect(getUserCISpanTags()).toEqual({})
+  })
+
   const DD_CI_METADATA = {
     DD_CI_JOB_ID: 'DD_CI_JOB_ID',
     DD_CI_JOB_NAME: 'DD_CI_JOB_NAME',

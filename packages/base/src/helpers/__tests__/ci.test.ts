@@ -34,6 +34,7 @@ import {
 import {globSync} from '../glob'
 import {
   CI_ENV_VARS,
+  CI_GIT_MERGE_COMMIT_SHA,
   CI_NODE_LABELS,
   CI_NODE_NAME,
   CI_PIPELINE_DISPLAY_NAME,
@@ -41,6 +42,7 @@ import {
   GIT_PULL_REQUEST_BASE_BRANCH,
   GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA,
   GIT_PULL_REQUEST_BASE_BRANCH_SHA,
+  GIT_SHA,
   PR_NUMBER,
 } from '../tags'
 import {getUserCISpanTags, getUserGitSpanTags} from '../user-provided-git'
@@ -70,6 +72,8 @@ const ddMetadataToSpanTags = (ddMetadata: {[key: string]: string}): SpanTags => 
       tagKey = 'git.pull_request.base_branch_sha'
     } else if (tagKey === 'ci.workspace.path') {
       tagKey = 'ci.workspace_path'
+    } else if (tagKey === 'ci.git.merge.commit.sha') {
+      tagKey = 'ci.git.merge_commit_sha'
     }
 
     spanTags[tagKey as keyof SpanTags] = value
@@ -161,6 +165,7 @@ describe('getCIMetadata', () => {
 
   describe.each(CI_PROVIDERS)('Ensure DD env variables override %s env variables', (ciProvider) => {
     const DD_METADATA = {
+      DD_CI_GIT_MERGE_COMMIT_SHA: '1234567890abcdef1234567890abcdef12345678',
       DD_CI_JOB_ID: 'DD_CI_JOB_ID',
       DD_CI_JOB_NAME: 'DD_CI_JOB_NAME',
       DD_CI_JOB_URL: 'DD_CI_JOB_URL',
@@ -324,6 +329,60 @@ describe('ci spec', () => {
           expect(JSON.parse(nodeLabels)).toEqual(expect.arrayContaining(JSON.parse(expectedNodeLabels)))
         }
       })
+    })
+  })
+})
+
+describe('CI merge commit metadata', () => {
+  const mergeSha = 'B9F0FB3FDBb94c9d24b2c75b49663122a529e123'
+  const headSha = '724FACA55Efebf66fc15bfccc34577c64c5480bd'
+
+  test.each([
+    {GITHUB_ACTIONS: 'true', GITHUB_REF: 'refs/pull/not-a-number/merge', GITHUB_SHA: mergeSha},
+    {GITHUB_ACTIONS: 'true', GITHUB_REF: 'refs/pull/42/merge', GITHUB_SHA: 'invalid'},
+    {GITLAB_CI: 'true', CI_MERGE_REQUEST_EVENT_TYPE: 'merged_result', CI_COMMIT_SHA: mergeSha},
+    {
+      GITLAB_CI: 'true',
+      CI_MERGE_REQUEST_EVENT_TYPE: 'merge_train',
+      CI_MERGE_REQUEST_IID: '42',
+      CI_COMMIT_SHA: 'invalid',
+    },
+    {TRAVIS: 'true', TRAVIS_EVENT_TYPE: 'pull_request', TRAVIS_PULL_REQUEST: 'false', TRAVIS_COMMIT: mergeSha},
+  ])('does not infer a merge commit from incomplete or invalid context: %j', (env) => {
+    process.env = {...env}
+    expect(getCISpanTags()?.[CI_GIT_MERGE_COMMIT_SHA]).toBeUndefined()
+  })
+
+  test.each([
+    {APPVEYOR_REPO_PROVIDER: 'bitbucket'},
+    {APPVEYOR_PULL_REQUEST_NUMBER: undefined},
+    {APPVEYOR_PULL_REQUEST_NUMBER: 'not-a-number'},
+    {APPVEYOR_PULL_REQUEST_HEAD_COMMIT: undefined},
+    {APPVEYOR_PULL_REQUEST_HEAD_COMMIT: 'invalid'},
+    {APPVEYOR_PULL_REQUEST_HEAD_COMMIT: mergeSha.toLowerCase()},
+    {APPVEYOR_REPO_COMMIT: 'invalid'},
+  ])('does not infer an AppVeyor merge without distinct valid GitHub PR SHAs: %j', (env) => {
+    process.env = {
+      APPVEYOR: 'true',
+      APPVEYOR_REPO_PROVIDER: 'github',
+      APPVEYOR_PULL_REQUEST_NUMBER: '42',
+      APPVEYOR_REPO_COMMIT: mergeSha,
+      APPVEYOR_PULL_REQUEST_HEAD_COMMIT: headSha,
+      ...env,
+    }
+    expect(getCISpanTags()?.[CI_GIT_MERGE_COMMIT_SHA]).toBeUndefined()
+  })
+
+  test('keeps the CI merge SHA separate from an explicit commit override', () => {
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_REF: 'refs/pull/42/merge',
+      GITHUB_SHA: mergeSha,
+      DD_GIT_COMMIT_SHA: headSha,
+    }
+    expect(getTags()).toMatchObject({
+      [GIT_SHA]: headSha.toLowerCase(),
+      [CI_GIT_MERGE_COMMIT_SHA]: mergeSha.toLowerCase(),
     })
   })
 })
@@ -1524,6 +1583,26 @@ describe('isGithubWindowsRunner', () => {
       RUNNER_OS: 'Windows',
     }
     expect(isGithubWindowsRunner()).toBe(true)
+  })
+})
+
+describe('GitLab PR target branch names', () => {
+  test.each([
+    ['refs/heads/main', 'main'],
+    ['release/tags/v1', 'release/tags/v1'],
+    ['release/origin/v1', 'release/origin/v1'],
+    ['refs/heads/release/tags/v1', 'release/tags/v1'],
+    ['refs/heads/release/origin/v1', 'release/origin/v1'],
+    ['feature/refs/heads/nested', 'feature/refs/heads/nested'],
+    ['origin/main', 'origin/main'],
+    ['tags/v1', 'tags/v1'],
+  ])('preserves branch components in %s', (targetBranch, expected) => {
+    process.env = {
+      GITLAB_CI: 'true',
+      CI_MERGE_REQUEST_IID: '42',
+      CI_MERGE_REQUEST_TARGET_BRANCH_NAME: targetBranch,
+    }
+    expect(getCISpanTags()?.[GIT_PULL_REQUEST_BASE_BRANCH]).toBe(expected)
   })
 })
 

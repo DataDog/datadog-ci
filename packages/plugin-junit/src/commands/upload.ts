@@ -20,7 +20,7 @@ import id from '@datadog/datadog-ci-base/helpers/id'
 import {LogLevel} from '@datadog/datadog-ci-base/helpers/logger'
 import {retryRequest} from '@datadog/datadog-ci-base/helpers/retry'
 import {parseTags, parseMetrics} from '@datadog/datadog-ci-base/helpers/tags'
-import {getUserGitSpanTags} from '@datadog/datadog-ci-base/helpers/user-provided-git'
+import {getUserCISpanTags, getUserGitSpanTags} from '@datadog/datadog-ci-base/helpers/user-provided-git'
 import {getRequestBuilder, timedExecAsync} from '@datadog/datadog-ci-base/helpers/utils'
 import chalk from 'chalk'
 import {XMLParser, XMLValidator} from 'fast-xml-parser'
@@ -254,12 +254,14 @@ export class PluginCommand extends JunitUploadCommand {
     const jobName = getGithubJobNameFromLogs(this.context)
     const jobID = process.env.JOB_CHECK_RUN_ID ?? getGithubJobIDFromLogs(this.context)
     const ciSpanTags = getCISpanTags(jobName, jobID)
+    const userCISpanTags = getUserCISpanTags()
     const gitSpanTags = await getGitMetadata()
     const userGitSpanTags = getUserGitSpanTags()
 
     return {
       ...gitSpanTags,
       ...ciSpanTags,
+      ...userCISpanTags,
       ...userGitSpanTags,
       ...(this.config.env ? {env: this.config.env} : {}),
       service: this.service!,
