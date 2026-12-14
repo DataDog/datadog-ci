@@ -72,6 +72,8 @@ const ddMetadataToSpanTags = (ddMetadata: {[key: string]: string}): SpanTags => 
       tagKey = 'git.pull_request.base_branch_sha'
     } else if (tagKey === 'ci.workspace.path') {
       tagKey = 'ci.workspace_path'
+    } else if (tagKey === 'ci.git.merge.commit.sha') {
+      tagKey = 'ci.git.merge_commit_sha'
     }
 
     spanTags[tagKey as keyof SpanTags] = value
@@ -163,6 +165,7 @@ describe('getCIMetadata', () => {
 
   describe.each(CI_PROVIDERS)('Ensure DD env variables override %s env variables', (ciProvider) => {
     const DD_METADATA = {
+      DD_CI_GIT_MERGE_COMMIT_SHA: '1234567890abcdef1234567890abcdef12345678',
       DD_CI_JOB_ID: 'DD_CI_JOB_ID',
       DD_CI_JOB_NAME: 'DD_CI_JOB_NAME',
       DD_CI_JOB_URL: 'DD_CI_JOB_URL',
@@ -202,7 +205,6 @@ describe('getCIMetadata', () => {
       // the tags below are deleted as they cannot be overridden by DD env variables
       // so we should ignore them in the comparison
       delete ciMetadata?.[CI_ENV_VARS]
-      delete ciMetadata?.[CI_GIT_MERGE_COMMIT_SHA]
       delete ciMetadata?.[CI_NODE_LABELS]
       delete ciMetadata?.[CI_NODE_NAME]
       delete ciMetadata?.[PR_NUMBER]

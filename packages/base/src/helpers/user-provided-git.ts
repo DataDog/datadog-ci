@@ -1,4 +1,5 @@
 import {
+  CI_GIT_MERGE_COMMIT_SHA,
   CI_JOB_ID,
   CI_JOB_NAME,
   CI_JOB_URL,
@@ -25,7 +26,13 @@ import {
   GIT_TAG,
   PR_NUMBER,
 } from './tags'
-import {normalizeGitSha, normalizeRef, removeEmptyValues, filterSensitiveInfoFromRepository} from './utils'
+import {
+  isValidGitSha,
+  normalizeGitSha,
+  normalizeRef,
+  removeEmptyValues,
+  filterSensitiveInfoFromRepository,
+} from './utils'
 
 export const getUserGitSpanTags = () => {
   const {
@@ -75,6 +82,7 @@ export const getUserGitSpanTags = () => {
 
 export const getUserCISpanTags = () => {
   const {
+    DD_CI_GIT_MERGE_COMMIT_SHA,
     DD_CI_JOB_ID,
     DD_CI_JOB_NAME,
     DD_CI_JOB_URL,
@@ -88,6 +96,9 @@ export const getUserCISpanTags = () => {
   } = process.env
 
   return removeEmptyValues({
+    [CI_GIT_MERGE_COMMIT_SHA]: isValidGitSha(DD_CI_GIT_MERGE_COMMIT_SHA)
+      ? normalizeGitSha(DD_CI_GIT_MERGE_COMMIT_SHA)
+      : undefined,
     [CI_JOB_ID]: DD_CI_JOB_ID,
     [CI_JOB_NAME]: DD_CI_JOB_NAME,
     [CI_JOB_URL]: DD_CI_JOB_URL,

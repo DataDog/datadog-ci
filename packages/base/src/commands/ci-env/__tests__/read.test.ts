@@ -124,6 +124,31 @@ describe('ci-env read', () => {
       expect(tagsResult.code).toBe(0)
       expect(tagsResult.context.stdout.toString()).toContain(`ci.git.merge_commit_sha:"${mergeSha}"`)
     })
+
+    test('should preserve DD_CI_GIT_MERGE_COMMIT_SHA when reloaded without CI provider variables', async () => {
+      const mergeSha = 'b9f0fb3fdbb94c9d24b2c75b49663122a529e123'
+      const mergeEnv = {
+        ...githubEnv,
+        GITHUB_REF: 'refs/pull/42/merge',
+        GITHUB_SHA: mergeSha.toUpperCase(),
+      }
+
+      const firstPass = await runCLI(mergeEnv, 'json')
+      expect(firstPass.code).toBe(0)
+      const exported = JSON.parse(firstPass.context.stdout.toString()) as Record<string, string>
+
+      const secondPass = await runCLI(exported, 'json')
+      expect(secondPass.code).toBe(0)
+      expect(JSON.parse(secondPass.context.stdout.toString())).toMatchObject({
+        DD_CI_PROVIDER_NAME: 'github',
+        DD_GIT_COMMIT_SHA: mergeSha,
+        DD_CI_GIT_MERGE_COMMIT_SHA: mergeSha,
+      })
+
+      const secondPassTags = await runCLI(exported, 'tags')
+      expect(secondPassTags.code).toBe(0)
+      expect(secondPassTags.context.stdout.toString()).toContain(`ci.git.merge_commit_sha:"${mergeSha}"`)
+    })
   })
 
   describe('Travis CI', () => {
