@@ -13,6 +13,7 @@ import {
   resolveConfigFromFile,
 } from '@datadog/datadog-ci-base/helpers/utils'
 import {isValidDatadogSite} from '@datadog/datadog-ci-base/helpers/validation'
+import chalk from 'chalk'
 import deepExtend from 'deep-extend'
 
 import {buildAssets} from '../build-and-test'
@@ -24,6 +25,17 @@ import {planDryRun, executeTests, getDefaultConfig} from '../run-tests-lib'
 import {getInvalidAllowedDomains} from '../tunnel/allowed-domains'
 import {toExecutionRule, validateAndParseOverrides} from '../utils/internal'
 import {getExitReason, getOrgSettings, renderResults, toExitCode, reportExitLogs, getReporter} from '../utils/public'
+
+export const APPLICATION_KEY_NOTICE =
+  '⚠ Application keys will soon be rejected when running Synthetic tests. ' +
+  'Use a personal or service access token (PAT/SAT) instead: set it in DD_ACCESS_TOKEN or --accessToken, ' +
+  'or in place of the application key in DD_APP_KEY. See https://docs.datadoghq.com/account_management/personal-access-tokens/'
+
+// Personal and service access tokens can also be passed as the application key.
+const ACCESS_TOKEN_PREFIXES = ['ddpat_', 'ddsat_']
+
+export const usesApplicationKey = ({accessToken, appKey}: Pick<RunTestsCommandConfig, 'accessToken' | 'appKey'>) =>
+  !accessToken && !!appKey && !ACCESS_TOKEN_PREFIXES.some((prefix) => appKey.startsWith(prefix))
 
 export class PluginCommand extends SyntheticsRunTestsCommand {
   protected reporter!: MainReporter
@@ -82,6 +94,9 @@ export class PluginCommand extends SyntheticsRunTestsCommand {
     }
 
     const startTime = Date.now()
+    if (usesApplicationKey(this.config)) {
+      this.reporter.log(`${chalk.yellow(APPLICATION_KEY_NOTICE)}\n\n`)
+    }
     if (this.config.tunnel) {
       this.reporter.log(
         'You are using tunnel option, the chosen location(s) will be overridden by a location in your account region.\n'

@@ -37,7 +37,8 @@ export class SyntheticsRunTestsCommand extends BaseCommand {
     description: 'Run Synthetic tests with Datadog.',
     details: `
       This command will run Synthetic tests with Datadog, wait for the results and report a summary.\n
-      https://docs.datadoghq.com/continuous_testing/cicd_integrations
+      https://docs.datadoghq.com/continuous_testing/cicd_integrations\n
+      ⚠ Application keys will soon be rejected when running tests. Use a personal or service access token (PAT/SAT) instead: set it in \`DD_ACCESS_TOKEN\` or \`--accessToken\`, or in place of the application key in \`DD_APP_KEY\`. See https://docs.datadoghq.com/account_management/personal-access-tokens/
     `,
     examples: [
       [
