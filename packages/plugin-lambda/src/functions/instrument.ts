@@ -227,23 +227,29 @@ export const calculateUpdateRequest = async (
   }
 
   // KMS > Secrets Manager > SSM Parameter Store > API Key
-  if (apiKmsKey !== undefined && oldEnvVars[KMS_API_KEY_ENV_VAR] !== apiKmsKey) {
-    needsUpdate = true
-    changedEnvVars[KMS_API_KEY_ENV_VAR] = apiKmsKey
-  } else if (apiKeySecretArn !== undefined && oldEnvVars[API_KEY_SECRET_ARN_ENV_VAR] !== apiKeySecretArn) {
-    const isNode = runtimeType === RuntimeType.NODE
-    const isSendingSynchronousMetrics = settings.extensionVersion === 'none' && !settings.flushMetricsToLogs
-    // TODO: remove this in cleanup PR, we now support `apiKeySsmArn` for Node runtimes using Synchronous Metrics
-    if (isSendingSynchronousMetrics && isNode) {
-      throw new Error(
-        '`apiKeySecretArn` is not supported for Node runtimes when using Synchronous Metrics. Use either `apiKey` or `apiKmsKey`.'
-      )
+  if (apiKmsKey !== undefined) {
+    if (oldEnvVars[KMS_API_KEY_ENV_VAR] !== apiKmsKey) {
+      needsUpdate = true
+      changedEnvVars[KMS_API_KEY_ENV_VAR] = apiKmsKey
     }
-    needsUpdate = true
-    changedEnvVars[API_KEY_SECRET_ARN_ENV_VAR] = apiKeySecretArn
-  } else if (apiKey !== undefined && oldEnvVars[API_KEY_ENV_VAR] !== apiKey) {
-    needsUpdate = true
-    changedEnvVars[API_KEY_ENV_VAR] = apiKey
+  } else if (apiKeySecretArn !== undefined) {
+    if (oldEnvVars[API_KEY_SECRET_ARN_ENV_VAR] !== apiKeySecretArn) {
+      const isNode = runtimeType === RuntimeType.NODE
+      const isSendingSynchronousMetrics = settings.extensionVersion === 'none' && !settings.flushMetricsToLogs
+      // TODO: remove this in cleanup PR, we now support `apiKeySsmArn` for Node runtimes using Synchronous Metrics
+      if (isSendingSynchronousMetrics && isNode) {
+        throw new Error(
+          '`apiKeySecretArn` is not supported for Node runtimes when using Synchronous Metrics. Use either `apiKey` or `apiKmsKey`.'
+        )
+      }
+      needsUpdate = true
+      changedEnvVars[API_KEY_SECRET_ARN_ENV_VAR] = apiKeySecretArn
+    }
+  } else if (apiKey !== undefined) {
+    if (oldEnvVars[API_KEY_ENV_VAR] !== apiKey) {
+      needsUpdate = true
+      changedEnvVars[API_KEY_ENV_VAR] = apiKey
+    }
   }
 
   if (site !== undefined && oldEnvVars[SITE_ENV_VAR] !== site) {

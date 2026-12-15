@@ -357,6 +357,70 @@ describe('instrument', () => {
       `)
     })
 
+    test('does not fall through to DD_API_KEY when DD_API_KEY_SECRET_ARN is already set to the same value', async () => {
+      process.env = {
+        DD_API_KEY: MOCK_DATADOG_API_KEY,
+        [CI_API_KEY_SECRET_ARN_ENV_VAR]: 'some-secret:arn:from:aws',
+      }
+
+      const config = {
+        Environment: {
+          Variables: {
+            DD_API_KEY_SECRET_ARN: 'some-secret:arn:from:aws',
+            DD_LAMBDA_HANDLER: 'index.handler',
+            DD_SITE: 'datadoghq.com',
+          },
+        },
+        FunctionArn: 'arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world',
+        Handler: 'index.handler',
+        Layers: [],
+      }
+      const runtime = 'python3.9'
+      const region = 'sa-east-1'
+      const settings: InstrumentationSettings = {
+        extensionVersion: 'none' as const,
+        layerVersion: 'none' as const,
+        flushMetricsToLogs: false,
+        mergeXrayTraces: false,
+        tracingEnabled: false,
+      }
+      const updateRequest = await calculateUpdateRequest(config, settings, region, runtime)
+      expect(updateRequest?.Environment?.Variables?.DD_API_KEY).toBeUndefined()
+      expect(updateRequest?.Environment?.Variables?.DD_API_KEY_SECRET_ARN).toBe('some-secret:arn:from:aws')
+    })
+
+    test('does not fall through to DD_API_KEY when DD_KMS_API_KEY is already set to the same value', async () => {
+      process.env = {
+        DD_API_KEY: MOCK_DATADOG_API_KEY,
+        [CI_KMS_API_KEY_ENV_VAR]: 'some-kms-key',
+      }
+
+      const config = {
+        Environment: {
+          Variables: {
+            DD_KMS_API_KEY: 'some-kms-key',
+            DD_LAMBDA_HANDLER: 'index.handler',
+            DD_SITE: 'datadoghq.com',
+          },
+        },
+        FunctionArn: 'arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world',
+        Handler: 'index.handler',
+        Layers: [],
+      }
+      const runtime = 'python3.9'
+      const region = 'sa-east-1'
+      const settings: InstrumentationSettings = {
+        extensionVersion: 'none' as const,
+        layerVersion: 'none' as const,
+        flushMetricsToLogs: false,
+        mergeXrayTraces: false,
+        tracingEnabled: false,
+      }
+      const updateRequest = await calculateUpdateRequest(config, settings, region, runtime)
+      expect(updateRequest?.Environment?.Variables?.DD_API_KEY).toBeUndefined()
+      expect(updateRequest?.Environment?.Variables?.DD_KMS_API_KEY).toBe('some-kms-key')
+    })
+
     test("doesn't set DD_FLUSH_TO_LOGS when extension is being used", async () => {
       process.env[CI_API_KEY_ENV_VAR] = MOCK_DATADOG_API_KEY
 
