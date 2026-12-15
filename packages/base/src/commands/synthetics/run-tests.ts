@@ -1,7 +1,7 @@
 import {Command, Option} from 'clipanion'
 
 import {BaseCommand} from '../..'
-import {orgActionAuth} from '../../helpers/auth'
+import {customAuth, getOrgActionAuthHelp} from '../../helpers/auth'
 import {executePluginCommand} from '../../helpers/plugin'
 import {makeTerminalLink} from '../../helpers/terminal-link'
 import * as validation from '../../helpers/validation'
@@ -26,6 +26,12 @@ const $5 = makeTerminalLink(
 )
 const $6 = makeTerminalLink(`${datadogDocsBaseUrl}/synthetics/mobile_app_testing/`)
 
+/** Shown in `--help` and at the start of a run that uses an application key. */
+export const APPLICATION_KEY_NOTICE =
+  '⚠ Application keys will soon be rejected when running Synthetic tests. ' +
+  'Use a personal or service access token (PAT/SAT) instead: set it in DD_ACCESS_TOKEN or --accessToken, ' +
+  'or in place of the application key in DD_APP_KEY. See https://docs.datadoghq.com/account_management/personal-access-tokens/'
+
 export class SyntheticsRunTestsCommand extends BaseCommand {
   public static paths = [
     ['synthetics', 'run-tests'],
@@ -37,8 +43,7 @@ export class SyntheticsRunTestsCommand extends BaseCommand {
     description: 'Run Synthetic tests with Datadog.',
     details: `
       This command will run Synthetic tests with Datadog, wait for the results and report a summary.\n
-      https://docs.datadoghq.com/continuous_testing/cicd_integrations\n
-      ⚠ Application keys will soon be rejected when running tests. Use a personal or service access token (PAT/SAT) instead: set it in \`DD_ACCESS_TOKEN\` or \`--accessToken\`, or in place of the application key in \`DD_APP_KEY\`. See https://docs.datadoghq.com/account_management/personal-access-tokens/
+      https://docs.datadoghq.com/continuous_testing/cicd_integrations
     `,
     examples: [
       [
@@ -57,7 +62,7 @@ export class SyntheticsRunTestsCommand extends BaseCommand {
     ],
   })
 
-  public static authRequirement = orgActionAuth
+  public static authRequirement = customAuth(getOrgActionAuthHelp(APPLICATION_KEY_NOTICE))
 
   // JUnit options
   public jUnitReport = Option.String('-j,--jUnitReport', {

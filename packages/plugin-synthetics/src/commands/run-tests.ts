@@ -1,7 +1,7 @@
 import type {MainReporter, Reporter, Result, RunTestsCommandConfig, Summary} from '../interfaces'
 import type {RecursivePartial} from '../utils/internal'
 
-import {SyntheticsRunTestsCommand} from '@datadog/datadog-ci-base/commands/synthetics/run-tests'
+import {APPLICATION_KEY_NOTICE, SyntheticsRunTestsCommand} from '@datadog/datadog-ci-base/commands/synthetics/run-tests'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
 import {getDatadogSiteFromEnv} from '@datadog/datadog-ci-base/helpers/api'
 import {getAccessTokenFromEnv} from '@datadog/datadog-ci-base/helpers/auth'
@@ -25,11 +25,6 @@ import {planDryRun, executeTests, getDefaultConfig} from '../run-tests-lib'
 import {getInvalidAllowedDomains} from '../tunnel/allowed-domains'
 import {toExecutionRule, validateAndParseOverrides} from '../utils/internal'
 import {getExitReason, getOrgSettings, renderResults, toExitCode, reportExitLogs, getReporter} from '../utils/public'
-
-export const APPLICATION_KEY_NOTICE =
-  '⚠ Application keys will soon be rejected when running Synthetic tests. ' +
-  'Use a personal or service access token (PAT/SAT) instead: set it in DD_ACCESS_TOKEN or --accessToken, ' +
-  'or in place of the application key in DD_APP_KEY. See https://docs.datadoghq.com/account_management/personal-access-tokens/'
 
 // Personal and service access tokens can also be passed as the application key.
 const ACCESS_TOKEN_PREFIXES = ['ddpat_', 'ddsat_']
