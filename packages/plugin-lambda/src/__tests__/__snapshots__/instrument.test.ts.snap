@@ -89,7 +89,7 @@ UpdateFunctionConfiguration -> arn:aws:lambda:us-east-1:123456789012:function:la
     }
   },
   "Layers": [
-    "arn:aws:lambda:us-east-1:464622532012:layer:Datadog-Extension:105",
+    "arn:aws:lambda:us-east-1:464622532012:layer:Datadog-Extension:106",
     "arn:aws:lambda:us-east-1:464622532012:layer:Datadog-Node24-x:10"
   ]
 }
@@ -132,7 +132,7 @@ UpdateFunctionConfiguration -> arn:aws:lambda:us-east-1:123456789012:function:la
     }
   },
   "Layers": [
-    "arn:aws:lambda:us-east-1:464622532012:layer:Datadog-Extension:105",
+    "arn:aws:lambda:us-east-1:464622532012:layer:Datadog-Extension:106",
     "arn:aws:lambda:us-east-1:464622532012:layer:Datadog-Node24-x:10"
   ]
 }
@@ -179,8 +179,8 @@ UpdateFunctionConfiguration -> arn:aws:lambda:sa-east-1:123456789012:function:la
     }
   },
   "Layers": [
-    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Extension:105",
-    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Node16-x:144"
+    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Extension:106",
+    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Node16-x:145"
   ]
 }
 TagResource -> arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world
@@ -203,8 +203,8 @@ UpdateFunctionConfiguration -> arn:aws:lambda:sa-east-1:123456789012:function:la
     }
   },
   "Layers": [
-    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Extension:105",
-    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Node18-x:144"
+    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Extension:106",
+    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Node18-x:145"
   ]
 }
 TagResource -> arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world-2
@@ -252,8 +252,8 @@ UpdateFunctionConfiguration -> arn:aws:lambda:sa-east-1:123456789012:function:la
     }
   },
   "Layers": [
-    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Extension:105",
-    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Node16-x:144"
+    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Extension:106",
+    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Node16-x:145"
   ]
 }
 TagResource -> arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world
@@ -276,8 +276,8 @@ UpdateFunctionConfiguration -> arn:aws:lambda:sa-east-1:123456789012:function:la
     }
   },
   "Layers": [
-    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Extension:105",
-    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Node18-x:144"
+    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Extension:106",
+    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Node18-x:145"
   ]
 }
 TagResource -> arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world-2
@@ -612,7 +612,7 @@ UpdateFunctionConfiguration -> arn:aws:lambda:us-east-1:123456789012:function:la
     }
   },
   "Layers": [
-    "arn:aws:lambda:us-east-1:464622532012:layer:Datadog-Extension:105",
+    "arn:aws:lambda:us-east-1:464622532012:layer:Datadog-Extension:106",
     "arn:aws:lambda:us-east-1:464622532012:layer:dd-trace-dotnet:129"
   ]
 }
@@ -654,7 +654,7 @@ UpdateFunctionConfiguration -> arn:aws:lambda:us-east-1:123456789012:function:la
   },
   "Layers": [
     "arn:aws:lambda:us-east-1:464622532012:layer:Datadog-Extension:6",
-    "arn:aws:lambda:us-east-1:464622532012:layer:Datadog-Node24-x:144"
+    "arn:aws:lambda:us-east-1:464622532012:layer:Datadog-Node24-x:145"
   ]
 }
 TagResource -> arn:aws:lambda:us-east-1:123456789012:function:lambda-hello-world
@@ -903,8 +903,8 @@ UpdateFunctionConfiguration -> arn:aws:lambda:sa-east-1:123456789012:function:la
     }
   },
   "Layers": [
-    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Extension:105",
-    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Node24-x:144"
+    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Extension:106",
+    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Node24-x:145"
   ]
 }
 TagResource -> arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world
@@ -952,8 +952,8 @@ UpdateFunctionConfiguration -> arn:aws:lambda:sa-east-1:123456789012:function:la
     }
   },
   "Layers": [
-    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Extension:105",
-    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Node24-x:144"
+    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Extension:106",
+    "arn:aws:lambda:sa-east-1:464622532012:layer:Datadog-Node24-x:145"
   ]
 }
 TagResource -> arn:aws:lambda:sa-east-1:123456789012:function:lambda-hello-world
