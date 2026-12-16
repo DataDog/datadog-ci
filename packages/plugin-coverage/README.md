@@ -27,7 +27,7 @@ datadog-ci coverage upload --flags type:unit-tests --flags jvm-21 unit-tests/cov
 - `--flags` (repeatable): flags to mark coverage reports for grouping and filtering (e.g., `type:unit-tests`, `jvm-21`). Maximum 32 flags per report. Can be specified multiple times: `--flags type:unit-tests --flags jvm-21`.
 - `--dry-run` (default: `false`): it will run the command without the final upload step. All other checks are performed.
 - `--verbose` (default: `false`): it will add extra verbosity to the output of the command.
-- `--upload-git-diff` (default: `true`): if the command is run in a PR context, it will try to upload the PR git diff along with the coverage data.
+- `--upload-git-diff` (default: `true`): if the command is run in a PR context, it will try to upload the PR git diff along with the coverage data. The diff starts from the merge base of the PR head and the target branch. To get an accurate diff, make sure the history of the target branch is available in the local repository (for example, `fetch-depth: 0` with `actions/checkout`), since the base SHA reported by the CI provider can be outdated.
 - `--skip-git-metadata-upload` (default: `false`): skip the upload of git metadata.
 - `--git-repository-url` is a string specifying the repository URL to retrieve git metadata from. If this is missing, the URL is retrieved from the local git repository.
 - `--disable-file-fixes` (default: `false`): disable the generation and upload of file fixes for code coverage.
