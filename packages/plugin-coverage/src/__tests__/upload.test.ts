@@ -472,8 +472,15 @@ describe('upload', () => {
     beforeAll(() => {
       directory = fs.mkdtempSync(upath.join(os.tmpdir(), 'datadog-ci-coverage-merge-base-'))
       // Isolate the fixture from the Git environment and configuration of the machine running the tests.
+      // Explicit `.env()` on simple-git rejects guarded keys (unlike ambient process.env, which it strips),
+      // so exclude those too alongside `GIT_*` variables.
+      const guardedGitEnvKeys = new Set(['EDITOR', 'PAGER', 'PREFIX', 'SSH_ASKPASS', 'VISUAL'])
       readOnlyGitEnv = {
-        ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))),
+        ...Object.fromEntries(
+          Object.entries(process.env).filter(
+            ([key]) => !key.toUpperCase().startsWith('GIT_') && !guardedGitEnvKeys.has(key.toUpperCase())
+          )
+        ),
         HOME: directory,
       }
       gitEnv = {
@@ -576,6 +583,78 @@ describe('upload', () => {
 
       expect(await command['getHeadAndBase'](spanTags)).toEqual({})
       expect(await command['getPrDiff'](spanTags)).toBeUndefined()
+    })
+
+    test('trusts GIT_PULL_REQUEST_BASE_BRANCH_SHA when the local target branch points to the PR head', async () => {
+      // Fork MR from fork:main -> upstream:main where origin points to the fork (so origin/main === headSha)
+      setOriginMain(shas.F)
+      const command = createCommandWithGit()
+      const spanTags: SpanTags = {
+        [GIT_SHA]: shas.F,
+        [GIT_PULL_REQUEST_BASE_BRANCH]: 'main',
+        [GIT_PULL_REQUEST_BASE_BRANCH_SHA]: shas.B,
+      }
+
+      expect(await command['getHeadAndBase'](spanTags)).toEqual({headSha: shas.F, baseSha: shas.B})
+
+      const prDiff = await command['getPrDiff'](spanTags)
+      expect(prDiff?.base_sha).toBe(shas.B)
+      expect(Object.keys(prDiff?.files ?? {})).toEqual(['f.txt'])
+    })
+
+    test('trusts GIT_PULL_REQUEST_BASE_BRANCH_SHA over a newer local target branch', async () => {
+      // Explicit DD_GIT_PULL_REQUEST_BASE_BRANCH_SHA override or CI_MERGE_REQUEST_DIFF_BASE_SHA
+      setOriginMain(shas.C)
+      const command = createCommandWithGit()
+      const spanTags: SpanTags = {
+        [GIT_SHA]: shas.F,
+        [GIT_PULL_REQUEST_BASE_BRANCH]: 'main',
+        [GIT_PULL_REQUEST_BASE_BRANCH_SHA]: shas.A,
+      }
+
+      expect(await command['getHeadAndBase'](spanTags)).toEqual({headSha: shas.F, baseSha: shas.A})
+    })
+
+    test('falls back to GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA and target branch when GIT_PULL_REQUEST_BASE_BRANCH_SHA is not available locally', async () => {
+      setOriginMain(shas.C)
+      const command = createCommandWithGit()
+      const spanTags: SpanTags = {
+        [GIT_SHA]: shas.F,
+        [GIT_PULL_REQUEST_BASE_BRANCH]: 'main',
+        [GIT_PULL_REQUEST_BASE_BRANCH_SHA]: '0123456789abcdef0123456789abcdef01234567',
+        [GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA]: shas.A,
+      }
+
+      expect(await command['getHeadAndBase'](spanTags)).toEqual({headSha: shas.F, baseSha: shas.B})
+    })
+
+    test('does not let the target branch replace a strict-ancestor GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA base with the PR head', async () => {
+      // Custom fork checkout where origin/<baseBranch> points to the PR head
+      setOriginMain(shas.F)
+      const command = createCommandWithGit()
+      const spanTags: SpanTags = {
+        [GIT_SHA]: shas.F,
+        [GIT_PULL_REQUEST_BASE_BRANCH]: 'main',
+        [GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA]: shas.C,
+      }
+
+      expect(await command['getHeadAndBase'](spanTags)).toEqual({headSha: shas.F, baseSha: shas.B})
+
+      const prDiff = await command['getPrDiff'](spanTags)
+      expect(prDiff?.base_sha).toBe(shas.B)
+      expect(Object.keys(prDiff?.files ?? {})).toEqual(['f.txt'])
+    })
+
+    test('keeps GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA when the local target branch is older than the fork point', async () => {
+      setOriginMain(shas.A)
+      const command = createCommandWithGit()
+      const spanTags: SpanTags = {
+        [GIT_SHA]: shas.F,
+        [GIT_PULL_REQUEST_BASE_BRANCH]: 'main',
+        [GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA]: shas.C,
+      }
+
+      expect(await command['getHeadAndBase'](spanTags)).toEqual({headSha: shas.F, baseSha: shas.B})
     })
   })
 
