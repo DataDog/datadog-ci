@@ -6,7 +6,15 @@ import {Command} from 'clipanion'
 
 import {commands} from '../cli'
 import {SbomUploadCommand} from '../commands/sbom/upload'
-import {AUTH_HELP, CliWithAuthHelp, formatAuthHelp, getAuthRequirement, orgActionAuth} from '../helpers/auth'
+import {APPLICATION_KEY_NOTICE, SyntheticsRunTestsCommand} from '../commands/synthetics/run-tests'
+import {
+  AUTH_HELP,
+  CliWithAuthHelp,
+  formatAuthHelp,
+  getAuthRequirement,
+  getOrgActionAuthHelp,
+  orgActionAuth,
+} from '../helpers/auth'
 
 const allCommands: CommandClass[] = Object.values(commands).flat() as CommandClass[]
 
@@ -17,7 +25,6 @@ const ORG_ACTION_COMMANDS = [
   'sbom upload',
   'synthetics deploy-tests',
   'synthetics import-tests',
-  'synthetics run-tests',
   'synthetics upload-application',
 ]
 
@@ -50,6 +57,13 @@ describe('authentication in --help', () => {
     expect(getAuthenticationSection(renderHelp(commandClass))).toBe(
       stripVTControlCharacters(formatAuthHelp(AUTH_HELP.orgAction))
     )
+  })
+
+  test('synthetics run-tests adds the application key notice to the org-action help', () => {
+    const section = getAuthenticationSection(renderHelp(SyntheticsRunTestsCommand))
+
+    expect(section).toBe(stripVTControlCharacters(formatAuthHelp(getOrgActionAuthHelp(APPLICATION_KEY_NOTICE))))
+    expect(section).toContain('⚠ Application keys will soon be rejected when running Synthetic tests.')
   })
 
   test('the section comes after Details and before Examples, with Clipanion header style', () => {

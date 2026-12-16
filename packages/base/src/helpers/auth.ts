@@ -95,16 +95,24 @@ export const seeReadme = `See ${AUTHENTICATION_DOCS_URL}`
  * Bodies of the "Authentication" section of `--help`. Paragraphs are separated by a blank line, and a single newline is
  * a hard line break. Each body ends with "See <README URL>" on its own short line, so the wrapper never splits it.
  */
+const ORG_ACTION_AUTH_HELP_BODY =
+  'This command calls Datadog API endpoints. ' +
+  'As such, it requires either an API key (DD_API_KEY) and an application key (DD_APP_KEY), ' +
+  `or an access token (DD_ACCESS_TOKEN) from a ${wifLink} identity mapping.`
+
 export const AUTH_HELP = {
   apiKey:
     'This command sends telemetry to your org. ' +
     `As such, it requires an API key (DD_API_KEY), which a ${wifLink} intake mapping can provide.\n\n${seeReadme}`,
-  orgAction:
-    'This command calls Datadog API endpoints. ' +
-    'As such, it requires either an API key (DD_API_KEY) and an application key (DD_APP_KEY), ' +
-    `or an access token (DD_ACCESS_TOKEN) from a ${wifLink} identity mapping.\n\n${seeReadme}`,
+  orgAction: `${ORG_ACTION_AUTH_HELP_BODY}\n\n${seeReadme}`,
   none: `This command does not need Datadog credentials.\n\n${seeReadme}`,
 }
+
+/**
+ * Authentication help for an org-action command, with a command-specific paragraph before the link to the README.
+ * @param note - the paragraph to add, for example a notice about the credentials the command will soon require.
+ */
+export const getOrgActionAuthHelp = (note: string): string => `${ORG_ACTION_AUTH_HELP_BODY}\n\n${note}\n\n${seeReadme}`
 
 /**
  * Authentication help for Serverless `instrument` commands, which save the Datadog API key in the instrumented service.

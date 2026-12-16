@@ -1,5 +1,6 @@
 import type {RunTestsCommandConfig, UserConfigOverride, CookiesObject, ServerTest, Summary} from '../../interfaces'
 
+import {APPLICATION_KEY_NOTICE} from '@datadog/datadog-ci-base/commands/synthetics/run-tests'
 import {createCommand, getRequestError} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
 import {toBoolean, toNumber, toStringMap} from '@datadog/datadog-ci-base/helpers/env'
 import {thirdParty} from '@datadog/datadog-ci-base/helpers/request/third-party'
@@ -8,7 +9,7 @@ import * as ciUtils from '@datadog/datadog-ci-base/helpers/utils'
 import {getApiTest, getTestSuite, mockApi, mockServerTriggerResponse} from '../../__tests__/fixtures'
 import * as api from '../../api'
 import * as buildAndTest from '../../build-and-test'
-import {PluginCommand as RunTestsCommand} from '../../commands/run-tests'
+import {PluginCommand as RunTestsCommand, usesApplicationKey} from '../../commands/run-tests'
 import {ExecutionRule} from '../../interfaces'
 import * as runTestsLib from '../../run-tests-lib'
 import {getDefaultConfig} from '../../run-tests-lib'
@@ -1326,6 +1327,47 @@ describe('run-tests', () => {
         expect(apiHelper.getTest).toHaveBeenCalledTimes(tests.length)
       }
     )
+  })
+
+  describe('application key notice', () => {
+    test.each([
+      [{appKey: 'legacy-app-key'}, true],
+      [{appKey: 'ddapp_new-app-key'}, true],
+      [{appKey: 'ddpat_personal-access-token'}, false],
+      [{appKey: 'ddsat_service-access-token'}, false],
+      [{appKey: 'legacy-app-key', accessToken: 'access-token'}, false],
+      [{appKey: '', accessToken: 'access-token'}, false],
+      [{appKey: ''}, false],
+    ])('usesApplicationKey(%j) is %s', (credentials, expected) => {
+      expect(usesApplicationKey(credentials)).toBe(expected)
+    })
+
+    const runWithCredentials = async (credentials: Partial<RunTestsCommandConfig>) => {
+      const write = vi.fn()
+      const command = createCommand(RunTestsCommand, {stdout: {write}})
+      vi.spyOn(ciUtils, 'resolveConfigFromFile').mockImplementation(async (config, _) => ({
+        ...config,
+        apiKey: 'api-key',
+        ...credentials,
+      }))
+      vi.spyOn(utils, 'getOrgSettings').mockResolvedValue(undefined)
+      vi.spyOn(utils, 'renderResults').mockImplementation(() => undefined)
+      vi.spyOn(runTestsLib, 'executeTests').mockResolvedValue({results: [], summary: {} as Summary})
+
+      await command.execute()
+
+      return write
+    }
+
+    test('is printed when running tests with an application key', async () => {
+      const write = await runWithCredentials({appKey: 'legacy-app-key'})
+      expect(write).toHaveBeenCalledWith(expect.stringContaining(APPLICATION_KEY_NOTICE))
+    })
+
+    test('is not printed when running tests with an access token', async () => {
+      const write = await runWithCredentials({appKey: '', accessToken: 'access-token'})
+      expect(write).not.toHaveBeenCalledWith(expect.stringContaining(APPLICATION_KEY_NOTICE))
+    })
   })
 
   describe('API errors logging', () => {

@@ -1,7 +1,7 @@
 import type {MainReporter, Reporter, Result, RunTestsCommandConfig, Summary} from '../interfaces'
 import type {RecursivePartial} from '../utils/internal'
 
-import {SyntheticsRunTestsCommand} from '@datadog/datadog-ci-base/commands/synthetics/run-tests'
+import {APPLICATION_KEY_NOTICE, SyntheticsRunTestsCommand} from '@datadog/datadog-ci-base/commands/synthetics/run-tests'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
 import {getDatadogSiteFromEnv} from '@datadog/datadog-ci-base/helpers/api'
 import {getAccessTokenFromEnv} from '@datadog/datadog-ci-base/helpers/auth'
@@ -13,6 +13,7 @@ import {
   resolveConfigFromFile,
 } from '@datadog/datadog-ci-base/helpers/utils'
 import {isValidDatadogSite} from '@datadog/datadog-ci-base/helpers/validation'
+import chalk from 'chalk'
 import deepExtend from 'deep-extend'
 
 import {buildAssets} from '../build-and-test'
@@ -24,6 +25,12 @@ import {planDryRun, executeTests, getDefaultConfig} from '../run-tests-lib'
 import {getInvalidAllowedDomains} from '../tunnel/allowed-domains'
 import {toExecutionRule, validateAndParseOverrides} from '../utils/internal'
 import {getExitReason, getOrgSettings, renderResults, toExitCode, reportExitLogs, getReporter} from '../utils/public'
+
+// Personal and service access tokens can also be passed as the application key.
+const ACCESS_TOKEN_PREFIXES = ['ddpat_', 'ddsat_']
+
+export const usesApplicationKey = ({accessToken, appKey}: Pick<RunTestsCommandConfig, 'accessToken' | 'appKey'>) =>
+  !accessToken && !!appKey && !ACCESS_TOKEN_PREFIXES.some((prefix) => appKey.startsWith(prefix))
 
 export class PluginCommand extends SyntheticsRunTestsCommand {
   protected reporter!: MainReporter
@@ -82,6 +89,9 @@ export class PluginCommand extends SyntheticsRunTestsCommand {
     }
 
     const startTime = Date.now()
+    if (usesApplicationKey(this.config)) {
+      this.reporter.log(`${chalk.yellow(APPLICATION_KEY_NOTICE)}\n\n`)
+    }
     if (this.config.tunnel) {
       this.reporter.log(
         'You are using tunnel option, the chosen location(s) will be overridden by a location in your account region.\n'

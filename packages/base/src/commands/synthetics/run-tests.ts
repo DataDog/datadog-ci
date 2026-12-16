@@ -1,7 +1,7 @@
 import {Command, Option} from 'clipanion'
 
 import {BaseCommand} from '../..'
-import {orgActionAuth} from '../../helpers/auth'
+import {customAuth, getOrgActionAuthHelp} from '../../helpers/auth'
 import {executePluginCommand} from '../../helpers/plugin'
 import {makeTerminalLink} from '../../helpers/terminal-link'
 import * as validation from '../../helpers/validation'
@@ -25,6 +25,12 @@ const $5 = makeTerminalLink(
   `${datadogDocsBaseUrl}/continuous_testing/environments/proxy_firewall_vpn#what-is-the-testing-tunnel`
 )
 const $6 = makeTerminalLink(`${datadogDocsBaseUrl}/synthetics/mobile_app_testing/`)
+
+/** Shown in `--help` and at the start of a run that uses an application key. */
+export const APPLICATION_KEY_NOTICE =
+  '⚠ Application keys will soon be rejected when running Synthetic tests.\n' +
+  'Use a personal or service access token (PAT/SAT) in DD_ACCESS_TOKEN instead.\n' +
+  'See https://docs.datadoghq.com/synthetics/guide/migrate-from-application-keys/'
 
 export class SyntheticsRunTestsCommand extends BaseCommand {
   public static paths = [
@@ -56,7 +62,7 @@ export class SyntheticsRunTestsCommand extends BaseCommand {
     ],
   })
 
-  public static authRequirement = orgActionAuth
+  public static authRequirement = customAuth(getOrgActionAuthHelp(APPLICATION_KEY_NOTICE))
 
   // JUnit options
   public jUnitReport = Option.String('-j,--jUnitReport', {
