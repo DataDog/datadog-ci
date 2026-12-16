@@ -29,7 +29,7 @@ const $6 = makeTerminalLink(`${datadogDocsBaseUrl}/synthetics/mobile_app_testing
 /** Shown in `--help` and at the start of a run that uses an application key. */
 export const APPLICATION_KEY_NOTICE =
   '⚠ Application keys will soon be rejected when running Synthetic tests.\n' +
-  'Use a personal or service access token (PAT/SAT) instead, set in DD_ACCESS_TOKEN or --accessToken.\n' +
+  'Use a personal or service access token (PAT/SAT) in DD_ACCESS_TOKEN instead.\n' +
   'See https://docs.datadoghq.com/synthetics/guide/migrate-from-application-keys/'
 
 export class SyntheticsRunTestsCommand extends BaseCommand {
