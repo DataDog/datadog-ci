@@ -21,6 +21,7 @@ import {toBoolean} from '@datadog/datadog-ci-base/helpers/env'
 import {partitionFiles} from '@datadog/datadog-ci-base/helpers/file-finder'
 import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
 import {getGitMetadata} from '@datadog/datadog-ci-base/helpers/git/format-git-span-data'
+import {getDefaultRemoteName} from '@datadog/datadog-ci-base/helpers/git/get-git-data'
 import {parsePathsList} from '@datadog/datadog-ci-base/helpers/glob'
 import id from '@datadog/datadog-ci-base/helpers/id'
 import {LogLevel} from '@datadog/datadog-ci-base/helpers/logger'
@@ -78,6 +79,11 @@ const CODEOWNERS_PATHS = ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS']
 // The head SHA the payload carries on the wire (api.ts spreads `...payload.spanTags`,
 // so this matches what the splitter reads as `coalesce(HeadSHA, SHA)`).
 const getReportedCommitSha = (spanTags: SpanTags): string | undefined => spanTags[GIT_HEAD_SHA] || spanTags[GIT_SHA]
+
+// `git merge-base --is-ancestor` reports its result through the exit code only, which simple-git doesn't expose,
+// so we rely on the fact that a commit is an ancestor of another one if it is their merge base.
+const isAncestor = async (git: simpleGit.SimpleGit, ancestor: string, descendant: string): Promise<boolean> =>
+  ancestor === descendant || (await getMergeBase(git, ancestor, descendant)) === ancestor
 
 export class PluginCommand extends CoverageUploadCommand {
   private config = {
@@ -306,28 +312,105 @@ export class PluginCommand extends CoverageUploadCommand {
       return {}
     }
 
-    if (!this.git) {
+    const git = this.git
+    if (!git) {
       return {}
     }
 
-    const baseSha = spanTags[GIT_PULL_REQUEST_BASE_BRANCH_SHA] || spanTags[GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA]
-    if (baseSha) {
-      // GitHub incorrectly reports base SHA as the head of the target branch
-      // doing a merge-base allows us to get the real base SHA
-      // (and if the base SHA was reported correctly, merge-base will not alter it)
-      const mergeBase = await getMergeBase(this.git, baseSha, headSha)
+    // `GIT_PULL_REQUEST_BASE_BRANCH_SHA` (GitLab's `CI_MERGE_REQUEST_DIFF_BASE_SHA`, Bitbucket's destination commit,
+    // or an explicit `DD_GIT_PULL_REQUEST_BASE_BRANCH_SHA` override) is authoritative when it resolves locally.
+    const baseBranchSha = spanTags[GIT_PULL_REQUEST_BASE_BRANCH_SHA]
+    if (baseBranchSha) {
+      const mergeBase = await this.tryGetMergeBase(git, baseBranchSha, headSha)
+      if (mergeBase) {
+        return {headSha, baseSha: mergeBase}
+      }
+    }
 
-      return {headSha, baseSha: mergeBase}
+    // When falling back to `GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA` (e.g. GitHub's `pull_request.base.sha`),
+    // the reported SHA can't be trusted as-is:
+    // - It may be the head of the target branch rather than the fork point, in which case `git merge-base` resolves
+    //   it to the real fork point.
+    // - It may be older than the fork point (GitHub sometimes keeps a stale `pull_request.base.sha` after the PR is
+    //   rebased), in which case `git merge-base` leaves it unchanged and the diff would include target branch commits.
+    // Cross-checking against the local target branch and keeping the more recent merge base handles both, while
+    // never letting the target branch replace an already-resolved strict-ancestor base with `headSha` itself (which
+    // can happen in fork builds where `origin/<baseBranch>` points to the PR head).
+    let mostRecentMergeBase: string | undefined
+    const baseBranchHeadSha = spanTags[GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA]
+    if (baseBranchHeadSha) {
+      mostRecentMergeBase = await this.tryGetMergeBase(git, baseBranchHeadSha, headSha)
     }
 
     const baseBranch = spanTags[GIT_PULL_REQUEST_BASE_BRANCH]
     if (baseBranch) {
-      const mergeBase = await getMergeBase(this.git, baseBranch, headSha)
-
-      return {headSha, baseSha: mergeBase}
+      const baseBranchRef = await this.resolveBranchRef(git, baseBranch)
+      if (baseBranchRef) {
+        const branchMergeBase = await this.tryGetMergeBase(git, baseBranchRef, headSha)
+        if (branchMergeBase) {
+          if (!mostRecentMergeBase) {
+            mostRecentMergeBase = branchMergeBase
+          } else if (branchMergeBase !== mostRecentMergeBase) {
+            try {
+              const resolvedHeadSha = (await git.revparse(headSha)).trim()
+              if (
+                branchMergeBase !== resolvedHeadSha &&
+                (await isAncestor(git, mostRecentMergeBase, branchMergeBase))
+              ) {
+                mostRecentMergeBase = branchMergeBase
+              }
+            } catch (e) {
+              this.logger.debug(
+                `Error while trying to compare merge bases ${mostRecentMergeBase} and ${branchMergeBase}: ${e}`
+              )
+            }
+          }
+        }
+      } else {
+        this.logger.debug(`Could not find base branch ${baseBranch} in the local repository`)
+      }
     }
 
-    return {}
+    if (!mostRecentMergeBase) {
+      return {}
+    }
+
+    return {headSha, baseSha: mostRecentMergeBase}
+  }
+
+  private async tryGetMergeBase(
+    git: simpleGit.SimpleGit,
+    target: string,
+    headSha: string
+  ): Promise<string | undefined> {
+    try {
+      const mergeBase = await getMergeBase(git, target, headSha)
+
+      return mergeBase || undefined
+    } catch (e) {
+      this.logger.debug(`Error while trying to compute the merge base of ${target} and ${headSha}: ${e}`)
+
+      return undefined
+    }
+  }
+
+  // Returns a ref pointing to the given branch, preferring the remote-tracking branch since CI providers
+  // usually only fetch remote branches (for example, `actions/checkout` creates `origin/main` but not `main`).
+  private async resolveBranchRef(git: simpleGit.SimpleGit, branch: string): Promise<string | undefined> {
+    const remote = await getDefaultRemoteName(git)
+    for (const ref of [`refs/remotes/${remote}/${branch}`, branch]) {
+      try {
+        // With `--quiet`, a missing ref makes git exit with an empty output
+        const sha = await git.revparse(['--verify', '--quiet', `${ref}^{commit}`])
+        if (sha.trim()) {
+          return ref
+        }
+      } catch (e) {
+        this.logger.debug(`Error while trying to resolve ${ref}: ${e}`)
+      }
+    }
+
+    return undefined
   }
 
   private async getCommitDiff(spanTags: SpanTags): Promise<DiffData | undefined> {
