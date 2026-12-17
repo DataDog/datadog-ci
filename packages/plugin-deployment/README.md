@@ -8,6 +8,8 @@ Contains helper commands related to CD Visibility.
 
 #### `mark`
 
+**Note**: This command is in beta. It requires you to set `DD_BETA_COMMANDS_ENABLED=1`.
+
 The `mark` command specifies that a CI job executes a deployment.
 
 ```bash
@@ -17,7 +19,7 @@ datadog-ci deployment mark [--env] [--revision] [--service] [--is-rollback] [--t
 For example:
 
 ```bash
-datadog-ci deployment mark --env prod --service payment-service --revision v1.1.0 --tags team:backend --no-fail
+DD_BETA_COMMANDS_ENABLED=1 datadog-ci deployment mark --env prod --service payment-service --revision v1.1.0 --tags team:backend --no-fail
 ```
 
 - `--env` is the environment to which this deployment is performed. For example, `prod`.
@@ -30,6 +32,8 @@ datadog-ci deployment mark --env prod --service payment-service --revision v1.1.
 
 ### `correlate`
 
+**Note**: This command is in beta. It requires you to set `DD_BETA_COMMANDS_ENABLED=1`.
+
 **Note**: If you are using `datadog-ci deployment mark`, then you do not need to use this command, as the correlation is made automatically.
 
 The `correlate` command connects a GitOps deployment with the CI pipeline of the application repository. Once they are connected, you can see in Datadog's UI which pipeline
@@ -40,7 +44,7 @@ triggered a deployment, and which deployments were triggered by a pipeline.
 For example:
 
 ```bash
-datadog-ci deployment correlate --provider argocd
+DD_BETA_COMMANDS_ENABLED=1 datadog-ci deployment correlate --provider argocd
 ```
 
 - `--provider` (**required**): the CD provider name. Currently, the only supported CD provider is `argocd`.
@@ -49,6 +53,8 @@ datadog-ci deployment correlate --provider argocd
 - `--dry-run` (default: `false`): prevents the command from sending any data to Datadog. All the other checks are still performed.
 
 ### `correlate-image`
+
+**Note**: This command is in beta. It requires you to set `DD_BETA_COMMANDS_ENABLED=1`.
 
 **Note**: This command replaces `datadog-ci deployment correlate`.
 
@@ -60,7 +66,7 @@ the deployment is correlated to the application commit. This allows for correlat
 For example:
 
 ```bash
-datadog-ci deployment correlate-image --commit-sha c9c4e93346652f426c91a2c41364679698bc492f --repository-url https://github.com/DataDog/datadog-ci --image datadog-ci:sha@038d890a9c01bc90a634fafedbd1c2fcd05cd95f
+DD_BETA_COMMANDS_ENABLED=1 datadog-ci deployment correlate-image --commit-sha c9c4e93346652f426c91a2c41364679698bc492f --repository-url https://github.com/DataDog/datadog-ci --image datadog-ci:sha@038d890a9c01bc90a634fafedbd1c2fcd05cd95f
 ```
 
 - `--commit-sha` (**required**): Commit SHA to correlate with an image. Should be from the application repository.

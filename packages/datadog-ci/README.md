@@ -113,6 +113,14 @@ The following `<scope>` and `<command>` values are available.
 
 - `upload`: Upload code coverage report files to Datadog.
 
+#### `deployment`
+
+<sub>**README:** [📚](/packages/plugin-deployment) | **Documentation:** [🔗](https://docs.datadoghq.com/deployment_gates/)</sub>
+
+- `gate`: Evaluate a Deployment Gate.
+
+The other `deployment` commands are in beta. See [`deployment` (beta)](#deployment-beta).
+
 #### `dora`
 
 <sub>**README:** [📚](/packages/plugin-dora) | **Documentation:** [🔗](https://docs.datadoghq.com/dora_metrics/)</sub>
@@ -269,14 +277,15 @@ The following `<scope>` and `<command>` values are available.
 
 The following are **beta** commands, you can enable them with with `DD_BETA_COMMANDS_ENABLED=1`:
 
-#### `deployment`
+#### `deployment` (beta)
 
 <sub>**README:** [📚](/packages/plugin-deployment) | **Documentation:** [🔗](https://docs.datadoghq.com/continuous_delivery/)</sub>
 
 - `mark`: Mark a CI job as a deployment.
 - `correlate`: Correlate GitOps CD deployments with application repositories CI pipelines. [🔗](https://docs.datadoghq.com/continuous_delivery/deployments/argocd#correlate-deployments-with-ci-pipelines)
 - `correlate-image`: Correlate an image from a CD provider with its source commit. [🔗](https://docs.datadoghq.com/continuous_delivery/deployments/argocd#correlate-images-with-source-code)
-- `gate`: Evaluate a Deployment Gate. [🔗](https://docs.datadoghq.com/deployment_gates/)
+
+The `deployment gate` command is not in beta. See [`deployment`](#deployment).
 
 #### `elf-symbols`
 

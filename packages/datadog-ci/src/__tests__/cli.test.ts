@@ -13,7 +13,7 @@ vi.hoisted(() => {
   process.env.DD_BETA_COMMANDS_ENABLED = '1'
 })
 
-import {cli, BETA_COMMANDS} from '../cli'
+import {cli, isBetaCommand} from '../cli'
 
 const builtins: CommandClass[] = [Builtins.HelpCommand, Builtins.VersionCommand]
 
@@ -50,10 +50,23 @@ describe('cli', () => {
 
   const cases: [string, string, string[], CommandClass][] = commandPaths.map(({command, commandPath}) => {
     const [rootPath, subPath] = commandPath
-    const commandName = BETA_COMMANDS.has(rootPath) ? `${rootPath} (beta)` : rootPath // e.g. synthetics
+    const commandName = isBetaCommand({paths: [commandPath]}) ? `${rootPath} (beta)` : rootPath // e.g. synthetics
     const subcommandName = subPath || '<root>' // e.g. run-tests
 
     return [commandName, subcommandName, commandPath, command]
+  })
+
+  describe('isBetaCommand', () => {
+    test.each([
+      [['deployment', 'gate'], false],
+      [['deployment', 'mark'], true],
+      [['deployment', 'correlate'], true],
+      [['deployment', 'correlate-image'], true],
+      [['elf-symbols', 'upload'], true],
+      [['synthetics', 'run-tests'], false],
+    ])('%j is beta: %s', (commandPath, expected) => {
+      expect(isBetaCommand({paths: [commandPath]})).toBe(expected)
+    })
   })
 
   describe('all commands have the right metadata', () => {

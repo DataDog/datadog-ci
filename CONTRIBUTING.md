@@ -126,7 +126,7 @@ Unit tests in a given folder go in a `__tests__/` subfolder. Run them with `yarn
 
 If your command is related to a beta product or feature, or you want to test out the command first, you can mark your command as beta.
 
-To do so, add your command's scope to the [`BETA_COMMANDS` set](packages/datadog-ci/src/cli.ts) in `packages/datadog-ci/src/cli.ts`.
+To do so, add your command to the [`BETA_COMMANDS` set](packages/datadog-ci/src/cli.ts) in `packages/datadog-ci/src/cli.ts`. You can add a whole scope (for example, `elf-symbols`) or a single command (for example, `deployment mark`). Use a single command when other commands in the same scope are not in beta.
 
 Users have to prefix their command line with `DD_BETA_COMMANDS_ENABLED=1` to use the command. Make sure to document this in your command's README for visibility. This should be removed once the command goes out of beta.
 
@@ -137,7 +137,7 @@ Optionally, you can create a pre-release for your command by following the [Pre-
 - The [Usage section in the root README](README.md#usage) must be updated to link to:
   - The new command's README.
   - And 📚 should link to the official Datadog documentation site.
-  - **Note:** If your command is beta, use the [Beta commands](README.md#beta-commands) section instead.
+  - **Note:** If your command is beta, use the [Beta commands](README.md#beta-commands) section instead. If only some commands of a scope are beta, list the scope in both sections, with each command in the right one.
 
 - The command should be added under the right product in the [CODEOWNERS](.github/CODEOWNERS) file to ensure the right people are notified when a PR is opened.
   - If you are only adding a sub-command (e.g. `datadog-ci <existing-command> <new-sub-command>`), no changes are required.
