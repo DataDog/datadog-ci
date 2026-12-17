@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import type {CommandContext} from '@datadog/datadog-ci-base'
+import type {CommandClass} from 'clipanion'
 
 import {BaseCommand} from '@datadog/datadog-ci-base'
 import {commands as commandDeclarations} from '@datadog/datadog-ci-base/cli'
@@ -14,20 +15,7 @@ export * as gitMetadata from '@datadog/datadog-ci-base/commands/git-metadata/lib
 export * as utils from '@datadog/datadog-ci-base/helpers/utils'
 export {cliVersion, printVersion} from '@datadog/datadog-ci-base/version'
 
-// Entries are either a whole scope (`elf-symbols`) or a single command (`deployment mark`).
-export const BETA_COMMANDS = new Set([
-  'deployment mark',
-  'deployment correlate',
-  'deployment correlate-image',
-  'elf-symbols',
-  'wasm-sourcemaps',
-  'wasm-symbols',
-])
-
-export const isBetaCommand = (command: {paths?: string[][]}): boolean =>
-  (command.paths ?? []).some(
-    ([scope, subcommand]) => BETA_COMMANDS.has(scope) || BETA_COMMANDS.has(`${scope} ${subcommand}`)
-  )
+export const isBetaCommand = (commandClass: CommandClass): boolean => (commandClass as {beta?: boolean}).beta === true
 
 const betaCommandsEnabled =
   process.env.DD_BETA_COMMANDS_ENABLED === '1' || process.env.DD_BETA_COMMANDS_ENABLED === 'true'

@@ -126,7 +126,7 @@ Unit tests in a given folder go in a `__tests__/` subfolder. Run them with `yarn
 
 If your command is related to a beta product or feature, or you want to test out the command first, you can mark your command as beta.
 
-To do so, add your command to the [`BETA_COMMANDS` set](packages/datadog-ci/src/cli.ts) in `packages/datadog-ci/src/cli.ts`. You can add a whole scope (for example, `elf-symbols`) or a single command (for example, `deployment mark`). Use a single command when other commands in the same scope are not in beta.
+To do so, add `public static beta = true` to your command class in `packages/base/src/commands/<scope>/<command>.ts`. Each command is marked separately. So a scope can have both beta and stable commands. Also add your command to the list of beta commands in the [CLI test](packages/datadog-ci/src/__tests__/cli.test.ts).
 
 Users have to prefix their command line with `DD_BETA_COMMANDS_ENABLED=1` to use the command. Make sure to document this in your command's README for visibility. This should be removed once the command goes out of beta.
 

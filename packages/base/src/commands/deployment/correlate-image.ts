@@ -6,6 +6,7 @@ import {orgActionAuth} from '../../helpers/auth'
 
 export class DeploymentCorrelateImageCommand extends BaseCommand {
   public static paths = [['deployment', 'correlate-image']]
+  public static beta = true
 
   public static usage = Command.Usage({
     category: 'CI Visibility',

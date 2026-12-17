@@ -21,6 +21,12 @@ export abstract class BaseCommand<Context extends CommandContext = CommandContex
    */
   public static authRequirement?: AuthRequirement
 
+  /**
+   * Beta commands are only registered when `DD_BETA_COMMANDS_ENABLED` is set.
+   * Plugin commands inherit it from their base command.
+   */
+  public static beta?: boolean
+
   // Hidden while the JSON logging migration is in progress: most commands do not
   // honour it yet. Unhide once coverage is broad enough.
   // Resolution order (handled by clipanion): CLI flag > DD_LOG_FORMAT env var > default.
