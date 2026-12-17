@@ -11,6 +11,7 @@ import {apiKeyAuth} from '../../helpers/auth'
  */
 export class DeploymentCorrelateCommand extends BaseCommand {
   public static paths = [['deployment', 'correlate']]
+  public static beta = true
 
   public static usage = Command.Usage({
     category: 'CI Visibility',

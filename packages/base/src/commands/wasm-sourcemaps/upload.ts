@@ -48,6 +48,7 @@ import {
 
 export class WasmSourcemapsUploadCommand extends BaseCommand<CommandContext & {repositoryData?: RepositoryData}> {
   public static paths = [['wasm-sourcemaps', 'upload']]
+  public static beta = true
 
   public static usage = Command.Usage({
     category: 'RUM',

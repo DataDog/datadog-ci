@@ -10,6 +10,7 @@ import {apiKeyAuth} from '../../helpers/auth'
  */
 export class DeploymentMarkCommand extends BaseCommand {
   public static paths = [['deployment', 'mark']]
+  public static beta = true
 
   public static usage = Command.Usage({
     category: 'CI Visibility',

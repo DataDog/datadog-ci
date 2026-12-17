@@ -50,23 +50,26 @@ describe('cli', () => {
 
   const cases: [string, string, string[], CommandClass][] = commandPaths.map(({command, commandPath}) => {
     const [rootPath, subPath] = commandPath
-    const commandName = isBetaCommand({paths: [commandPath]}) ? `${rootPath} (beta)` : rootPath // e.g. synthetics
+    const commandName = isBetaCommand(command) ? `${rootPath} (beta)` : rootPath // e.g. synthetics
     const subcommandName = subPath || '<root>' // e.g. run-tests
 
     return [commandName, subcommandName, commandPath, command]
   })
 
-  describe('isBetaCommand', () => {
-    test.each([
-      [['deployment', 'gate'], false],
-      [['deployment', 'mark'], true],
-      [['deployment', 'correlate'], true],
-      [['deployment', 'correlate-image'], true],
-      [['elf-symbols', 'upload'], true],
-      [['synthetics', 'run-tests'], false],
-    ])('%j is beta: %s', (commandPath, expected) => {
-      expect(isBetaCommand({paths: [commandPath]})).toBe(expected)
-    })
+  test('only the expected commands are in beta', () => {
+    const betaCommandPaths = commandPaths
+      .filter(({command}) => isBetaCommand(command))
+      .map(({commandPath}) => commandPath.join(' '))
+      .sort()
+
+    expect(betaCommandPaths).toEqual([
+      'deployment correlate',
+      'deployment correlate-image',
+      'deployment mark',
+      'elf-symbols upload',
+      'wasm-sourcemaps upload',
+      'wasm-symbols upload',
+    ])
   })
 
   describe('all commands have the right metadata', () => {

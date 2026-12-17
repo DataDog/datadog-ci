@@ -60,6 +60,7 @@ import {
 
 export class ElfSymbolsUploadCommand extends BaseCommand {
   public static paths = [['elf-symbols', 'upload']]
+  public static beta = true
 
   public static usage = Command.Usage({
     category: 'Profiling',

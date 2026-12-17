@@ -49,6 +49,7 @@ import {getWasmFileMetadata} from './wasm'
 
 export class WasmSymbolsUploadCommand extends BaseCommand {
   public static paths = [['wasm-symbols', 'upload']]
+  public static beta = true
 
   public static usage = Command.Usage({
     category: 'RUM',
