@@ -400,7 +400,7 @@ describe('getCIEnv', () => {
     process.env = {BUILDKITE: 'true'}
     expect(() => {
       getCIEnv()
-    }).toThrow()
+    }).toThrow('Missing environment variables [BUILDKITE_BUILD_ID,BUILDKITE_JOB_ID]')
 
     process.env = {BUILDKITE: 'true', BUILDKITE_BUILD_ID: 'build-id', BUILDKITE_JOB_ID: 'job-id'}
     expect(getCIEnv()).toEqual({
@@ -413,7 +413,7 @@ describe('getCIEnv', () => {
     process.env = {CIRCLECI: 'true'}
     expect(() => {
       getCIEnv()
-    }).toThrow()
+    }).toThrow('Missing environment variables [CIRCLE_WORKFLOW_ID,CIRCLE_BUILD_NUM]')
 
     process.env = {CIRCLECI: 'true', CIRCLE_WORKFLOW_ID: 'build-id', CIRCLE_BUILD_NUM: '10'}
     expect(getCIEnv()).toEqual({
@@ -426,7 +426,7 @@ describe('getCIEnv', () => {
     process.env = {GITLAB_CI: 'true'}
     expect(() => {
       getCIEnv()
-    }).toThrow()
+    }).toThrow('Missing environment variables [CI_PROJECT_URL,CI_PIPELINE_ID,CI_JOB_ID,CI_JOB_STAGE]')
 
     process.env = {
       GITLAB_CI: 'true',
@@ -445,7 +445,7 @@ describe('getCIEnv', () => {
     process.env = {JENKINS_URL: 'something'}
     expect(() => {
       getCIEnv()
-    }).toThrow()
+    }).toThrow('Missing environment variables [DD_CUSTOM_PARENT_ID,DD_CUSTOM_TRACE_ID]')
 
     process.env = {JENKINS_URL: 'something', DD_CUSTOM_PARENT_ID: 'span-id', DD_CUSTOM_TRACE_ID: 'trace-id'}
     expect(getCIEnv()).toEqual({
@@ -470,7 +470,7 @@ describe('getCIEnv', () => {
     process.env = {TEAMCITY_VERSION: 'something'}
     expect(() => {
       getCIEnv()
-    }).toThrow()
+    }).toThrow('Missing environment variables [DATADOG_BUILD_ID]')
 
     process.env = {TEAMCITY_VERSION: 'something', DATADOG_BUILD_ID: 'build-id'}
     expect(getCIEnv()).toEqual({
@@ -483,7 +483,9 @@ describe('getCIEnv', () => {
     process.env = {GITHUB_ACTIONS: 'true'}
     expect(() => {
       getCIEnv()
-    }).toThrow()
+    }).toThrow(
+      'Missing environment variables [GITHUB_SERVER_URL,GITHUB_REPOSITORY,GITHUB_RUN_ID,GITHUB_RUN_ATTEMPT,GITHUB_JOB]'
+    )
 
     process.env = {
       GITHUB_ACTIONS: 'true',
@@ -531,7 +533,9 @@ describe('getCIEnv', () => {
     process.env = {TF_BUILD: 'something'}
     expect(() => {
       getCIEnv()
-    }).toThrow()
+    }).toThrow(
+      'Missing environment variables [SYSTEM_TEAMPROJECTID,BUILD_BUILDID,SYSTEM_JOBID,SYSTEM_STAGENAME,SYSTEM_STAGEATTEMPT]'
+    )
 
     process.env = {
       TF_BUILD: 'something',

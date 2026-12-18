@@ -125,7 +125,7 @@ describe('wasm-symbols upload', () => {
       fs.writeFileSync(filePath, 'hello')
 
       const command = createCommand(WasmSymbolsUploadCommand)
-      await expect(command['getWasmSymbolFiles'](filePath)).rejects.toThrow()
+      await expect(command['getWasmSymbolFiles'](filePath)).rejects.toThrow(/is not a WASM file/)
     })
 
     test('skips wasm files with only external debug info', async () => {
