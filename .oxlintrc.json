@@ -246,7 +246,6 @@
     "vitest/no-test-prefixes": "error",
     "vitest/padding-around-test-blocks": "error",
     "vitest/prefer-snapshot-hint": "off",
-    // Requires typing every `vi.fn()` call (565 reports in 77 test files).
     "vitest/require-mock-type-parameters": "off",
     "vitest/require-to-throw-message": "off",
     "@stylistic/quotes": ["error", "single", {"avoidEscape": true, "allowTemplateLiterals": "always"}],

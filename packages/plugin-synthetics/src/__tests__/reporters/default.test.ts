@@ -282,7 +282,7 @@ describe('Default reporter', () => {
       ttyReporter['removeSpinner']()
     })
   })
-  /* eslint-enable jest/no-conditional-expect */
+  /* eslint-enable vitest/no-conditional-expect */
 
   describe('resultEnd', () => {
     const createFakeResult = (

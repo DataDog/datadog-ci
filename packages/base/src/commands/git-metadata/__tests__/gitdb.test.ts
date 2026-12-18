@@ -259,7 +259,7 @@ describe('gitdb', () => {
           }
         })
       }
-      /* eslint-enable jest/no-standalone-expect */
+      /* eslint-enable vitest/no-standalone-expect */
     }
 
     public expectCalls() {
