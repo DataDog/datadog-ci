@@ -36,7 +36,7 @@ try {
     },
     outDir: `${packageDir}/dist`,
     format: ['cjs'],
-    target: 'node22',
+    target: 'node26',
     platform: 'node',
     clean: false,
     sourcemap: true,
