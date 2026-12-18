@@ -1,6 +1,6 @@
 import fs from 'fs'
 
-import type {SpanTags} from '../interfaces'
+import type {MockCommandContext, SpanTags} from '../interfaces'
 import type {BaseContext} from 'clipanion'
 import type {Mocked, MockedFunction} from 'vitest'
 
@@ -152,12 +152,12 @@ describe('getCIMetadata', () => {
 
       // `CI_ENV_VARS` key contains a dictionary, so we JSON parse it
       if (envVars && expectedEnvVars) {
-        // eslint-disable-next-line jest/no-conditional-expect
+        // eslint-disable-next-line vitest/no-conditional-expect
         expect(JSON.parse(envVars)).toEqual(JSON.parse(expectedEnvVars))
       }
       // `CI_NODE_LABELS` key contains an array, so we JSON parse it
       if (nodeLabels && expectedNodeLabels) {
-        // eslint-disable-next-line jest/no-conditional-expect
+        // eslint-disable-next-line vitest/no-conditional-expect
         expect(JSON.parse(nodeLabels)).toEqual(expect.arrayContaining(JSON.parse(expectedNodeLabels)))
       }
     })
@@ -233,75 +233,6 @@ describe('ci spec', () => {
       {[key: string]: string},
     ][]
 
-    if (ciProvider === 'github.json') {
-      describe('github actions pull request events', () => {
-        afterEach(() => {
-          delete process.env.GITHUB_BASE_REF
-          delete process.env.GITHUB_EVENT_PATH
-        })
-        // We grab the first assertion because we only need to test one
-        const [env] = assertions[0]
-
-        it('can read pull request data from GitHub Actions', () => {
-          process.env = env
-          process.env.GITHUB_BASE_REF = 'datadog:main'
-          process.env.GITHUB_EVENT_PATH = upath.join(import.meta.dirname, 'ci-fixtures', 'github_event_payload.json')
-          const {
-            [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
-            [GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA]: pullRequestBaseBranchHeadSha,
-            [GIT_HEAD_SHA]: headCommitSha,
-            [PR_NUMBER]: prNumber,
-          } = getCISpanTags() as SpanTags
-
-          expect({
-            pullRequestBaseBranch,
-            pullRequestBaseBranchHeadSha,
-            headCommitSha,
-            prNumber,
-          }).toEqual({
-            pullRequestBaseBranch: 'datadog:main',
-            pullRequestBaseBranchHeadSha: '52e0974c74d41160a03d59ddc73bb9f5adab054b',
-            headCommitSha: 'df289512a51123083a8e6931dd6f57bb3883d4c4',
-            prNumber: '1',
-          })
-        })
-
-        it('does not crash if GITHUB_EVENT_PATH is not a valid JSON file', () => {
-          process.env = env
-          process.env.GITHUB_BASE_REF = 'datadog:main'
-          process.env.GITHUB_EVENT_PATH = upath.join(
-            import.meta.dirname,
-            'fixtures',
-            'github_event_payload_malformed.json'
-          )
-          const {
-            [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
-            [GIT_PULL_REQUEST_BASE_BRANCH_SHA]: pullRequestBaseBranchSha,
-            [GIT_HEAD_SHA]: headCommitSha,
-          } = getCISpanTags() as SpanTags
-
-          expect(pullRequestBaseBranch).toEqual('datadog:main')
-          expect(pullRequestBaseBranchSha).toBeUndefined()
-          expect(headCommitSha).toBeUndefined()
-        })
-
-        it('does not crash if GITHUB_EVENT_PATH is not a file', () => {
-          process.env = env
-          process.env.GITHUB_BASE_REF = 'datadog:main'
-          process.env.GITHUB_EVENT_PATH = upath.join(import.meta.dirname, 'fixtures', 'does_not_exist.json')
-          const {
-            [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
-            [GIT_PULL_REQUEST_BASE_BRANCH_SHA]: pullRequestBaseBranchSha,
-            [GIT_HEAD_SHA]: headCommitSha,
-          } = getCISpanTags() as SpanTags
-
-          expect(pullRequestBaseBranch).toEqual('datadog:main')
-          expect(pullRequestBaseBranchSha).toBeUndefined()
-          expect(headCommitSha).toBeUndefined()
-        })
-      })
-    }
-
     assertions.forEach(([env, expectedSpanTags], index) => {
       test(`reads env info for spec ${index} from ${ciProvider}`, () => {
         process.env = env
@@ -320,15 +251,82 @@ describe('ci spec', () => {
 
         // `CI_ENV_VARS` key contains a dictionary, so we JSON parse it
         if (envVars && expectedEnvVars) {
-          // eslint-disable-next-line jest/no-conditional-expect
+          // eslint-disable-next-line vitest/no-conditional-expect
           expect(JSON.parse(envVars)).toEqual(JSON.parse(expectedEnvVars))
         }
         // `CI_NODE_LABELS` key contains an array, so we JSON parse it
         if (nodeLabels && expectedNodeLabels) {
-          // eslint-disable-next-line jest/no-conditional-expect
+          // eslint-disable-next-line vitest/no-conditional-expect
           expect(JSON.parse(nodeLabels)).toEqual(expect.arrayContaining(JSON.parse(expectedNodeLabels)))
         }
       })
+    })
+  })
+
+  const githubAssertions = JSON.parse(
+    fs.readFileSync(upath.join(import.meta.dirname, 'ci-env', 'github.json'), 'utf8')
+  ) as [{[key: string]: string}, {[key: string]: string}][]
+
+  describe('github actions pull request events', () => {
+    afterEach(() => {
+      delete process.env.GITHUB_BASE_REF
+      delete process.env.GITHUB_EVENT_PATH
+    })
+    // We grab the first assertion because we only need to test one
+    const [env] = githubAssertions[0]
+
+    it('can read pull request data from GitHub Actions', () => {
+      process.env = env
+      process.env.GITHUB_BASE_REF = 'datadog:main'
+      process.env.GITHUB_EVENT_PATH = upath.join(import.meta.dirname, 'ci-fixtures', 'github_event_payload.json')
+      const {
+        [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
+        [GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA]: pullRequestBaseBranchHeadSha,
+        [GIT_HEAD_SHA]: headCommitSha,
+        [PR_NUMBER]: prNumber,
+      } = getCISpanTags() as SpanTags
+
+      expect({
+        pullRequestBaseBranch,
+        pullRequestBaseBranchHeadSha,
+        headCommitSha,
+        prNumber,
+      }).toEqual({
+        pullRequestBaseBranch: 'datadog:main',
+        pullRequestBaseBranchHeadSha: '52e0974c74d41160a03d59ddc73bb9f5adab054b',
+        headCommitSha: 'df289512a51123083a8e6931dd6f57bb3883d4c4',
+        prNumber: '1',
+      })
+    })
+
+    it('does not crash if GITHUB_EVENT_PATH is not a valid JSON file', () => {
+      process.env = env
+      process.env.GITHUB_BASE_REF = 'datadog:main'
+      process.env.GITHUB_EVENT_PATH = upath.join(import.meta.dirname, 'fixtures', 'github_event_payload_malformed.json')
+      const {
+        [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
+        [GIT_PULL_REQUEST_BASE_BRANCH_SHA]: pullRequestBaseBranchSha,
+        [GIT_HEAD_SHA]: headCommitSha,
+      } = getCISpanTags() as SpanTags
+
+      expect(pullRequestBaseBranch).toEqual('datadog:main')
+      expect(pullRequestBaseBranchSha).toBeUndefined()
+      expect(headCommitSha).toBeUndefined()
+    })
+
+    it('does not crash if GITHUB_EVENT_PATH is not a file', () => {
+      process.env = env
+      process.env.GITHUB_BASE_REF = 'datadog:main'
+      process.env.GITHUB_EVENT_PATH = upath.join(import.meta.dirname, 'fixtures', 'does_not_exist.json')
+      const {
+        [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
+        [GIT_PULL_REQUEST_BASE_BRANCH_SHA]: pullRequestBaseBranchSha,
+        [GIT_HEAD_SHA]: headCommitSha,
+      } = getCISpanTags() as SpanTags
+
+      expect(pullRequestBaseBranch).toEqual('datadog:main')
+      expect(pullRequestBaseBranchSha).toBeUndefined()
+      expect(headCommitSha).toBeUndefined()
     })
   })
 })
@@ -399,7 +397,7 @@ describe('getCIEnv', () => {
     process.env = {BUILDKITE: 'true'}
     expect(() => {
       getCIEnv()
-    }).toThrow()
+    }).toThrow('Missing environment variables [BUILDKITE_BUILD_ID,BUILDKITE_JOB_ID]')
 
     process.env = {BUILDKITE: 'true', BUILDKITE_BUILD_ID: 'build-id', BUILDKITE_JOB_ID: 'job-id'}
     expect(getCIEnv()).toEqual({
@@ -412,7 +410,7 @@ describe('getCIEnv', () => {
     process.env = {CIRCLECI: 'true'}
     expect(() => {
       getCIEnv()
-    }).toThrow()
+    }).toThrow('Missing environment variables [CIRCLE_WORKFLOW_ID,CIRCLE_BUILD_NUM]')
 
     process.env = {CIRCLECI: 'true', CIRCLE_WORKFLOW_ID: 'build-id', CIRCLE_BUILD_NUM: '10'}
     expect(getCIEnv()).toEqual({
@@ -425,7 +423,7 @@ describe('getCIEnv', () => {
     process.env = {GITLAB_CI: 'true'}
     expect(() => {
       getCIEnv()
-    }).toThrow()
+    }).toThrow('Missing environment variables [CI_PROJECT_URL,CI_PIPELINE_ID,CI_JOB_ID,CI_JOB_STAGE]')
 
     process.env = {
       GITLAB_CI: 'true',
@@ -444,7 +442,7 @@ describe('getCIEnv', () => {
     process.env = {JENKINS_URL: 'something'}
     expect(() => {
       getCIEnv()
-    }).toThrow()
+    }).toThrow('Missing environment variables [DD_CUSTOM_PARENT_ID,DD_CUSTOM_TRACE_ID]')
 
     process.env = {JENKINS_URL: 'something', DD_CUSTOM_PARENT_ID: 'span-id', DD_CUSTOM_TRACE_ID: 'trace-id'}
     expect(getCIEnv()).toEqual({
@@ -469,7 +467,7 @@ describe('getCIEnv', () => {
     process.env = {TEAMCITY_VERSION: 'something'}
     expect(() => {
       getCIEnv()
-    }).toThrow()
+    }).toThrow('Missing environment variables [DATADOG_BUILD_ID]')
 
     process.env = {TEAMCITY_VERSION: 'something', DATADOG_BUILD_ID: 'build-id'}
     expect(getCIEnv()).toEqual({
@@ -482,7 +480,9 @@ describe('getCIEnv', () => {
     process.env = {GITHUB_ACTIONS: 'true'}
     expect(() => {
       getCIEnv()
-    }).toThrow()
+    }).toThrow(
+      'Missing environment variables [GITHUB_SERVER_URL,GITHUB_REPOSITORY,GITHUB_RUN_ID,GITHUB_RUN_ATTEMPT,GITHUB_JOB]'
+    )
 
     process.env = {
       GITHUB_ACTIONS: 'true',
@@ -530,7 +530,9 @@ describe('getCIEnv', () => {
     process.env = {TF_BUILD: 'something'}
     expect(() => {
       getCIEnv()
-    }).toThrow()
+    }).toThrow(
+      'Missing environment variables [SYSTEM_TEAMPROJECTID,BUILD_BUILDID,SYSTEM_JOBID,SYSTEM_STAGENAME,SYSTEM_STAGEATTEMPT]'
+    )
 
     process.env = {
       TF_BUILD: 'something',
@@ -861,7 +863,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       throw getNotFoundFsError()
     })
 
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     const jobName = getGithubJobNameFromLogs(context)
 
     expect(jobName).toBe(undefined)
@@ -873,7 +875,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       return [mockLogFileDirent('random_file_1'), mockLogFileDirent('random_file_2')]
     })
 
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     const jobName = getGithubJobNameFromLogs(context)
 
     expect(jobName).toBe(undefined)
@@ -930,7 +932,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
     mockReaddirSync(targetDir, sampleLogFileName)
     vi.spyOn(fs, 'readFileSync').mockReturnValue(logContent)
 
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     const jobName = getGithubJobNameFromLogs(context)
 
     expect(jobName).toBe(undefined)
@@ -945,7 +947,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       throw accessDeniedError
     })
 
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     const jobName = getGithubJobNameFromLogs(context)
 
     expect(jobName).toBe(undefined)
@@ -959,7 +961,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
       throw err
     })
 
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     let jobName = getGithubJobNameFromLogs(context)
 
     expect(jobName).toBe(undefined)
@@ -1335,7 +1337,7 @@ describe('getGithubJobDisplayNameFromLogs', () => {
         return ''
       })
 
-      const context = createMockContext() as BaseContext
+      const context = createMockContext() as BaseContext & MockCommandContext
       const jobName = getGithubJobNameFromLogs(context)
 
       expect(jobName).toBe('current-job-name')
@@ -1749,7 +1751,7 @@ describe('processLevels', () => {
       throw error
     })
     process.env = {...githubEnv}
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     const sentLevels: number[] = []
 
     await expect(
@@ -1766,7 +1768,7 @@ describe('processLevels', () => {
   test('selects the orchestrationId target log once across levels (cached)', async () => {
     process.env = {...githubEnv, ACTIONS_ORCHESTRATION_ID: 'orch-1'}
     mockWorkerLog('orch-1')
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
 
     const anyFailed = await processLevels(context, ['job', 'step'], {}, () => Promise.resolve(0))
 

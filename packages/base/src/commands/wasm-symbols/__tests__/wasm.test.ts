@@ -39,7 +39,7 @@ describe('readUnsignedLEB128', () => {
   test('throws on truncated input', () => {
     const encoded = encodeUnsignedLEB128(300)
     const truncated = encoded.subarray(0, encoded.length - 1)
-    expect(() => readUnsignedLEB128(truncated, 0)).toThrow()
+    expect(() => readUnsignedLEB128(truncated, 0)).toThrow('Unexpected end of buffer while reading a LEB128 value')
   })
 })
 
@@ -69,7 +69,9 @@ describe('readWasmSections', () => {
 
   test('throws when a section overruns the buffer', () => {
     const module = Buffer.concat([buildWasmModule([]), Buffer.from([WasmSectionId.CODE, 0x10])])
-    expect(() => readWasmSections(module)).toThrow()
+    expect(() => readWasmSections(module)).toThrow(
+      'Invalid WASM file: section of type 10 extends beyond the end of the file'
+    )
   })
 })
 

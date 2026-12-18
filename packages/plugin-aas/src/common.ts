@@ -51,11 +51,11 @@ export const getWindowsRuntime = (site: Site, envVars: Record<string, string>): 
   if (!!site.siteConfig?.nodeVersion || 'WEBSITE_NODE_DEFAULT_VERSION' in envVars) {
     return 'node'
   }
-  if (!!site.siteConfig?.javaVersion) {
+  if (site.siteConfig?.javaVersion) {
     return 'java'
   }
   // netFrameworkVersion is sometimes erroneously set, so we check the other two runtimes before this one
-  if (!!site.siteConfig?.netFrameworkVersion) {
+  if (site.siteConfig?.netFrameworkVersion) {
     return 'dotnet'
   }
 

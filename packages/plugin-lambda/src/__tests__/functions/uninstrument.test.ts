@@ -470,7 +470,9 @@ describe('uninstrument', () => {
       )
       await expect(
         getUninstrumentedFunctionConfig(lambdaClientMock as any, cloudWatchLogsClientMock as any, config, undefined)
-      ).rejects.toThrow()
+      ).rejects.toThrow(
+        "Can't un-instrument arn:aws:lambda:us-east-1:000000000000:function:uninstrument, runtime go1.x not supported"
+      )
     })
 
     test('returns configurations without updateRequest when no changes need to be made', async () => {

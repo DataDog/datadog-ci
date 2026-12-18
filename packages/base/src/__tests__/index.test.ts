@@ -22,7 +22,7 @@ describe('BaseCommand --log-format', () => {
 
     expect(code).toBe(0)
     const out = context.stdout.toString()
-    expect(() => JSON.parse(out.split('\n')[0])).toThrow()
+    expect(() => JSON.parse(out.split('\n')[0])).toThrow(SyntaxError)
     expect(out).toContain('hello')
   })
 
@@ -52,7 +52,7 @@ describe('BaseCommand --log-format', () => {
     const {context, code} = await runCLI(['--log-format', 'text'], {[LOG_FORMAT_ENV_VAR]: 'json'})
 
     expect(code).toBe(0)
-    expect(() => JSON.parse(context.stdout.toString().split('\n')[0])).toThrow()
+    expect(() => JSON.parse(context.stdout.toString().split('\n')[0])).toThrow(SyntaxError)
   })
 
   it('fails with a clear error on an invalid format', async () => {

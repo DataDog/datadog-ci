@@ -26,7 +26,7 @@ describe('getKuduClient publish', () => {
     vi.mocked(httpRequest).mockRejectedValue(getRequestError(504, {}))
     const kudu = await getKuduClient(client, 'my-resource-group', {name: 'my-web-app'})
 
-    await expect(kudu.publish('/home/data/tracer.tmp-1', Buffer.from('zip'))).rejects.toThrow()
+    await expect(kudu.publish('/home/data/tracer.tmp-1', Buffer.from('zip'))).rejects.toThrow('Request failed')
     expect(httpRequest).toHaveBeenCalledTimes(1)
   })
 })

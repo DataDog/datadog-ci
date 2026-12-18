@@ -747,7 +747,7 @@ describe('commons', () => {
 
       const configs = getConfigs(lambdaClientMock)
 
-      await expect(handleLambdaFunctionUpdates(configs as any, stdout as any)).rejects.toThrow()
+      await expect(handleLambdaFunctionUpdates(configs as any, stdout as any)).rejects.toThrow(new Error())
     })
 
     test('to not throw an error when at least one function is updated', async () => {
@@ -862,7 +862,7 @@ describe('commons', () => {
     })
 
     it('throws error for unsupported runtime', () => {
-      expect(() => getLatestLayerVersion('provided.al2' as LayerKey)).toThrow()
+      expect(() => getLatestLayerVersion('provided.al2' as LayerKey)).toThrow('No layer version found for custom')
     })
   })
 })

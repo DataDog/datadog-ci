@@ -17,6 +17,7 @@ import {
 import {mockClient} from 'aws-sdk-client-mock'
 
 import {FLUSH_TO_LOG_ENV_VAR, LAMBDA_HANDLER_ENV_VAR, MERGE_XRAY_TRACES_ENV_VAR} from '../../constants'
+import {getLambdaFunctionConfig} from '../../functions/commons'
 import {
   getInstrumentedFunctionConfig,
   getInstrumentedFunctionConfigs,
@@ -96,15 +97,22 @@ describe('instrument', () => {
         lambdaFips: false,
       }
 
-      const instrumentedConfig = getInstrumentedFunctionConfig(
+      const config = await getLambdaFunctionConfig(
         lambdaClientMock as any,
-        cloudWatchLogsClientMock as any,
-        {},
-        'us-east-1',
-        settings
+        'arn:aws:lambda:us-east-1:000000000000:function:autoinstrument'
       )
 
-      await expect(instrumentedConfig).rejects.toThrow()
+      await expect(
+        getInstrumentedFunctionConfig(
+          lambdaClientMock as any,
+          cloudWatchLogsClientMock as any,
+          config,
+          'us-east-1',
+          settings
+        )
+      ).rejects.toThrow(
+        "Can't instrument arn:aws:lambda:us-east-1:000000000000:function:autoinstrument, runtime go1.x not supported"
+      )
     })
 
     test('replaces the layer arn when the version has changed', async () => {

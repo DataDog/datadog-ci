@@ -178,12 +178,14 @@ describe('elf-symbols upload', () => {
 
     test('should throw an error when input is a single non-elf file', async () => {
       const command = createCommand(ElfSymbolsUploadCommand)
-      await expect(command['getElfSymbolFiles'](`${fixtureDir}/non_elf_file`)).rejects.toThrow()
+      await expect(command['getElfSymbolFiles'](`${fixtureDir}/non_elf_file`)).rejects.toThrow(/is not an ELF file/)
     })
 
     test('should throw an error when input is a single elf file without symbols', async () => {
       const command = createCommand(ElfSymbolsUploadCommand)
-      await expect(command['getElfSymbolFiles'](`${fixtureDir}/go_x86_64_only_go_build_id`)).rejects.toThrow()
+      await expect(command['getElfSymbolFiles'](`${fixtureDir}/go_x86_64_only_go_build_id`)).rejects.toThrow(
+        /because it has no debug info, nor symbols/
+      )
     })
 
     test('should not throw an error when a directory (except top-level) is not readable', async () => {

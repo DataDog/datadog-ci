@@ -446,7 +446,7 @@ describe('injectDebugIdSnippet', () => {
   test('fails safely when a possible directive bundle cannot be parsed', () => {
     const js = '"custom";\nconst unterminated = `value'
 
-    expect(() => injectDebugIdSnippet(js, buildIdentitySourcemap(js), DEBUG_ID_2)).toThrow()
+    expect(() => injectDebugIdSnippet(js, buildIdentitySourcemap(js), DEBUG_ID_2)).toThrow(/Unterminated template/)
   })
 
   test('injects obvious non-directive syntax without requiring it to parse', () => {

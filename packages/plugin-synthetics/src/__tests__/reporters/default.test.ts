@@ -202,7 +202,7 @@ describe('Default reporter', () => {
       expect(output).toMatchSnapshot()
     })
 
-    /* eslint-disable jest/no-conditional-expect */
+    /* eslint-disable vitest/no-conditional-expect */
     test.each([false, true])('the spinner text is updated and cleared at the end (in CI: %s)', async (inCI) => {
       let simulatedTerminalOutput = ''
 
@@ -282,7 +282,7 @@ describe('Default reporter', () => {
       ttyReporter['removeSpinner']()
     })
   })
-  /* eslint-enable jest/no-conditional-expect */
+  /* eslint-enable vitest/no-conditional-expect */
 
   describe('resultEnd', () => {
     const createFakeResult = (

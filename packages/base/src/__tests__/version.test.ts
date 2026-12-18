@@ -23,7 +23,7 @@ describe('printVersion', () => {
     printVersion(logger)
 
     expect(lines[0]).toContain(`datadog-ci v${cliVersion}`)
-    expect(() => JSON.parse(lines[0])).toThrow()
+    expect(() => JSON.parse(lines[0])).toThrow(SyntaxError)
   })
 
   it('does not print for the version command', () => {
