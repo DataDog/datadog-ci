@@ -72,7 +72,8 @@
     "tsrs": "7.1.0-beta.tsrs3",
     "tsx": "4.20.6",
     "typescript": "7.0.2",
-    "vitest": "4.1.12"
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
   },
   "dependenciesMeta": {
     "cpu-features": {
