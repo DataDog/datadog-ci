@@ -50,7 +50,7 @@
   },
   "devDependencies": {
     "@datadog/datadog-ci-base": "workspace:*",
-    "chalk": "3.0.0",
+    "chalk": "6.0.1",
     "uuid": "14.0.0"
   }
 }

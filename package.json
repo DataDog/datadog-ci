@@ -51,7 +51,7 @@
     "@stylistic/eslint-plugin": "5.3.1",
     "@types/node": "22.20.7",
     "@yao-pkg/pkg": "6.26.3",
-    "chalk": "3.0.0",
+    "chalk": "6.0.1",
     "dd-trace": "5.132.0",
     "eslint": "9.34.0",
     "eslint-import-resolver-typescript": "4.4.4",
@@ -72,7 +72,8 @@
     "tsrs": "7.1.0-beta.tsrs3",
     "tsx": "4.20.6",
     "typescript": "7.0.2",
-    "vitest": "4.1.12"
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
   },
   "dependenciesMeta": {
     "cpu-features": {

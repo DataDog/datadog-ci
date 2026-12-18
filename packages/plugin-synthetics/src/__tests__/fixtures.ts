@@ -431,7 +431,7 @@ export const mockTriggerInfo: TriggerInfo = {
 const mockTunnelConnectionFirstMessage = {host: 'host', id: 'tunnel-id'}
 
 export const getSyntheticsProxy = () => {
-  const calls = {
+  const calls: Record<'get' | 'poll' | 'presignedUrl' | 'search' | 'trigger' | 'tunnel', Mock> = {
     get: vi.fn(),
     poll: vi.fn(),
     presignedUrl: vi.fn(),
