@@ -482,6 +482,8 @@ In the command line, the query should be inside single quotes. Here is an exampl
 datadog-ci synthetics run-tests --search 'team:unicorn tag:e2e-tests tag:"managedBy:terraform"'
 ```
 
+Quote `<KEY>:<VALUE>` tag values (`tag:"managedBy:terraform"`), or escape their colons when using wildcards (`tag:managedBy\:terra*`). Escape square brackets in free text (`\[TO_DELETE\]`) or put them inside quotes. Legacy forms such as `tag:managedBy:terraform`, `tag:(managedBy:terraform)` and unescaped brackets are deprecated: `datadog-ci` rewrites them and prints the query to use instead.
+
 **Configuration options**
 
 * Default: None
