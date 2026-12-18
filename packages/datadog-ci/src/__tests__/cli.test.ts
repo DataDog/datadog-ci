@@ -79,7 +79,7 @@ describe('cli', () => {
 
       if (commandName !== 'version') {
         // Please categorize the commands by product. You can refer to the CODEOWNERS file.
-        // eslint-disable-next-line jest/no-conditional-expect
+        // eslint-disable-next-line vitest/no-conditional-expect
         expect(command.usage).toHaveProperty('category')
       }
 

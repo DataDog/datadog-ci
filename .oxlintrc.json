@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "import", "jest", "oxc"],
+  "plugins": ["typescript", "import", "vitest", "oxc"],
   "jsPlugins": [
     {"name": "eslint-js", "specifier": "oxlint-plugin-eslint"},
     "@stylistic/eslint-plugin",
@@ -237,19 +237,18 @@
     "import/no-named-as-default-member": "warn",
     "import-x-js/no-extraneous-dependencies": "error",
     "import-x-js/no-unresolved": ["error", {"ignore": ["node:sea"]}],
-    "jest/expect-expect": "warn",
-    "jest/no-alias-methods": "error",
-    "jest/no-commented-out-tests": "warn",
-    "jest/no-deprecated-functions": "error",
-    "jest/no-disabled-tests": "warn",
-    "jest/no-done-callback": "error",
-    "jest/no-identical-title": "error",
-    "jest/no-jasmine-globals": "error",
-    "jest/no-mocks-import": "error",
-    "jest/no-test-prefixes": "error",
-    "jest/padding-around-test-blocks": "error",
-    "jest/prefer-snapshot-hint": "off",
-    "jest/require-to-throw-message": "off",
+    "vitest/expect-expect": "warn",
+    "vitest/no-alias-methods": "error",
+    "vitest/no-commented-out-tests": "warn",
+    "vitest/no-disabled-tests": "warn",
+    "vitest/no-identical-title": "error",
+    "vitest/no-mocks-import": "error",
+    "vitest/no-test-prefixes": "error",
+    "vitest/padding-around-test-blocks": "error",
+    "vitest/prefer-snapshot-hint": "off",
+    // Requires typing every `vi.fn()` call (565 reports in 77 test files).
+    "vitest/require-mock-type-parameters": "off",
+    "vitest/require-to-throw-message": "off",
     "@stylistic/quotes": ["error", "single", {"avoidEscape": true, "allowTemplateLiterals": "always"}],
     "no-null/no-null": "error",
     "prefer-arrow/prefer-arrow-functions": "error"
@@ -267,7 +266,7 @@
         "typescript/restrict-template-expressions": "off",
         "typescript/unbound-method": "off",
         "import/no-named-as-default": "off",
-        "jest/expect-expect": "off"
+        "vitest/expect-expect": "off"
       }
     },
     {

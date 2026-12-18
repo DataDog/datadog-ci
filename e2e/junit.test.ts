@@ -37,6 +37,7 @@ describe('junit', () => {
   // cmd.exe never expands globs (that's a POSIX shell behavior), so on Windows this test would be
   // indistinguishable from "glob expansion" above -- there's no shell-expansion-vs-literal
   // distinction to exercise there.
+  // eslint-disable-next-line vitest/no-conditional-tests -- skipped on Windows
   if (process.platform !== 'win32') {
     it('upload with measures (literal glob string)', async () => {
       const result = await execPromise(

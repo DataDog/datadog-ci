@@ -152,12 +152,12 @@ describe('getCIMetadata', () => {
 
       // `CI_ENV_VARS` key contains a dictionary, so we JSON parse it
       if (envVars && expectedEnvVars) {
-        // eslint-disable-next-line jest/no-conditional-expect
+        // eslint-disable-next-line vitest/no-conditional-expect
         expect(JSON.parse(envVars)).toEqual(JSON.parse(expectedEnvVars))
       }
       // `CI_NODE_LABELS` key contains an array, so we JSON parse it
       if (nodeLabels && expectedNodeLabels) {
-        // eslint-disable-next-line jest/no-conditional-expect
+        // eslint-disable-next-line vitest/no-conditional-expect
         expect(JSON.parse(nodeLabels)).toEqual(expect.arrayContaining(JSON.parse(expectedNodeLabels)))
       }
     })
@@ -233,6 +233,7 @@ describe('ci spec', () => {
       {[key: string]: string},
     ][]
 
+    // eslint-disable-next-line vitest/no-conditional-tests -- only the GitHub fixtures have pull request event tests
     if (ciProvider === 'github.json') {
       describe('github actions pull request events', () => {
         afterEach(() => {
@@ -320,12 +321,12 @@ describe('ci spec', () => {
 
         // `CI_ENV_VARS` key contains a dictionary, so we JSON parse it
         if (envVars && expectedEnvVars) {
-          // eslint-disable-next-line jest/no-conditional-expect
+          // eslint-disable-next-line vitest/no-conditional-expect
           expect(JSON.parse(envVars)).toEqual(JSON.parse(expectedEnvVars))
         }
         // `CI_NODE_LABELS` key contains an array, so we JSON parse it
         if (nodeLabels && expectedNodeLabels) {
-          // eslint-disable-next-line jest/no-conditional-expect
+          // eslint-disable-next-line vitest/no-conditional-expect
           expect(JSON.parse(nodeLabels)).toEqual(expect.arrayContaining(JSON.parse(expectedNodeLabels)))
         }
       })
