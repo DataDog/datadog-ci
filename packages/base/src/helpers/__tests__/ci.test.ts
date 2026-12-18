@@ -233,76 +233,6 @@ describe('ci spec', () => {
       {[key: string]: string},
     ][]
 
-    // eslint-disable-next-line vitest/no-conditional-tests -- only the GitHub fixtures have pull request event tests
-    if (ciProvider === 'github.json') {
-      describe('github actions pull request events', () => {
-        afterEach(() => {
-          delete process.env.GITHUB_BASE_REF
-          delete process.env.GITHUB_EVENT_PATH
-        })
-        // We grab the first assertion because we only need to test one
-        const [env] = assertions[0]
-
-        it('can read pull request data from GitHub Actions', () => {
-          process.env = env
-          process.env.GITHUB_BASE_REF = 'datadog:main'
-          process.env.GITHUB_EVENT_PATH = upath.join(import.meta.dirname, 'ci-fixtures', 'github_event_payload.json')
-          const {
-            [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
-            [GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA]: pullRequestBaseBranchHeadSha,
-            [GIT_HEAD_SHA]: headCommitSha,
-            [PR_NUMBER]: prNumber,
-          } = getCISpanTags() as SpanTags
-
-          expect({
-            pullRequestBaseBranch,
-            pullRequestBaseBranchHeadSha,
-            headCommitSha,
-            prNumber,
-          }).toEqual({
-            pullRequestBaseBranch: 'datadog:main',
-            pullRequestBaseBranchHeadSha: '52e0974c74d41160a03d59ddc73bb9f5adab054b',
-            headCommitSha: 'df289512a51123083a8e6931dd6f57bb3883d4c4',
-            prNumber: '1',
-          })
-        })
-
-        it('does not crash if GITHUB_EVENT_PATH is not a valid JSON file', () => {
-          process.env = env
-          process.env.GITHUB_BASE_REF = 'datadog:main'
-          process.env.GITHUB_EVENT_PATH = upath.join(
-            import.meta.dirname,
-            'fixtures',
-            'github_event_payload_malformed.json'
-          )
-          const {
-            [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
-            [GIT_PULL_REQUEST_BASE_BRANCH_SHA]: pullRequestBaseBranchSha,
-            [GIT_HEAD_SHA]: headCommitSha,
-          } = getCISpanTags() as SpanTags
-
-          expect(pullRequestBaseBranch).toEqual('datadog:main')
-          expect(pullRequestBaseBranchSha).toBeUndefined()
-          expect(headCommitSha).toBeUndefined()
-        })
-
-        it('does not crash if GITHUB_EVENT_PATH is not a file', () => {
-          process.env = env
-          process.env.GITHUB_BASE_REF = 'datadog:main'
-          process.env.GITHUB_EVENT_PATH = upath.join(import.meta.dirname, 'fixtures', 'does_not_exist.json')
-          const {
-            [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
-            [GIT_PULL_REQUEST_BASE_BRANCH_SHA]: pullRequestBaseBranchSha,
-            [GIT_HEAD_SHA]: headCommitSha,
-          } = getCISpanTags() as SpanTags
-
-          expect(pullRequestBaseBranch).toEqual('datadog:main')
-          expect(pullRequestBaseBranchSha).toBeUndefined()
-          expect(headCommitSha).toBeUndefined()
-        })
-      })
-    }
-
     assertions.forEach(([env, expectedSpanTags], index) => {
       test(`reads env info for spec ${index} from ${ciProvider}`, () => {
         process.env = env
@@ -330,6 +260,73 @@ describe('ci spec', () => {
           expect(JSON.parse(nodeLabels)).toEqual(expect.arrayContaining(JSON.parse(expectedNodeLabels)))
         }
       })
+    })
+  })
+
+  const githubAssertions = JSON.parse(
+    fs.readFileSync(upath.join(import.meta.dirname, 'ci-env', 'github.json'), 'utf8')
+  ) as [{[key: string]: string}, {[key: string]: string}][]
+
+  describe('github actions pull request events', () => {
+    afterEach(() => {
+      delete process.env.GITHUB_BASE_REF
+      delete process.env.GITHUB_EVENT_PATH
+    })
+    // We grab the first assertion because we only need to test one
+    const [env] = githubAssertions[0]
+
+    it('can read pull request data from GitHub Actions', () => {
+      process.env = env
+      process.env.GITHUB_BASE_REF = 'datadog:main'
+      process.env.GITHUB_EVENT_PATH = upath.join(import.meta.dirname, 'ci-fixtures', 'github_event_payload.json')
+      const {
+        [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
+        [GIT_PULL_REQUEST_BASE_BRANCH_HEAD_SHA]: pullRequestBaseBranchHeadSha,
+        [GIT_HEAD_SHA]: headCommitSha,
+        [PR_NUMBER]: prNumber,
+      } = getCISpanTags() as SpanTags
+
+      expect({
+        pullRequestBaseBranch,
+        pullRequestBaseBranchHeadSha,
+        headCommitSha,
+        prNumber,
+      }).toEqual({
+        pullRequestBaseBranch: 'datadog:main',
+        pullRequestBaseBranchHeadSha: '52e0974c74d41160a03d59ddc73bb9f5adab054b',
+        headCommitSha: 'df289512a51123083a8e6931dd6f57bb3883d4c4',
+        prNumber: '1',
+      })
+    })
+
+    it('does not crash if GITHUB_EVENT_PATH is not a valid JSON file', () => {
+      process.env = env
+      process.env.GITHUB_BASE_REF = 'datadog:main'
+      process.env.GITHUB_EVENT_PATH = upath.join(import.meta.dirname, 'fixtures', 'github_event_payload_malformed.json')
+      const {
+        [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
+        [GIT_PULL_REQUEST_BASE_BRANCH_SHA]: pullRequestBaseBranchSha,
+        [GIT_HEAD_SHA]: headCommitSha,
+      } = getCISpanTags() as SpanTags
+
+      expect(pullRequestBaseBranch).toEqual('datadog:main')
+      expect(pullRequestBaseBranchSha).toBeUndefined()
+      expect(headCommitSha).toBeUndefined()
+    })
+
+    it('does not crash if GITHUB_EVENT_PATH is not a file', () => {
+      process.env = env
+      process.env.GITHUB_BASE_REF = 'datadog:main'
+      process.env.GITHUB_EVENT_PATH = upath.join(import.meta.dirname, 'fixtures', 'does_not_exist.json')
+      const {
+        [GIT_PULL_REQUEST_BASE_BRANCH]: pullRequestBaseBranch,
+        [GIT_PULL_REQUEST_BASE_BRANCH_SHA]: pullRequestBaseBranchSha,
+        [GIT_HEAD_SHA]: headCommitSha,
+      } = getCISpanTags() as SpanTags
+
+      expect(pullRequestBaseBranch).toEqual('datadog:main')
+      expect(pullRequestBaseBranchSha).toBeUndefined()
+      expect(headCommitSha).toBeUndefined()
     })
   })
 })
