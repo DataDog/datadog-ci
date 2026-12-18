@@ -16,6 +16,8 @@ import type {
 } from '../interfaces'
 import type {TunnelReporter} from '../tunnel/tunnel'
 import type {InitialSummary} from '../utils/public'
+import type {ChalkInstance} from 'chalk'
+import type {Ora} from 'ora'
 import type {Writable} from 'stream'
 
 import {getTestRunsUrlPath} from '@datadog/datadog-ci-base/helpers/app'
@@ -90,7 +92,7 @@ const renderSkippedSteps = (steps: Step[]): string | undefined => {
   return `    ${ICONS.SKIPPED} | ${steps.length} skipped steps`
 }
 
-const renderApiError = (errorCode: string, errorMessage: string, color: chalk.Chalk) => {
+const renderApiError = (errorCode: string, errorMessage: string, color: ChalkInstance) => {
   if (errorCode === 'INCORRECT_ASSERTION') {
     try {
       const assertionsErrors: Assertion[] = JSON.parse(errorMessage)
@@ -118,7 +120,7 @@ const renderResultOutcome = (
   result: ServerResult | undefined,
   test: Test,
   icon: string,
-  color: chalk.Chalk
+  color: ChalkInstance
 ): string | undefined => {
   if (result?.unhealthy) {
     const error =
@@ -285,7 +287,7 @@ const renderExecutionResult = (test: Test, execution: Result, baseUrl: string, b
   return outputLines.join('\n')
 }
 
-const getResultIdentificationSuffix = (execution: Result, setColor: chalk.Chalk) => {
+const getResultIdentificationSuffix = (execution: Result, setColor: ChalkInstance) => {
   if (isBaseResult(execution)) {
     const {result, passed, retries, maxRetries, timedOut} = execution
     const location = execution.location ? setColor(`location: ${chalk.bold(execution.location)}`) : ''
@@ -346,7 +348,7 @@ const getAttemptSuffix = (passed: boolean, retries: number, maxRetries: number, 
   return ` (${attempt(currentAttempt, maxAttempts)})`
 }
 
-const getResultIconAndColor = (resultOutcome: ResultOutcome): [string, chalk.Chalk] => {
+const getResultIconAndColor = (resultOutcome: ResultOutcome): [string, ChalkInstance] => {
   if (PASSED_RESULT_OUTCOMES.includes(resultOutcome)) {
     return [ICONS.SUCCESS, chalk.bold.green]
   }
@@ -360,7 +362,7 @@ const getResultIconAndColor = (resultOutcome: ResultOutcome): [string, chalk.Cha
 
 export class DefaultReporter implements MainReporter {
   private context: ReporterContext
-  private testWaitSpinner?: ora.Ora
+  private testWaitSpinner?: Ora
   private write: Writable['write']
   private totalDuration?: number
 

@@ -11,14 +11,14 @@ exports[`AppUploadReporter > Outputs a failure during uploads correctly (in CI: 
 "2 mobile application(s) to upload:
     Version [2m[36m1.0.0[39m[22m - Application ID [2m[36m123[39m[22m - Local Path [2m[36m/path/to/app[39m[22m
     Version [2m[36m2.0.0[39m[22m - Application ID [2m[36m456[39m[22m - Local Path [2m[36m/path/to/another/app[39m[22m
-[36m⠋[39m Uploading 2 application(s)…"
+[?2026h[36m⠋[39m Uploading 2 application(s)…[?2026l"
 `;
 
 exports[`AppUploadReporter > Outputs a failure during uploads correctly (in CI: false) 3`] = `
 "2 mobile application(s) to upload:
     Version [2m[36m1.0.0[39m[22m - Application ID [2m[36m123[39m[22m - Local Path [2m[36m/path/to/app[39m[22m
     Version [2m[36m2.0.0[39m[22m - Application ID [2m[36m456[39m[22m - Local Path [2m[36m/path/to/another/app[39m[22m
-[36m⠋[39m Uploading 1 application(s)…"
+[?2026h[36m⠋[39m Uploading 1 application(s)…[?2026l"
 `;
 
 exports[`AppUploadReporter > Outputs a failure during uploads correctly (in CI: false) 4`] = `
@@ -85,14 +85,14 @@ exports[`AppUploadReporter > integrationTests > Outputs a series of successful u
 "2 mobile application(s) to upload:
     Version [2m[36m1.0.0[39m[22m - Application ID [2m[36m123[39m[22m - Local Path [2m[36m/path/to/app[39m[22m
     Version [2m[36m2.0.0[39m[22m - Application ID [2m[36m456[39m[22m - Local Path [2m[36m/path/to/another/app[39m[22m
-[36m⠋[39m Uploading 2 application(s)…"
+[?2026h[36m⠋[39m Uploading 2 application(s)…[?2026l"
 `;
 
 exports[`AppUploadReporter > integrationTests > Outputs a series of successful uploads correctly (in CI: false) 3`] = `
 "2 mobile application(s) to upload:
     Version [2m[36m1.0.0[39m[22m - Application ID [2m[36m123[39m[22m - Local Path [2m[36m/path/to/app[39m[22m
     Version [2m[36m2.0.0[39m[22m - Application ID [2m[36m456[39m[22m - Local Path [2m[36m/path/to/another/app[39m[22m
-[36m⠋[39m Uploading 1 application(s)…"
+[?2026h[36m⠋[39m Uploading 1 application(s)…[?2026l"
 `;
 
 exports[`AppUploadReporter > integrationTests > Outputs a series of successful uploads correctly (in CI: false) 4`] = `
@@ -139,9 +139,9 @@ exports[`AppUploadReporter > integrationTests > Outputs a series of successful u
 "
 `;
 
-exports[`AppUploadReporter > renderProgress > Outputs progress (in CI: false) 1`] = `"[36m⠋[39m Uploading 2 application(s)…"`;
+exports[`AppUploadReporter > renderProgress > Outputs progress (in CI: false) 1`] = `"[?2026h[36m⠋[39m Uploading 2 application(s)…[?2026l"`;
 
-exports[`AppUploadReporter > renderProgress > Outputs progress (in CI: false) 2`] = `"[36m⠋[39m Uploading 1 application(s)…"`;
+exports[`AppUploadReporter > renderProgress > Outputs progress (in CI: false) 2`] = `"[?2026h[36m⠋[39m Uploading 1 application(s)…[?2026l"`;
 
 exports[`AppUploadReporter > renderProgress > Outputs progress (in CI: true) 1`] = `
 "- Uploading 2 application(s)…

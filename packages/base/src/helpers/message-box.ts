@@ -1,8 +1,8 @@
-import type {ForegroundColor} from 'chalk'
+import type {ForegroundColorName} from 'chalk'
 
 import chalk from 'chalk'
 
-const messageBoxString = (title: string, color: typeof ForegroundColor, message: string | string[]): string => {
+const messageBoxString = (title: string, color: ForegroundColorName, message: string | string[]): string => {
   let result = ''
   result += chalk.bold[color](`┏━ [${title}]\n`)
   if (typeof message === 'string') {
@@ -19,6 +19,6 @@ const messageBoxString = (title: string, color: typeof ForegroundColor, message:
   return result
 }
 
-export const messageBox = (title: string, color: typeof ForegroundColor, message: string | string[]): void => {
+export const messageBox = (title: string, color: ForegroundColorName, message: string | string[]): void => {
   console.log(messageBoxString(title, color, message))
 }
