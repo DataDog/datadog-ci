@@ -1,6 +1,6 @@
 import {execFileSync} from 'node:child_process'
 import {readFile, writeFile} from 'node:fs/promises'
-import {createRequire} from 'node:module'
+import {createRequire, findPackageJSON} from 'node:module'
 import path from 'node:path'
 
 import {build} from 'tsdown'
@@ -16,7 +16,11 @@ const normalizePath = (filePath) => filePath.replaceAll(path.sep, '/')
 const readPackageLicense = async (packageName) => {
   let packageJsonPath
   try {
-    packageJsonPath = require.resolve(`${packageName}/package.json`, {paths: [REPO_ROOT]})
+    // Bundled packages can expose their runtime entry points without exporting package.json.
+    packageJsonPath = findPackageJSON(packageName, import.meta.url)
+    if (!packageJsonPath) {
+      return undefined
+    }
   } catch {
     return undefined
   }

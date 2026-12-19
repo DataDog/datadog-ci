@@ -174,6 +174,18 @@ describe('git', () => {
 describe('parseGitDiff - tree structure', () => {
   const fixtures = (name: string) => fs.readFileSync(path.join(import.meta.dirname, 'fixtures', name), 'utf8')
 
+  test('inter-hunk context does not change the coverage diff', () => {
+    // The same edits with --unified=0, with and without diff.interHunkContext=1.
+    const header = 'diff --git a/main.txt b/main.txt\n--- a/main.txt\n+++ b/main.txt\n'
+    const separate = header + '@@ -1 +1 @@\n-old\n+new\n@@ -3 +3 @@ same\n-old\n+new\n'
+    const joined = header + '@@ -1,3 +1,3 @@\n-old\n+new\n same\n-old\n+new\n'
+
+    const expected = parseGitDiff(separate)
+    expect(expected['main.txt'].added_lines).toBeTruthy()
+    expect(expected['main.txt'].removed_lines).toBeTruthy()
+    expect(parseGitDiff(joined)).toEqual(expected)
+  })
+
   test('modification of a single file', () => {
     const diff = fixtures('modify_single_file.diff')
     const tree = parseGitDiff(diff)
