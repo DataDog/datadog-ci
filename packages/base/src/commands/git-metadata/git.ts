@@ -1,6 +1,5 @@
 import {URL} from 'url'
 
-import {patchCoordinates} from '@mattbusel/throng-review/coordinates'
 import * as simpleGit from 'simple-git'
 import {GitConfigScope} from 'simple-git'
 
@@ -10,6 +9,7 @@ import {gitRemote} from '../../helpers/git/get-git-data'
 import {withGitRepositoryEnvironment} from '../../helpers/git/repository-environment'
 
 import {CommitInfo} from './interfaces'
+import {patchCoordinates} from './patch-coordinates'
 
 // Returns a configured SimpleGit.
 export const newSimpleGit = async (): Promise<simpleGit.SimpleGit> => {
