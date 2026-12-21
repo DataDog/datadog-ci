@@ -9,6 +9,28 @@ const require = createRequire(import.meta.url)
 
 export const REPO_ROOT = path.resolve(import.meta.dirname, '..')
 
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** Match a package name prefix, for tsdown's `deps.neverBundle`. */
+export const toPackagePrefixRegExp = (prefix) => new RegExp(`^${escapeRegExp(prefix)}`)
+
+export const readRootMeta = async () => JSON.parse(await readFile(path.join(REPO_ROOT, 'datadog-ci.meta.json'), 'utf8'))
+
+/**
+ * Runtime dependencies a plugin keeps external in every bundle that contains it (`bundle.externalPatterns` in
+ * `datadog-ci.meta.json`), such as native bindings that cannot be inlined. The plugin loads them lazily and works
+ * without them, for example in the standalone binary.
+ */
+export const getPluginExternalPatterns = (rootMeta, pluginName) => {
+  const patterns = rootMeta.plugins?.[pluginName]?.bundle?.externalPatterns
+
+  return (Array.isArray(patterns) ? patterns : []).map(toPackagePrefixRegExp)
+}
+
+/** {@link getPluginExternalPatterns} of every plugin, for bundles that can contain any plugin. */
+export const getAllPluginExternalPatterns = (rootMeta) =>
+  Object.keys(rootMeta.plugins ?? {}).flatMap((pluginName) => getPluginExternalPatterns(rootMeta, pluginName))
+
 const LICENSE_FILENAMES = ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'license', 'License']
 
 const normalizePath = (filePath) => filePath.replaceAll(path.sep, '/')
