@@ -94,6 +94,8 @@ export const getGitDiff = async (git: simpleGit.SimpleGit, from: string, to: str
 
   const rawDiff = await git.diff([
     '--unified=0',
+    // Without this, `diff.interHunkContext` can merge nearby hunks and add unchanged lines to them.
+    '--inter-hunk-context=0',
     '--no-color',
     '--no-ext-diff',
     '--no-renames',

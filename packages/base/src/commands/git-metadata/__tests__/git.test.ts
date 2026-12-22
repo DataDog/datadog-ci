@@ -1,4 +1,5 @@
 import fs from 'fs'
+import os from 'os'
 
 import * as simpleGit from 'simple-git'
 import path from 'upath'
@@ -92,6 +93,44 @@ describe('git', () => {
       const calc = gitDiff.files['src/Calculator.java']
       expect(decode(calc.added_lines)).toEqual(new Set([11, 12]))
       expect(decode(calc.removed_lines)).toEqual(new Set([11, 12]))
+    })
+  })
+  describe('getDiff with a real repository', () => {
+    let repoDir: string
+
+    beforeEach(() => {
+      repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'datadog-ci-git-diff-'))
+    })
+
+    afterEach(() => {
+      fs.rmSync(repoDir, {recursive: true, force: true})
+    })
+
+    test('should only report changed lines when diff.interHunkContext is set', async () => {
+      const {simpleGit: realSimpleGit} = await vi.importActual<typeof simpleGit>('simple-git')
+      const git = realSimpleGit(repoDir)
+      await git.init()
+      await git.addConfig('user.name', 'Test')
+      await git.addConfig('user.email', 'test@example.com')
+      await git.addConfig('commit.gpgsign', 'false')
+      await git.addConfig('diff.interHunkContext', '1')
+
+      fs.writeFileSync(path.join(repoDir, 'file.txt'), 'a\nb\nc\nd\n')
+      await git.add('file.txt')
+      await git.commit('first')
+      // Change lines 1 and 3, leaving line 2 unchanged between them.
+      fs.writeFileSync(path.join(repoDir, 'file.txt'), 'A\nb\nC\nd\n')
+      await git.add('file.txt')
+      await git.commit('second')
+
+      const gitDiff = await getGitDiff(git, 'HEAD^', 'HEAD')
+      await git.addConfig('diff.interHunkContext', '0')
+      const separateHunksDiff = await getGitDiff(git, 'HEAD^', 'HEAD')
+
+      // Only the 2 changed lines are reported, as when the hunks are not merged.
+      expect(gitDiff.files).toEqual(separateHunksDiff.files)
+      expect(decode(gitDiff.files['file.txt'].added_lines).size).toBe(2)
+      expect(decode(gitDiff.files['file.txt'].removed_lines).size).toBe(2)
     })
   })
   describe('getCommitInfo', () => {
