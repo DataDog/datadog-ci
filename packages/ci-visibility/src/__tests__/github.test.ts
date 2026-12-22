@@ -1,5 +1,5 @@
 import fs, {mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs'
-import {join} from 'node:path'
+import {isAbsolute, join, relative, sep} from 'node:path'
 
 import type * as nodeFs from 'node:fs'
 
@@ -7,18 +7,40 @@ import {createGithubContext, diagnosticRoots} from '../github'
 
 import {fixture} from './helpers'
 
+const sandbox = vi.hoisted(() => ({root: undefined as string | undefined}))
+
+const isInsideRoot = (directory: string, root: string): boolean => {
+  const rel = relative(root, directory)
+
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
+}
+
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof nodeFs>()
 
-  return {...actual, readdirSync: vi.fn(actual.readdirSync), readFileSync: vi.fn(actual.readFileSync)}
+  // Prevent tests from reading live GitHub Actions runner logs under fallback roots like /home/runner.
+  const scopedReaddirSync = ((...args: Parameters<typeof nodeFs.readdirSync>) => {
+    const directory = String(args[0])
+    if (sandbox.root && !isInsideRoot(directory, sandbox.root)) {
+      const error = new Error(`ENOENT: no such file or directory, scandir '${directory}'`) as NodeJS.ErrnoException
+      error.code = 'ENOENT'
+      throw error
+    }
+
+    return actual.readdirSync(...args)
+  }) as typeof nodeFs.readdirSync
+
+  return {...actual, readdirSync: vi.fn(scopedReaddirSync), readFileSync: vi.fn(actual.readFileSync)}
 })
 
 describe('GitHub context', () => {
   let data: ReturnType<typeof fixture>
   beforeEach(() => {
     data = fixture()
+    sandbox.root = data.root
   })
   afterEach(() => {
+    sandbox.root = undefined
     data.cleanup()
     vi.restoreAllMocks()
   })
