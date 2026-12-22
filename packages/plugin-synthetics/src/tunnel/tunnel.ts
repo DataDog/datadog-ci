@@ -143,6 +143,9 @@ export class Tunnel {
         socket.destroy()
       }
     })
+    // A stream whose send window is full retries its write every 100ms until its session closes,
+    // which would keep the process alive once the WebSocket is gone.
+    this.multiplexer?.close()
 
     await this.ws.close()
 

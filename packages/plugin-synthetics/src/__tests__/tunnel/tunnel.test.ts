@@ -8,6 +8,7 @@ import type {ClientChannel} from 'ssh2'
 
 import {getProxyAgent} from '@datadog/datadog-ci-base/helpers/utils'
 import {Client as SSHClient} from 'ssh2'
+import {Server as Multiplexer} from 'yamux-js'
 
 import {getTunnelReporter} from '../../reporters/default'
 import {Tunnel} from '../../tunnel'
@@ -54,6 +55,21 @@ describe('Tunnel', () => {
     // Stop the tunnel
     await tunnel.stop()
     expect(mockClose).toHaveBeenCalled()
+  })
+
+  test('closes the multiplexer when stopping, so a stalled stream stops retrying its write', async () => {
+    mockedWebSocket.mockImplementation(function () {
+      return mockWebSocket as any
+    })
+    const closeMultiplexer = vi.spyOn(Multiplexer.prototype, 'close')
+
+    const tunnel = new Tunnel(wsPresignedURL, testIDs, undefined, mockTunnelReporter)
+    await tunnel.start()
+    expect(closeMultiplexer).not.toHaveBeenCalled()
+
+    await tunnel.stop()
+    expect(closeMultiplexer).toHaveBeenCalledTimes(1)
+    closeMultiplexer.mockRestore()
   })
 
   test('throws an error if the WebSocket connection fails', async () => {
