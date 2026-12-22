@@ -108,7 +108,7 @@ describe('AAS SSI runtime', () => {
     'DOCKER|example/image:latest',
     'SITECONTAINERS',
   ])('rejects unsupported or malformed runtime %p', (value) => {
-    expect(() => parseLinuxFxVersion(value)).toThrow()
+    expect(() => parseLinuxFxVersion(value)).toThrow(/runtime is missing|is not supported/)
   })
 
   test('replaces legacy AAS .NET paths with the staged tracer paths', () => {

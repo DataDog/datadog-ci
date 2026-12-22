@@ -13,7 +13,7 @@ describe('readDebugIdManifest', () => {
   })
 
   test('throws if the manifest is not valid JSON', () => {
-    expect(() => readDebugIdManifest(`${fixtureDir}/notJson.json`)).toThrow()
+    expect(() => readDebugIdManifest(`${fixtureDir}/notJson.json`)).toThrow(SyntaxError)
   })
 
   test('throws if a debug ID value is not a string', () => {
@@ -23,7 +23,7 @@ describe('readDebugIdManifest', () => {
   })
 
   test('throws if the manifest file does not exist', () => {
-    expect(() => readDebugIdManifest(`${fixtureDir}/missing.json`)).toThrow()
+    expect(() => readDebugIdManifest(`${fixtureDir}/missing.json`)).toThrow(/ENOENT/)
   })
 
   test('throws if the top-level JSON value is an array', () => {

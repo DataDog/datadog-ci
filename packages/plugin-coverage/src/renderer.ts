@@ -82,7 +82,7 @@ export const renderCommandInfo = (reportPaths: string[], dryRun: boolean) => {
     fullStr += chalk.yellow(`${ICONS.WARNING} DRY-RUN MODE ENABLED. WILL NOT UPLOAD COVERAGE REPORTS\n`)
   }
   fullStr += chalk.green(`${new Date().toLocaleString()} - Starting upload. \n`)
-  if (!!reportPaths.length) {
+  if (reportPaths.length) {
     if (reportPaths.length === 1 && !!upath.extname(reportPaths[0])) {
       fullStr += chalk.green(`Will upload code coverage report file ${reportPaths[0]}`)
     } else {

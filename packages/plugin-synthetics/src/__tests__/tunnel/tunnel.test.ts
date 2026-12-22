@@ -172,7 +172,7 @@ describe('Tunnel', () => {
     test('blocks a reachable host missing from the allowed domains', async () => {
       await openTunnel(['localhost'])
 
-      await expect(forward('127.0.0.1')).rejects.toThrow()
+      await expect(forward('127.0.0.1')).rejects.toThrow(/Channel open failure/)
 
       expect(targetConnections).toBe(0)
       expect(tunnelReporter.warn).toHaveBeenCalledWith(
@@ -183,7 +183,7 @@ describe('Tunnel', () => {
     test('blocks a host that hides an internal address before a NUL byte', async () => {
       await openTunnel(['*.example.com'])
 
-      await expect(forward('localhost\u0000.example.com')).rejects.toThrow()
+      await expect(forward('localhost\u0000.example.com')).rejects.toThrow(/Channel open failure/)
 
       expect(targetConnections).toBe(0)
     })

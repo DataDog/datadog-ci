@@ -373,7 +373,7 @@ describe('utils', () => {
         })
         await expect(
           requestBuilder({method: 'GET', url: datadogRoute('/api/v2/git/repository/packfile')})
-        ).rejects.toThrow()
+        ).rejects.toThrow('Request was cancelled.')
 
         const expectedCredentials = Buffer.from(`${auth.username}:${auth.password}`).toString('base64')
         expect(proxyAuthorizationHeaders).toEqual([`Basic ${expectedCredentials}`])
@@ -430,7 +430,7 @@ describe('utils', () => {
     })
 
     it('throws an error if the input is negative', () => {
-      expect(() => formatBytes(-1000)).toThrow()
+      expect(() => formatBytes(-1000)).toThrow("'bytes' can't be negative.")
     })
   })
 

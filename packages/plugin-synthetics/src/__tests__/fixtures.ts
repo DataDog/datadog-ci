@@ -551,7 +551,7 @@ export const getResults = (resultsFixtures: ResultFixtures[]): Result[] => {
     const result = getApiResult(index.toString(), test)
     result.executionRule = testExecutionRule || executionRule || ExecutionRule.BLOCKING
     result.passed = !!passed
-    result.result = {...result.result, status: !!passed ? 'passed' : 'failed', unhealthy}
+    result.result = {...result.result, status: passed ? 'passed' : 'failed', unhealthy}
 
     if (timedOut) {
       result.timedOut = true

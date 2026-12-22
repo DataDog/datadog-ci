@@ -63,7 +63,7 @@ describe('run-test', () => {
           defaultTestOverrides: userConfigOverride,
           publicIds: ['aaa-aaa-aaa', 'bbb-bbb-bbb'],
         })
-      ).rejects.toThrow()
+      ).rejects.toMatchObject({code: 'NO_TESTS_TO_RUN'})
       expect(getTestsToTriggersMock).toHaveBeenCalledWith(
         apiHelper,
         expect.arrayContaining([

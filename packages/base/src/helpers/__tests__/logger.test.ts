@@ -120,7 +120,7 @@ describe('Logger', () => {
       logger.info('plain')
 
       expect(() => JSON.parse(lines[0].trim())).not.toThrow()
-      expect(() => JSON.parse(lines[1].trim())).toThrow()
+      expect(() => JSON.parse(lines[1].trim())).toThrow(SyntaxError)
     })
   })
 })

@@ -52,7 +52,7 @@ describe('elf', () => {
     const getElfHeader = (filename: string) => withReader(filename, readElfHeader)
 
     test('throw an error if file does not exist', async () => {
-      await expect(getElfHeader(`${fixtureDir}/non_existing_file`)).rejects.toThrow()
+      await expect(getElfHeader(`${fixtureDir}/non_existing_file`)).rejects.toThrow(/ENOENT/)
     })
 
     test('return false if file is not an ELF file', async () => {
