@@ -164,7 +164,8 @@ jobs:
               "@datadog/datadog-ci-plugin-stepfunctions": "./artifacts/@datadog-datadog-ci-plugin-stepfunctions-${{ matrix.version }}.tgz",
               "@datadog/datadog-ci-plugin-synthetics": "./artifacts/@datadog-datadog-ci-plugin-synthetics-${{ matrix.version }}.tgz",
               "@datadog/datadog-ci-plugin-terraform": "./artifacts/@datadog-datadog-ci-plugin-terraform-${{ matrix.version }}.tgz",
-              "vitest": "4.1.12",
+              "vite": "8.4.1",
+              "vitest": "5.1.2",
               "@datadog/datadog-api-client": "^1.0.0"
             }
           }' > package.json
@@ -308,7 +309,8 @@ jobs:
               "@datadog/datadog-ci-plugin-stepfunctions": "./artifacts/@datadog-datadog-ci-plugin-stepfunctions-26.tgz",
               "@datadog/datadog-ci-plugin-synthetics": "./artifacts/@datadog-datadog-ci-plugin-synthetics-26.tgz",
               "@datadog/datadog-ci-plugin-terraform": "./artifacts/@datadog-datadog-ci-plugin-terraform-26.tgz",
-              "vitest": "4.1.12",
+              "vite": "8.4.1",
+              "vitest": "5.1.2",
               "@datadog/datadog-api-client": "^1.0.0"
             }
           }' > package.json
@@ -554,7 +556,8 @@ jobs:
               "@datadog/datadog-ci-plugin-stepfunctions": "./artifacts/@datadog-datadog-ci-plugin-stepfunctions-${{ matrix.version }}.tgz",
               "@datadog/datadog-ci-plugin-synthetics": "./artifacts/@datadog-datadog-ci-plugin-synthetics-${{ matrix.version }}.tgz",
               "@datadog/datadog-ci-plugin-terraform": "./artifacts/@datadog-datadog-ci-plugin-terraform-${{ matrix.version }}.tgz",
-              "vitest": "4.1.12",
+              "vite": "8.4.1",
+              "vitest": "5.1.2",
               "@datadog/datadog-api-client": "^1.0.0"
             }
           }' > package.json

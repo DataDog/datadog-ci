@@ -1,4 +1,5 @@
 import type {AppUploadDetails, ReporterContext} from '../../interfaces'
+import type {Ora} from 'ora'
 
 import chalk from 'chalk'
 import ora from 'ora'
@@ -7,7 +8,7 @@ import {ICONS} from '../constants'
 
 export class AppUploadReporter {
   private context: ReporterContext
-  private spinner?: ora.Ora
+  private spinner?: Ora
   private startTime: number
 
   constructor(context: ReporterContext) {

@@ -53,9 +53,9 @@
     "@google-cloud/logging": "11.2.1",
     "@google-cloud/run": "3.0.0",
     "@inquirer/prompts": "7.10.1",
-    "chalk": "3.0.0",
+    "chalk": "6.0.1",
     "google-auth-library": "10.2.1",
-    "ora": "5.4.1",
+    "ora": "10.0.0",
     "upath": "2.0.1"
   }
 }
