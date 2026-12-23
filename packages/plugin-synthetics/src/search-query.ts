@@ -89,7 +89,7 @@ const isUnquotedKeyValue = (text: string): boolean => {
   }
   const colon = findUnescaped(text, ':')
 
-  return colon > 0 && colon < text.length - 1 && text.slice(0, colon) !== '*'
+  return colon > 0 && colon < text.length - 1 && text !== '*:*'
 }
 
 /**
@@ -137,7 +137,7 @@ export type DeprecatedSyntax = {
   text: string
   // The valid form selecting the same tests, when there is one.
   replacement?: string
-  reason?: 'generated_tag' | 'wildcard_tag_key' | 'brackets'
+  reason?: 'generated_tag' | 'wildcard_tag_key' | 'brackets' | 'complex_tag_group'
 }
 
 export type SearchQueryAnalysis = {
@@ -170,24 +170,32 @@ const analyzeTagWord = (word: string): DeprecatedSyntax | undefined => {
 }
 
 /**
- * `tag:(key:value OR key2:value2)` as `(tag:"key:value" OR tag:"key2:value2")`.
- * Returns undefined when the group has nothing to rewrite, holds anything but plain values and
- * `key:value` items (such as the `*:*` match-all), or is nested.
+ * `tag:(key:value OR key2:value2)` as `(tag:"key:value" OR tag:"key2:value2")`, keeping quoted items as they are.
+ * Returns undefined when the group has no unquoted `key:value` item, and no replacement when it is nested,
+ * holds a range or holds anything but plain values, quoted values and `key:value` items (such as `*:*`).
  */
 const analyzeTagGroup = (text: string, negation: string, inner: Token[]): DeprecatedSyntax | undefined => {
-  if (inner.some((token) => token.type !== 'space' && token.type !== 'word')) {
-    return undefined
-  }
   const items = inner
     .filter((token) => token.type === 'word' && !OPERATORS.has(token.text))
     .map((token) => token.text.replace(/^-/, ''))
-  const isPlainValue = (item: string) => !item.includes('"') && findUnescaped(item, ':') === -1
-  if (!items.every((item) => isPlainValue(item) || isUnquotedKeyValue(item)) || items.every(isPlainValue)) {
+  const hasRange = (item: string) => findUnescaped(item, '[]{}') !== -1
+  const legacyItems = items.filter((item) => !hasRange(item) && isUnquotedKeyValue(item))
+  if (legacyItems.length === 0) {
     return undefined
   }
-  const reason = items.map((item) => (isPlainValue(item) ? undefined : unsafeTagValueReason(item))).find(Boolean)
+  const reason = legacyItems.map(unsafeTagValueReason).find(Boolean)
   if (reason) {
     return {text, reason}
+  }
+  const isPlainOrQuotedValue = (item: string) =>
+    /^"(?:[^"\\]|\\[\s\S])*"$/.test(item) || (!item.includes('"') && findUnescaped(item, ':') === -1)
+  const isNested = inner.some((token) => token.type !== 'space' && token.type !== 'word')
+  if (
+    isNested ||
+    items.some(hasRange) ||
+    !items.every((item) => isPlainOrQuotedValue(item) || isUnquotedKeyValue(item))
+  ) {
+    return {text, reason: 'complex_tag_group'}
   }
 
   const rewritten = inner
@@ -216,6 +224,7 @@ const analyzeTagGroup = (text: string, negation: string, inner: Token[]): Deprec
  * - `tag:(key:value OR ...)` is `(tag:"key:value" OR ...)`.
  * - Tags Datadog generates (`tag:check_type:api`), wildcard tag keys and `[`/`]` in free text have no replacement
  *   selecting the same tests.
+ * - Nested tag groups and tag groups holding a range are flagged without a replacement.
  */
 export const analyzeSearchQuery = (query: string): SearchQueryAnalysis => {
   const tokens = tokenize(query)
@@ -242,7 +251,16 @@ export const analyzeSearchQuery = (query: string): SearchQueryAnalysis => {
 
     const groupStart = /^(-?)tag:$/.exec(token.text)
     if (groupStart && tokens[i + 1]?.type === 'open') {
-      const end = tokens.findIndex((t, index) => index > i + 1 && t.type === 'close')
+      let depth = 0
+      const end = tokens.findIndex((t, index) => {
+        if (index > i && t.type === 'open') {
+          depth++
+        } else if (index > i && t.type === 'close') {
+          depth--
+        }
+
+        return index > i && depth === 0
+      })
       const text = tokens
         .slice(i, end + 1)
         .map((t) => t.text)
@@ -290,18 +308,23 @@ const explain = (item: DeprecatedSyntax): string => {
   switch (item.reason) {
     case 'generated_tag':
       return (
-        `${text}: this tag key is also set by Datadog on tests, which this syntax matches too. ` +
-        'Quoting the tag would only match the tags set on the tests themselves: search the matching test attribute instead.'
+        `${text}: this tag key is also set by Datadog, and this syntax matches those generated tags too. ` +
+        'A quoted tag matches only the tags that you set on your tests. Search for the matching test attribute instead.'
       )
     case 'wildcard_tag_key':
       return (
         `${text}: a wildcard in the tag key can also match tags set by Datadog on tests. ` +
-        'Quote the tag (`tag:"key:value"`) or escape its colons (`tag:key\\:value*`) once you know which tests it should select.'
+        'Decide which tests to select, then quote the tag (`tag:"key:value"`) or escape its colons (`tag:key\\:value*`).'
       )
     case 'brackets':
       return (
-        `${text}: square brackets in free text are deprecated. They are not matched literally today, ` +
-        'so escaping or quoting them can select other tests: search the test name without brackets instead.'
+        `${text}: square brackets in free text are deprecated. They are not matched literally, ` +
+        'so escaping or quoting them can select different tests. Search for the test name without brackets instead.'
+      )
+    case 'complex_tag_group':
+      return (
+        `${text}: this tag group uses deprecated syntax but is too complex to rewrite automatically. ` +
+        'Quote each `key:value` tag in it (`tag:"key:value"`) or escape its colons (`tag:key\\:value*`).'
       )
     default:
       return `${text}: use \`${item.replacement}\``
@@ -316,7 +339,7 @@ export const getDeprecatedSearchSyntaxWarning = (query: string): string | undefi
   }
 
   const lines = [
-    'The search query uses deprecated syntax. It is sent unchanged and selects the same tests, but update it:',
+    'The search query uses deprecated syntax. The query is sent unchanged and selects the same tests as before, but update it to use valid syntax:',
     ...deprecated.map((item) => `  - ${explain(item)}`),
   ]
   if (suggestedQuery !== undefined) {

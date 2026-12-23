@@ -482,11 +482,15 @@ In the command line, the query should be inside single quotes. Here is an exampl
 datadog-ci synthetics run-tests --search 'team:unicorn tag:e2e-tests tag:"managedBy:terraform"'
 ```
 
-Quote `<KEY>:<VALUE>` tag values (`tag:"managedBy:terraform"`), or escape their colons when using wildcards (`tag:managedBy\:terra*`). Legacy forms such as `tag:managedBy:terraform` and `tag:(managedBy:terraform OR team:unicorn)` are deprecated: `datadog-ci` still sends them unchanged, so they select the same tests, and prints a warning with the query to use instead. It gives no replacement when none selects the same tests:
+To search for a `<KEY>:<VALUE>` tag, put the tag in double quotes (`tag:"managedBy:terraform"`). If the tag value contains a wildcard, escape the colons instead (`tag:managedBy\:terra*`).
 
-* Tag keys that Datadog also sets on tests, such as `tag:check_type:api` or `tag:probe_dc:<location>`: the legacy form also matches these generated tags, and the quoted form doesn't. Search the matching test attribute instead.
-* Wildcards in the tag key, such as `tag:env*:prod`, which can match generated tags too.
-* Square brackets in free text, such as `[TO_DELETE]`: they are not matched literally today, so escaping or quoting them can select other tests.
+Legacy forms such as `tag:managedBy:terraform` and `tag:(managedBy:terraform OR team:unicorn)` are deprecated. The `run-tests` command still sends these queries unchanged, and they select the same tests, but the command prints a warning. The warning suggests a replacement for each deprecated part, except in these cases, where no valid form is certain to select the same tests:
+
+* **Generated tag keys**: The legacy form of a tag such as `tag:check_type:api` or `tag:probe_dc:<LOCATION>` also matches tags that Datadog sets on tests, but the quoted form doesn't. Search for the matching test attribute instead.
+* **Wildcards in the tag key**: A wildcard, such as in `tag:env*:prod`, can also match generated tags. Decide which tests to select, then quote the tag or escape its colons.
+* **Square brackets in free text**: Brackets, such as in `[TO_DELETE]`, are not matched literally, so escaping or quoting them can select different tests. Search for the test name without brackets instead.
+
+The warning also gives no replacement for a tag group with nested parentheses or a range, such as `tag:((team:unicorn OR team:dragon) AND env:prod)`. Quote each `<KEY>:<VALUE>` tag in the group or escape its colons.
 
 **Configuration options**
 

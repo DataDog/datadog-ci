@@ -27,9 +27,14 @@ describe('analyzeSearchQuery', () => {
     ['-tag:(NOT env:dev)', '-(NOT tag:"env:dev")'],
     ['env:prod tag:(team:unicorn OR team:dragon) e2e', 'env:prod (tag:"team:unicorn" OR tag:"team:dragon") e2e'],
     ['tag:[env:a TO env:z] tag:team:unicorn', 'tag:[env:a TO env:z] tag:"team:unicorn"'],
+    ['tag:(team:unicorn OR "team:dragon")', '(tag:"team:unicorn" OR tag:"team:dragon")'],
+    ['tag:(team:unicorn OR -"team:dragon")', '(tag:"team:unicorn" OR -tag:"team:dragon")'],
   ])('suggests %s as %s, which has no deprecated syntax', (query, expected) => {
     expect(analyzeSearchQuery(query).suggestedQuery).toBe(expected)
-    expect(analyzeSearchQuery(expected)).toEqual({deprecated: [], suggestedQuery: undefined})
+    expect(analyzeSearchQuery(expected)).toEqual({
+      deprecated: [],
+      suggestedQuery: undefined,
+    })
   })
 
   test.each([
@@ -41,6 +46,12 @@ describe('analyzeSearchQuery', () => {
     ['tag:(team:unicorn OR check_type:browser)', 'generated_tag'],
     ['tag:env*:prod', 'wildcard_tag_key'],
     ['tag:te?m:unicorn', 'wildcard_tag_key'],
+    ['tag:*:prod', 'wildcard_tag_key'],
+    ['tag:(team:unicorn OR [env:a TO env:z])', 'complex_tag_group'],
+    ['tag:((team:unicorn OR team:dragon) AND env:prod)', 'complex_tag_group'],
+    ['-tag:(env:prod AND (team:unicorn OR e2e))', 'complex_tag_group'],
+    ['tag:(team:unicorn OR *:*)', 'complex_tag_group'],
+    ['tag:((team:unicorn) OR check_type:api)', 'generated_tag'],
     ['[TO_DELETE] checkout', 'brackets'],
     ['my[test]', 'brackets'],
   ])('has no replacement for %s (%s)', (query, reason) => {
@@ -91,7 +102,10 @@ describe('analyzeSearchQuery', () => {
     '',
     'tag:[a TO tag:(b:c)] \\[TO_DELETE\\]',
   ])('finds no deprecated syntax in %s', (query) => {
-    expect(analyzeSearchQuery(query)).toEqual({deprecated: [], suggestedQuery: undefined})
+    expect(analyzeSearchQuery(query)).toEqual({
+      deprecated: [],
+      suggestedQuery: undefined,
+    })
   })
 })
 
@@ -103,7 +117,7 @@ describe('getDeprecatedSearchSyntaxWarning', () => {
   test('suggests the updated query when every part has a replacement', () => {
     expect(getDeprecatedSearchSyntaxWarning('env:prod tag:team:unicorn tag:(env:a OR env:b)')).toBe(
       [
-        'The search query uses deprecated syntax. It is sent unchanged and selects the same tests, but update it:',
+        'The search query uses deprecated syntax. The query is sent unchanged and selects the same tests as before, but update it to use valid syntax:',
         '  - `tag:team:unicorn`: use `tag:"team:unicorn"`',
         '  - `tag:(env:a OR env:b)`: use `(tag:"env:a" OR tag:"env:b")`',
         'Updated query: env:prod tag:"team:unicorn" (tag:"env:a" OR tag:"env:b")',
@@ -117,6 +131,14 @@ describe('getDeprecatedSearchSyntaxWarning', () => {
     expect(warning).toContain('`tag:team:unicorn`: use `tag:"team:unicorn"`')
     expect(warning).toContain('`tag:check_type:api`: this tag key is also set by Datadog')
     expect(warning).toContain('`[TO_DELETE]`: square brackets in free text are deprecated')
+    expect(warning).not.toContain('Updated query')
+  })
+
+  test('flags the whole nested tag group as one part', () => {
+    const warning = getDeprecatedSearchSyntaxWarning('tag:((team:unicorn OR team:dragon) AND env:prod) e2e') ?? ''
+    expect(warning).toContain(
+      '`tag:((team:unicorn OR team:dragon) AND env:prod)`: this tag group uses deprecated syntax'
+    )
     expect(warning).not.toContain('Updated query')
   })
 })
