@@ -785,12 +785,12 @@ jobs:
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
-          node-version: 22.24.0
+          node-version: 26.15.1
           cache: yarn
       - run: yarn install --immutable
       - run: yarn build
       - name: Create standalone binary
-        run: yarn dist-standalone -t node22-linux-x64 -o datadog-ci_linux-x64
+        run: yarn dist-standalone -t node26-linux-x64 -o datadog-ci_linux-x64
       - name: Remove src and dist folders to check that binary can stand alone
         run: yarn rimraf --glob 'packages/*/{src,dist}'
       - name: Smoke tests
@@ -814,12 +814,12 @@ jobs:
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
-          node-version: 22.24.0
+          node-version: 26.15.1
           cache: yarn
       - run: yarn install --immutable
       - run: yarn build
       - name: Create standalone binary
-        run: yarn dist-standalone -t node22-linux-arm64 -o datadog-ci_linux-arm64
+        run: yarn dist-standalone -t node26-linux-arm64 -o datadog-ci_linux-arm64
       - name: Remove src and dist folders to check that binary can stand alone
         run: yarn rimraf --glob 'packages/*/{src,dist}'
       - name: Smoke tests
@@ -877,7 +877,7 @@ jobs:
           yarn build
         shell: alpine.sh {0}
       - name: Create standalone binary
-        run: yarn dist-standalone:standard -t node22-alpine-x64 -o datadog-ci_alpine-x64
+        run: yarn dist-standalone:standard -t node26-alpine-x64 -o datadog-ci_alpine-x64
         shell: alpine.sh {0}
       - name: Remove src and dist folders to check that binary can stand alone
         run: yarn rimraf --glob 'packages/*/{src,dist}'
@@ -942,7 +942,7 @@ jobs:
           yarn build
         shell: alpine.sh {0}
       - name: Create standalone binary
-        run: yarn dist-standalone:standard -t node22-alpine-arm64 -o datadog-ci_alpine-arm64
+        run: yarn dist-standalone:standard -t node26-alpine-arm64 -o datadog-ci_alpine-arm64
         shell: alpine.sh {0}
       - name: Remove src and dist folders to check that binary can stand alone
         run: yarn rimraf --glob 'packages/*/{src,dist}'
@@ -972,12 +972,12 @@ jobs:
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
-          node-version: 22.24.0
+          node-version: 26.15.1
           cache: yarn
       - run: yarn install --immutable
       - run: yarn build
       - name: Create standalone binary
-        run: yarn dist-standalone -t node22-win-x64 -o datadog-ci_win-x64
+        run: yarn dist-standalone -t node26-win-x64 -o datadog-ci_win-x64
       - name: Remove src and dist folders to check that binary can stand alone
         run: yarn rimraf --glob 'packages/*/{src,dist}'
       - name: Smoke tests
@@ -1003,12 +1003,12 @@ jobs:
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
-          node-version: 22.24.0
+          node-version: 26.15.1
           cache: yarn
       - run: yarn install --immutable
       - run: yarn build
       - name: Create standalone binary
-        run: yarn dist-standalone -t node22-macos-x64 -o datadog-ci_darwin-x64
+        run: yarn dist-standalone -t node26-macos-x64 -o datadog-ci_darwin-x64
       - name: Remove src and dist folders to check that binary can stand alone
         run: yarn rimraf --glob 'packages/*/{src,dist}'
       - name: Smoke tests
@@ -1032,12 +1032,12 @@ jobs:
       - name: Install node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
-          node-version: 22.24.0
+          node-version: 26.15.1
           cache: yarn
       - run: yarn install --immutable
       - run: yarn build
       - name: Create standalone binary
-        run: yarn dist-standalone -t node22-macos-arm64 -o datadog-ci_darwin-arm64
+        run: yarn dist-standalone -t node26-macos-arm64 -o datadog-ci_darwin-arm64
       - name: Remove src and dist folders to check that binary can stand alone
         run: yarn rimraf --glob 'packages/*/{src,dist}'
       - name: Smoke tests
