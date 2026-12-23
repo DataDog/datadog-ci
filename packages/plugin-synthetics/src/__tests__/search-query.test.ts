@@ -29,6 +29,7 @@ describe('analyzeSearchQuery', () => {
     ['tag:[env:a TO env:z] tag:team:unicorn', 'tag:[env:a TO env:z] tag:"team:unicorn"'],
     ['tag:(team:unicorn OR "team:dragon")', '(tag:"team:unicorn" OR tag:"team:dragon")'],
     ['tag:(team:unicorn OR -"team:dragon")', '(tag:"team:unicorn" OR -tag:"team:dragon")'],
+    ['tag:(team:[core]* OR e2e)', '(tag:team\\:\\[core\\]* OR tag:e2e)'],
   ])('suggests %s as %s, which has no deprecated syntax', (query, expected) => {
     expect(analyzeSearchQuery(query).suggestedQuery).toBe(expected)
     expect(analyzeSearchQuery(expected)).toEqual({
@@ -48,6 +49,8 @@ describe('analyzeSearchQuery', () => {
     ['tag:te?m:unicorn', 'wildcard_tag_key'],
     ['tag:*:prod', 'wildcard_tag_key'],
     ['tag:(team:unicorn OR [env:a TO env:z])', 'complex_tag_group'],
+    ['tag:(team:unicorn OR env:[a TO z])', 'complex_tag_group'],
+    ['tag:(team:[core]* OR {env:a TO env:z})', 'complex_tag_group'],
     ['tag:((team:unicorn OR team:dragon) AND env:prod)', 'complex_tag_group'],
     ['-tag:(env:prod AND (team:unicorn OR e2e))', 'complex_tag_group'],
     ['tag:(team:unicorn OR *:*)', 'complex_tag_group'],

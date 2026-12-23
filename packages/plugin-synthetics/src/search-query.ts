@@ -178,8 +178,20 @@ const analyzeTagGroup = (text: string, negation: string, inner: Token[]): Deprec
   const items = inner
     .filter((token) => token.type === 'word' && !OPERATORS.has(token.text))
     .map((token) => token.text.replace(/^-/, ''))
-  const hasRange = (item: string) => findUnescaped(item, '[]{}') !== -1
-  const legacyItems = items.filter((item) => !hasRange(item) && isUnquotedKeyValue(item))
+  // Words of a range such as `[env:a TO env:z]`, which spans several words. A bracketed value such as
+  // `team:[core]*` closes its bracket in the same word and is not a range.
+  const rangeItems = new Set<number>()
+  let inRange = false
+  items.forEach((item, index) => {
+    if (!inRange && /^(?:[^:]*:)?[[{]/.test(item) && findUnescaped(item, ']}') === -1) {
+      inRange = true
+    }
+    if (inRange) {
+      rangeItems.add(index)
+      inRange = findUnescaped(item, ']}') === -1
+    }
+  })
+  const legacyItems = items.filter((item, index) => !rangeItems.has(index) && isUnquotedKeyValue(item))
   if (legacyItems.length === 0) {
     return undefined
   }
@@ -192,7 +204,7 @@ const analyzeTagGroup = (text: string, negation: string, inner: Token[]): Deprec
   const isNested = inner.some((token) => token.type !== 'space' && token.type !== 'word')
   if (
     isNested ||
-    items.some(hasRange) ||
+    rangeItems.size > 0 ||
     !items.every((item) => isPlainOrQuotedValue(item) || isUnquotedKeyValue(item))
   ) {
     return {text, reason: 'complex_tag_group'}
