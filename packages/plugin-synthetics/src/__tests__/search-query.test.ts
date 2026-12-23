@@ -30,6 +30,8 @@ describe('analyzeSearchQuery', () => {
     ['tag:(team:unicorn OR "team:dragon")', '(tag:"team:unicorn" OR tag:"team:dragon")'],
     ['tag:(team:unicorn OR -"team:dragon")', '(tag:"team:unicorn" OR -tag:"team:dragon")'],
     ['tag:(team:[core]* OR e2e)', '(tag:team\\:\\[core\\]* OR tag:e2e)'],
+    ['tag:("team:[core]" OR env:prod)', '(tag:"team:[core]" OR tag:"env:prod")'],
+    ['tag:("team:[core" OR env:prod)', '(tag:"team:[core" OR tag:"env:prod")'],
   ])('suggests %s as %s, which has no deprecated syntax', (query, expected) => {
     expect(analyzeSearchQuery(query).suggestedQuery).toBe(expected)
     expect(analyzeSearchQuery(expected)).toEqual({

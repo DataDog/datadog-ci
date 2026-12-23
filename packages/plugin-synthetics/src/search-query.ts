@@ -183,7 +183,9 @@ const analyzeTagGroup = (text: string, negation: string, inner: Token[]): Deprec
   const rangeItems = new Set<number>()
   let inRange = false
   items.forEach((item, index) => {
-    if (!inRange && /^(?:[^:]*:)?[[{]/.test(item) && findUnescaped(item, ']}') === -1) {
+    const rangeStart = findUnescaped(item, '[{')
+    const startsRange = rangeStart === 0 || rangeStart === findUnescaped(item, ':') + 1
+    if (!inRange && startsRange && findUnescaped(item, ']}') === -1) {
       inRange = true
     }
     if (inRange) {
