@@ -19,7 +19,7 @@ const $B3 = makeTerminalLink(`${datadogDocsBaseUrl}/getting_started/site/#access
 
 const $1 = makeTerminalLink(`${datadogDocsBaseUrl}/continuous_testing/cicd_integrations/configuration#test-files`)
 const $2 = makeTerminalLink(`${datadogAppBaseUrl}/synthetics/settings/continuous-testing`)
-const $3 = makeTerminalLink(`${datadogDocsBaseUrl}/synthetics/explore/#search`)
+const $3 = makeTerminalLink(`${datadogDocsBaseUrl}/synthetics/explore/#create-a-search-query`)
 const $4 = makeTerminalLink(`${datadogAppBaseUrl}/synthetics/tests`)
 const $5 = makeTerminalLink(
   `${datadogDocsBaseUrl}/continuous_testing/environments/proxy_firewall_vpn#what-is-the-testing-tunnel`

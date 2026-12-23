@@ -482,6 +482,12 @@ In the command line, the query should be inside single quotes. Here is an exampl
 datadog-ci synthetics run-tests --search 'team:unicorn tag:e2e-tests tag:"managedBy:terraform"'
 ```
 
+Quote `<KEY>:<VALUE>` tag values (`tag:"managedBy:terraform"`), or escape their colons when using wildcards (`tag:managedBy\:terra*`). Legacy forms such as `tag:managedBy:terraform` and `tag:(managedBy:terraform OR team:unicorn)` are deprecated: `datadog-ci` still sends them unchanged, so they select the same tests, and prints a warning with the query to use instead. It gives no replacement when none selects the same tests:
+
+* Tag keys that Datadog also sets on tests, such as `tag:check_type:api` or `tag:probe_dc:<location>`: the legacy form also matches these generated tags, and the quoted form doesn't. Search the matching test attribute instead.
+* Wildcards in the tag key, such as `tag:env*:prod`, which can match generated tags too.
+* Square brackets in free text, such as `[TO_DELETE]`: they are not matched literally today, so escaping or quoting them can select other tests.
+
 **Configuration options**
 
 * Default: None
@@ -1165,7 +1171,7 @@ Additional helpful documentation, links, and articles:
 [11]: https://docs.datadoghq.com/synthetics/platform/settings/?tab=specifyvalue#global-variables
 [12]: https://app.datadoghq.com/api/v1/synthetics/locations?only_public=true
 [13]: https://www.npmjs.com/package/proxy-from-env#external-resources
-[14]: https://docs.datadoghq.com/synthetics/explore/#search
+[14]: https://docs.datadoghq.com/synthetics/explore/#create-a-search-query
 [15]: https://docs.datadoghq.com/account_management/api-app-keys/
 [16]: https://docs.datadoghq.com/getting_started/site/#access-the-datadog-site
 [17]: https://app.datadoghq.com/synthetics/settings/continuous-testing

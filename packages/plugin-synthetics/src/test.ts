@@ -22,6 +22,7 @@ import {EndpointError, formatBackendErrors, isNotFoundError, isForbiddenError} f
 import {CiError, CriticalError} from './errors'
 import {ExecutionRule} from './interfaces'
 import {uploadMobileApplicationsAndUpdateOverrideConfigs} from './mobile'
+import {getDeprecatedSearchSyntaxWarning} from './search-query'
 import {
   getPublicIdOrPlaceholder,
   getTriggerConfigPublicId,
@@ -90,13 +91,19 @@ export const getTestConfigs = async (
 
 export const getTestsFromSearchQuery = async (
   api: APIHelper,
-  config: Pick<RunTestsCommandConfig, 'defaultTestOverrides' | 'testSearchQuery'>
+  config: Pick<RunTestsCommandConfig, 'defaultTestOverrides' | 'testSearchQuery'>,
+  reporter: MainReporter
 ): Promise<RemoteTriggerConfig[] | []> => {
   const {defaultTestOverrides, testSearchQuery} = config
 
   // Empty search queries are not allowed.
   if (!testSearchQuery) {
     return []
+  }
+
+  const deprecatedSyntaxWarning = getDeprecatedSearchSyntaxWarning(testSearchQuery)
+  if (deprecatedSyntaxWarning) {
+    reporter.log(chalk.yellow(`${deprecatedSyntaxWarning}\n\n`))
   }
 
   const testSearchResults = await api.searchTests(testSearchQuery)
