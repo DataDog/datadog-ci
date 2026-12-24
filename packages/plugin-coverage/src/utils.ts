@@ -55,6 +55,7 @@ export const detectFormat = (filePath: string, contentSniffing = true): Coverage
   const filename = upath.basename(lowercaseFile)
   const extension = upath.extname(lowercaseFile)
 
+  let format: CoverageFormat | undefined
   if (
     extension === '.xml' &&
     (filename.includes('coverage') ||
@@ -63,30 +64,32 @@ export const detectFormat = (filePath: string, contentSniffing = true): Coverage
       filename.includes('clover') ||
       (lowercaseFile.includes('kover') && filename.includes('report')))
   ) {
-    return readFirstKb(filePath, (data) => detectXmlCoverageFormat(data, true))
+    format = readFirstKb(filePath, (data) => detectXmlCoverageFormat(data, true))
   } else if (extension === '.json' && filename.includes('coverage')) {
-    return readFirstKb(filePath, detectSimplecovFormat)
+    format = readFirstKb(filePath, detectSimplecovFormat)
   } else if (filename === '.resultset.json') {
-    return readFirstKb(filePath, detectSimplecovInternalFormat)
+    format = readFirstKb(filePath, detectSimplecovInternalFormat)
   } else if (
     extension === '.lcov' ||
-    extension === '.lcov.info' ||
-    extension === '.lcov-report.info' ||
+    // `extname` only returns the last extension, so the two-part ones are matched on the filename
+    filename.endsWith('.lcov.info') ||
+    filename.endsWith('.lcov-report.info') ||
     filename === 'lcov.info' ||
     filename === 'lcov-report.info' ||
     filename === 'lcov.dat'
   ) {
-    return readFirstKb(filePath, detectLcovFormat)
+    format = readFirstKb(filePath, detectLcovFormat)
   } else if (extension === '.out' || filename.includes('coverage')) {
-    return readFirstKb(filePath, detectGoCoverprofileFormat)
+    format = readFirstKb(filePath, detectGoCoverprofileFormat)
   }
 
-  if (contentSniffing) {
-    // Fallback content sniffing for non-standard filenames (for example, "cover.profile").
-    return readFirstKb(filePath, detectCoverageFormatByContent)
-  } else {
-    return undefined
+  if (format || !contentSniffing) {
+    return format
   }
+
+  // Fallback content sniffing, for non-standard filenames (for example, "cover.profile") and for
+  // files whose name hints at another format than the one they contain (for example, "coverage.info").
+  return readFirstKb(filePath, detectCoverageFormatByContent)
 }
 
 const isGoCoverprofileContent = (data: string): boolean =>

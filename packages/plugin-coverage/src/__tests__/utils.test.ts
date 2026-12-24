@@ -1,3 +1,8 @@
+import fs from 'fs'
+import os from 'os'
+
+import upath from 'upath'
+
 import {
   cloverFormat,
   coberturaFormat,
@@ -189,5 +194,61 @@ describe('utils', () => {
       const filePath = './src/__tests__/fixtures/non-xml-file.txt'
       expect(detectFormat(filePath)).toBeUndefined()
     })
+
+    describe('with a filename that hints at another format', () => {
+      let tmpDir: string
+
+      const copyFixture = (fixture: string, name: string) => {
+        const filePath = upath.join(tmpDir, name)
+        fs.copyFileSync(`./src/__tests__/fixtures/${fixture}`, filePath)
+
+        return filePath
+      }
+
+      beforeEach(() => {
+        tmpDir = fs.mkdtempSync(upath.join(os.tmpdir(), 'coverage-detect-format-'))
+      })
+
+      afterEach(() => {
+        fs.rmSync(tmpDir, {recursive: true, force: true})
+      })
+
+      test.each(['coverage.info', 'coverage.lcov.info', 'coverage.txt', 'total-coverage.dat'])(
+        'Detects lcov format for an explicitly specified lcov report named %s',
+        (name) => {
+          expect(detectFormat(copyFixture('lcov.info', name))).toEqual(lcovFormat)
+        }
+      )
+
+      test('Detects jacoco format for an explicitly specified Jacoco report named coverage.jacoco', () => {
+        expect(detectFormat(copyFixture('jacoco-report.xml', 'coverage.jacoco'))).toEqual(jacocoFormat)
+      })
+
+      test('Detects go-coverprofile format for an explicitly specified go coverprofile named lcov.dat', () => {
+        expect(detectFormat(copyFixture('coverage.out', 'lcov.dat'))).toEqual(goCoverprofileFormat)
+      })
+
+      test('Does not sniff the content of a discovered file named coverage.info', () => {
+        expect(detectFormat(copyFixture('lcov.info', 'coverage.info'), false)).toBeUndefined()
+      })
+
+      test('Returns undefined for a file named coverage.txt that is not a coverage report', () => {
+        expect(detectFormat(copyFixture('non-xml-file.txt', 'coverage.txt'))).toBeUndefined()
+      })
+    })
+
+    test.each(['app.lcov.info', 'app.lcov-report.info'])(
+      'Detects lcov format for a discovered report with the two-part extension of %s',
+      (name) => {
+        const tmpDir = fs.mkdtempSync(upath.join(os.tmpdir(), 'coverage-detect-format-'))
+        try {
+          const filePath = upath.join(tmpDir, name)
+          fs.copyFileSync('./src/__tests__/fixtures/lcov.info', filePath)
+          expect(detectFormat(filePath, false)).toEqual(lcovFormat)
+        } finally {
+          fs.rmSync(tmpDir, {recursive: true, force: true})
+        }
+      }
+    )
   })
 })
