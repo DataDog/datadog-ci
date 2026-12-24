@@ -9,6 +9,7 @@ import {gitRemote} from '../../helpers/git/get-git-data'
 import {withGitRepositoryEnvironment} from '../../helpers/git/repository-environment'
 
 import {CommitInfo} from './interfaces'
+import {patchCoordinates} from './patch-coordinates'
 
 // Returns a configured SimpleGit.
 export const newSimpleGit = async (): Promise<simpleGit.SimpleGit> => {
@@ -123,59 +124,32 @@ export interface DiffNode {
   removed_lines: string // base-64 bit-vector
 }
 
-const diffHeaderRegex = /^diff --git a\/.+ b\/(.+)$/
-const hunkHeaderRegex = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
+const diffHeaderRegex = /^diff --git a\/.+ b\/(.+)/
 
 export const parseGitDiff = (diff: string): Record<string, DiffNode> => {
   const root: Record<string, DiffNode> = {}
 
-  interface Buffer {
-    addedLines: Set<number>
-    removedLines: Set<number>
-  }
-  let currentPath: string | undefined
-  let currentLines: Buffer | undefined
-
-  for (const line of diff.split(/\r?\n/)) {
-    const diffHeader = diffHeaderRegex.exec(line)
-    if (diffHeader) {
-      if (currentPath && currentLines) {
-        root[currentPath] = {
-          added_lines: base64Encode(currentLines.addedLines),
-          removed_lines: base64Encode(currentLines.removedLines),
-        }
-      }
-
-      currentPath = diffHeader[1]
-      currentLines = {addedLines: new Set(), removedLines: new Set()}
+  for (const patch of diff.split(/\n(?=diff --git )/)) {
+    const header = diffHeaderRegex.exec(patch)
+    if (!header) {
       continue
     }
 
-    if (!currentLines) {
-      // still before first diff-header
-      continue
-    }
-
-    const hunkHeader = hunkHeaderRegex.exec(line)
-    if (hunkHeader) {
-      const oldStart = Number(hunkHeader[1])
-      const oldLen = Number(hunkHeader[2] ?? 1)
-      const newStart = Number(hunkHeader[3])
-      const newLen = Number(hunkHeader[4] ?? 1)
-
-      for (let i = 0; i < oldLen; i++) {
-        currentLines.removedLines.add(oldStart + i)
-      }
-      for (let i = 0; i < newLen; i++) {
-        currentLines.addedLines.add(newStart + i)
+    const addedLines = new Set<number>()
+    const removedLines = new Set<number>()
+    // Git can join adjacent hunks even with --unified=0 (diff.interHunkContext).
+    // Context advances the coordinates on both sides but must not set a coverage bit.
+    for (const row of patchCoordinates(patch)) {
+      if (row.type === 'added') {
+        addedLines.add(row.newLine)
+      } else if (row.type === 'removed') {
+        removedLines.add(row.oldLine)
       }
     }
-  }
 
-  if (currentPath && currentLines) {
-    root[currentPath] = {
-      added_lines: base64Encode(currentLines.addedLines),
-      removed_lines: base64Encode(currentLines.removedLines),
+    root[header[1]] = {
+      added_lines: base64Encode(addedLines),
+      removed_lines: base64Encode(removedLines),
     }
   }
 

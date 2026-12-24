@@ -99,3 +99,4 @@ webpack-sources,import,MIT,Copyright (c) 2017 JS Foundation and other contributo
 source-map,dev,BSD-3-Clause,Copyright 2009-2011 Mozilla Foundation and contributors
 vite,dev,MIT,Copyright (c) 2019-present VoidZero Inc. and Vite contributors
 vitest,dev,MIT,Copyright (c) 2021-Present VoidZero Inc. and Vitest contributors
+file,throng,MIT,Copyright (c) 2026 Tensorust LLC
