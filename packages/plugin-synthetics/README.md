@@ -482,6 +482,16 @@ In the command line, the query should be inside single quotes. Here is an exampl
 datadog-ci synthetics run-tests --search 'team:unicorn tag:e2e-tests tag:"managedBy:terraform"'
 ```
 
+To search for a `<KEY>:<VALUE>` tag, put the tag in double quotes (`tag:"managedBy:terraform"`). If the tag value contains a wildcard, escape the colons instead (`tag:managedBy\:terra*`).
+
+Legacy forms such as `tag:managedBy:terraform` and `tag:(managedBy:terraform OR team:unicorn)` are deprecated. The `run-tests` command still sends these queries unchanged, and they select the same tests, but the command prints a warning. The warning suggests a replacement for each deprecated part, except in these cases, where no valid form is certain to select the same tests:
+
+* **Generated tag keys**: The legacy form of a tag such as `tag:check_type:api` or `tag:probe_dc:<LOCATION>` also matches tags that Datadog sets on tests, but the quoted form doesn't. Search for the matching test attribute instead.
+* **Wildcards in the tag key**: A wildcard, such as in `tag:env*:prod`, can also match generated tags. Decide which tests to select, then quote the tag or escape its colons.
+* **Square brackets in free text**: Brackets, such as in `[TO_DELETE]`, are not matched literally, so escaping or quoting them can select different tests. Search for the test name without brackets instead.
+
+The warning also gives no replacement for a tag group with nested parentheses or a range, such as `tag:((team:unicorn OR team:dragon) AND env:prod)`. Quote each `<KEY>:<VALUE>` tag in the group or escape its colons.
+
 **Configuration options**
 
 * Default: None
@@ -1165,7 +1175,7 @@ Additional helpful documentation, links, and articles:
 [11]: https://docs.datadoghq.com/synthetics/platform/settings/?tab=specifyvalue#global-variables
 [12]: https://app.datadoghq.com/api/v1/synthetics/locations?only_public=true
 [13]: https://www.npmjs.com/package/proxy-from-env#external-resources
-[14]: https://docs.datadoghq.com/synthetics/explore/#search
+[14]: https://docs.datadoghq.com/synthetics/explore/#create-a-search-query
 [15]: https://docs.datadoghq.com/account_management/api-app-keys/
 [16]: https://docs.datadoghq.com/getting_started/site/#access-the-datadog-site
 [17]: https://app.datadoghq.com/synthetics/settings/continuous-testing

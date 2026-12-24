@@ -17,7 +17,7 @@ const $B3 = makeTerminalLink(`${datadogDocsBaseUrl}/getting_started/site/#access
 // BASE COMMAND END
 
 const $1 = makeTerminalLink(`${datadogDocsBaseUrl}/continuous_testing/cicd_integrations/configuration#test-files`)
-const $2 = makeTerminalLink(`${datadogDocsBaseUrl}/synthetics/explore/#search`)
+const $2 = makeTerminalLink(`${datadogDocsBaseUrl}/synthetics/explore/#create-a-search-query`)
 const $3 = makeTerminalLink(`${datadogAppBaseUrl}/synthetics/tests`)
 
 export class SyntheticsImportTestsCommand extends BaseCommand {
