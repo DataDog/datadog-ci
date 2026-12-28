@@ -24,6 +24,7 @@ import {
   getCIEnv,
   getCIMetadata,
   getCISpanTags,
+  getGithubJobIDFromLogs,
   getGithubJobNameFromLogs,
   getGithubParallelJobTags,
   getGithubStepInfoFromLogs,
@@ -2562,6 +2563,67 @@ describe('GitHub Actions parallel job tags', () => {
       'ci.job.parallel.node.index': '2',
       'ci.job.parallel.node.total': '4',
     })
+  })
+
+  test('getGithubJobIDFromLogs skips unreadable Worker logs (EACCES) and finds the job ID in a later _diag dir', () => {
+    const restrictedDir = '/runner/restricted/_diag'
+    const currentDir = '/runner/current/_diag'
+    mockedGlobSync.mockImplementation((pattern: string) => {
+      if (pattern === '/home/runner/actions-runner/*/_diag') {
+        return [restrictedDir, currentDir]
+      }
+
+      return []
+    })
+    vi.spyOn(fs, 'readdirSync').mockImplementation(((dir: fs.PathLike) => {
+      const d = String(dir)
+      if (d === restrictedDir) {
+        return [{name: 'Worker_20260101.log', isFile: () => true, isDirectory: () => false}]
+      }
+      if (d === currentDir) {
+        return [{name: 'Worker_20260102.log', isFile: () => true, isDirectory: () => false}]
+      }
+      const err = new Error('ENOENT') as NodeJS.ErrnoException
+      err.code = 'ENOENT'
+      throw err
+    }) as unknown as typeof fs.readdirSync)
+    vi.spyOn(fs, 'readFileSync').mockImplementation((filePath) => {
+      if (String(filePath).startsWith(restrictedDir)) {
+        const err = new Error('permission denied') as NodeJS.ErrnoException
+        err.code = 'EACCES'
+        throw err
+      }
+
+      return `Job message: ${JSON.stringify({
+        jobDisplayName: 'shard (2)',
+        variables: {'system.orchestrationId': {value: 'current-plan.shard._2', isSecret: false}},
+        contextData: {job: {d: [{k: 'check_run_id', v: 333}]}},
+      })}`
+    })
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'shard',
+      ACTIONS_ORCHESTRATION_ID: 'current-plan.shard._2',
+    }
+    const context = createMockContext() as BaseContext & MockCommandContext
+    expect(getGithubJobIDFromLogs(context)).toBe('333')
+  })
+
+  test('skips diagnostic disk scan when ACTIONS_ORCHESTRATION_ID is missing', () => {
+    const readdirSpy = vi.spyOn(fs, 'readdirSync')
+    const readFileSpy = vi.spyOn(fs, 'readFileSync')
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'shard',
+      DD_GITHUB_JOB_NAME: 'shard (2)',
+    }
+    const context = createMockContext() as BaseContext & MockCommandContext
+    const ciEnv: Record<string, string> = {DD_GITHUB_JOB_NAME: 'shard (2)'}
+    enrichCIEnvFromGithubLogs(context, CI_LEVELS.JOB, ciEnv)
+    expect(ciEnv.JOB_CHECK_RUN_ID).toBeUndefined()
+    expect(getGithubParallelJobTags(context)).toEqual({})
+    expect(readdirSpy).not.toHaveBeenCalled()
+    expect(readFileSpy).not.toHaveBeenCalled()
   })
 })
 

@@ -1485,7 +1485,15 @@ const computeTargetWorkerLogFiles = (
   if (orchestrationId) {
     for (const logFile of sortedNewestFirst) {
       const filePath = upath.join(foundDiagDir, logFile)
-      const content = readLogFile(filePath, cache)
+      let content: string
+      try {
+        content = readLogFile(filePath, cache)
+      } catch (error) {
+        if (silent) {
+          continue
+        }
+        throw error
+      }
 
       if (content.includes('"system.orchestrationId":') && content.includes(`"${orchestrationId}"`)) {
         if (!silent) {
@@ -2150,8 +2158,17 @@ const getGithubJobDiagMetadata = (context: BaseContext, cache?: GithubLogCache):
     return cache.jobDiagMetadata
   }
 
-  let diag: GithubJobDiagMetadata | undefined
   const envOrchId = process.env.ACTIONS_ORCHESTRATION_ID
+  if (!envOrchId?.trim()) {
+    if (cache) {
+      cache.jobDiagMetadataResolved = true
+      cache.jobDiagMetadata = undefined
+    }
+
+    return undefined
+  }
+
+  let diag: GithubJobDiagMetadata | undefined
   const visitedDirs = new Set<string>()
   const scanDir = (dir: string, workerLogFiles: string[], useTargetCache: boolean): boolean => {
     visitedDirs.add(dir)
@@ -2181,14 +2198,18 @@ const getGithubJobDiagMetadata = (context: BaseContext, cache?: GithubLogCache):
   }
 
   let matched = false
-  const firstResult = getGithubWorkerLogFiles(context, cache, true)
-  if (firstResult) {
-    matched = scanDir(firstResult[0], firstResult[1], true)
+  try {
+    const firstResult = getGithubWorkerLogFiles(context, cache, true)
+    if (firstResult) {
+      matched = scanDir(firstResult[0], firstResult[1], true)
+    }
+  } catch {
+    // Best-effort: continue searching remaining candidate directories.
   }
 
-  // If the first _diag directory only had historical/unrelated logs, keep searching later candidates
-  // until we find the log matching the current job's orchestration ID.
-  if (!matched && envOrchId?.trim()) {
+  // If the first _diag directory only had historical/unreadable logs, keep searching later
+  // candidates until we find the log matching the current job's orchestration ID.
+  if (!matched) {
     for (const currentDir of getGithubDiagnosticDirCandidates()) {
       if (visitedDirs.has(currentDir)) {
         continue

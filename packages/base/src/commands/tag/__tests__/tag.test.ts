@@ -771,7 +771,11 @@ describe('execute', () => {
         expect(result.code).toBe(0)
         expect(result.context.stderr.toString()).toBe('')
         const [req] = parseDryRunRequests(result.context.stdout.toString())
-        expect(req.data.attributes.tags).toEqual({a: 'b'})
+        expect(req.data.attributes.tags).toEqual({
+          a: 'b',
+          'ci.job.group': 'shard',
+          'ci.job.parallel.type': 'matrix',
+        })
       }
     )
 
