@@ -1358,22 +1358,27 @@ const getGithubWorkerLogFiles = (
   return result
 }
 
-const computeGithubWorkerLogFiles = (context: BaseContext, silent = false): [string, string[]] | undefined => {
-  let foundDiagDir = ''
-  let workerLogFiles: string[] = []
-
-  let wellKnownDirs = expandDiagnosticDirCandidates([
-    ...getGithubDiagnosticDirsFromEnv(),
-    ...githubWellKnownDiagnosticDirPatternsUnix,
-    ...githubWellKnownDiagnosticDirsUnix,
-  ])
+const getGithubDiagnosticDirCandidates = (): string[] => {
   if (isGithubWindowsRunner()) {
-    wellKnownDirs = expandDiagnosticDirCandidates([
+    return expandDiagnosticDirCandidates([
       ...getGithubDiagnosticDirsFromEnv(),
       ...githubWellKnownDiagnosticDirPatternsWin,
       ...githubWellKnownDiagnosticDirsWin,
     ])
   }
+
+  return expandDiagnosticDirCandidates([
+    ...getGithubDiagnosticDirsFromEnv(),
+    ...githubWellKnownDiagnosticDirPatternsUnix,
+    ...githubWellKnownDiagnosticDirsUnix,
+  ])
+}
+
+const computeGithubWorkerLogFiles = (context: BaseContext, silent = false): [string, string[]] | undefined => {
+  let foundDiagDir = ''
+  let workerLogFiles: string[] = []
+
+  const wellKnownDirs = getGithubDiagnosticDirCandidates()
 
   // Iterate through well known directories to check for worker logs
   for (const currentDir of wellKnownDirs) {
@@ -1608,10 +1613,7 @@ export const enrichCIEnvFromGithubLogs = (
       } else {
         try {
           const diag = getGithubJobDiagMetadata(context, logCache)
-          if (
-            diag?.checkRunId &&
-            isGithubDiagMetadataTrusted(diag, process.env.ACTIONS_ORCHESTRATION_ID, process.env.GITHUB_JOB)
-          ) {
+          if (diag?.checkRunId && isGithubDiagMetadataTrusted(diag, process.env.ACTIONS_ORCHESTRATION_ID)) {
             ciEnv[envGithubJobCheckRunId] = diag.checkRunId
           }
         } catch {
@@ -1966,8 +1968,8 @@ const unwrapPipelineContextNumber = (value: unknown): number | undefined => {
 }
 
 // The job tag API parses a positive signed 64-bit ID. Keep string IDs exact beyond Number.MAX_SAFE_INTEGER.
-const isValidCheckRunId = (id: string): boolean =>
-  /^[0-9]{1,19}$/.test(id) && BigInt(id) > 0n && BigInt(id) <= 9223372036854775807n
+export const isValidCheckRunId = (id: string | undefined): id is string =>
+  Boolean(id && /^[0-9]{1,19}$/.test(id) && BigInt(id) > 0n && BigInt(id) <= 9223372036854775807n)
 
 const unwrapPipelineContextNumericId = (value: unknown): string | undefined => {
   const num = unwrapPipelineContextNumber(value)
@@ -2130,19 +2132,14 @@ export const extractGithubJobDiagMetadata = (content: string): GithubJobDiagMeta
 
 const isGithubDiagMetadataTrusted = (
   diag: GithubJobDiagMetadata | undefined,
-  envOrchestrationId: string | undefined,
-  envGithubJob: string | undefined
+  envOrchestrationId: string | undefined
 ): boolean => {
   const trimmedEnvOrchId = envOrchestrationId?.trim() || undefined
-  // Fail closed when _diag cannot be matched to the current job:
-  // - with ACTIONS_ORCHESTRATION_ID: require matching system.orchestrationId
-  // - without ACTIONS_ORCHESTRATION_ID: require GITHUB_JOB and matching system.github.job
-  if (trimmedEnvOrchId) {
-    return diag?.systemOrchestrationId?.trim() === trimmedEnvOrchId
-  }
-  const trimmedEnvGithubJob = envGithubJob?.trim() || undefined
+  // Require ACTIONS_ORCHESTRATION_ID matching system.orchestrationId: system.github.job is shared
+  // across runs and matrix legs, so without orchestrationId a persistent runner could pair the
+  // current job with a stale check_run_id or another leg's matrix position.
 
-  return Boolean(trimmedEnvGithubJob && diag?.systemGithubJob?.trim() === trimmedEnvGithubJob)
+  return Boolean(trimmedEnvOrchId && diag?.systemOrchestrationId?.trim() === trimmedEnvOrchId)
 }
 
 const getGithubJobDiagMetadata = (context: BaseContext, cache?: GithubLogCache): GithubJobDiagMetadata | undefined => {
@@ -2154,22 +2151,58 @@ const getGithubJobDiagMetadata = (context: BaseContext, cache?: GithubLogCache):
   }
 
   let diag: GithubJobDiagMetadata | undefined
-  const result = getGithubWorkerLogFiles(context, cache, true)
-  if (result) {
-    const [foundDiagDir, workerLogFiles] = result
-    const logsToCheck = getTargetWorkerLogFiles(context, foundDiagDir, workerLogFiles, cache, true)
-
+  const envOrchId = process.env.ACTIONS_ORCHESTRATION_ID
+  const visitedDirs = new Set<string>()
+  const scanDir = (dir: string, workerLogFiles: string[], useTargetCache: boolean): boolean => {
+    visitedDirs.add(dir)
+    const logsToCheck = getTargetWorkerLogFiles(context, dir, workerLogFiles, useTargetCache ? cache : undefined, true)
     for (const logFile of logsToCheck) {
       try {
-        const filePath = upath.join(foundDiagDir, logFile)
+        const filePath = upath.join(dir, logFile)
         const content = readLogFile(filePath, cache)
         const extracted = extractGithubJobDiagMetadata(content)
-        if (extracted) {
+        if (!extracted) {
+          continue
+        }
+        if (isGithubDiagMetadataTrusted(extracted, envOrchId)) {
           diag = extracted
-          break
+
+          return true
+        }
+        if (!diag) {
+          diag = extracted
         }
       } catch {
         // Best-effort: unreadable worker logs must not block tag/measure submission.
+      }
+    }
+
+    return false
+  }
+
+  let matched = false
+  const firstResult = getGithubWorkerLogFiles(context, cache, true)
+  if (firstResult) {
+    matched = scanDir(firstResult[0], firstResult[1], true)
+  }
+
+  // If the first _diag directory only had historical/unrelated logs, keep searching later candidates
+  // until we find the log matching the current job's orchestration ID.
+  if (!matched && envOrchId?.trim()) {
+    for (const currentDir of getGithubDiagnosticDirCandidates()) {
+      if (visitedDirs.has(currentDir)) {
+        continue
+      }
+      try {
+        const files = fs.readdirSync(currentDir, {withFileTypes: true})
+        const potentialLogs = files
+          .filter((file) => file.isFile() && file.name.startsWith('Worker_') && file.name.endsWith('.log'))
+          .map((file) => file.name)
+        if (potentialLogs.length > 0 && scanDir(currentDir, potentialLogs, false)) {
+          break
+        }
+      } catch {
+        // Best-effort: skip missing or unreadable candidate directories.
       }
     }
   }
@@ -2247,7 +2280,7 @@ export const deriveGithubParallelJobTags = (
 ): Record<string, string> => {
   const officialGroup = official.jobGroup?.trim() || undefined
   const trimmedEnvOrchId = envOrchestrationId?.trim() || undefined
-  const trustedDiag = isGithubDiagMetadataTrusted(diag, envOrchestrationId, envGithubJob) ? diag : undefined
+  const trustedDiag = isGithubDiagMetadataTrusted(diag, envOrchestrationId) ? diag : undefined
   const orchId = trimmedEnvOrchId || trustedDiag?.systemOrchestrationId?.trim()
   const parts = orchId ? orchId.split('.') : []
   const orchLeg = parts.length >= 3 ? parts[parts.length - 1] : undefined
@@ -2345,14 +2378,22 @@ export const getGithubParallelJobTags = (context: BaseContext, cache?: GithubLog
       return {}
     }
 
-    const diag = getGithubJobDiagMetadata(context, cache)
+    const official = getGithubOfficialJobContext()
+    let diag: GithubJobDiagMetadata | undefined
+    try {
+      diag = getGithubJobDiagMetadata(context, cache)
+    } catch {
+      if ([official.jobIndex, official.jobTotal, official.matrix].every((value) => value === undefined)) {
+        return {}
+      }
+    }
 
     return deriveGithubParallelJobTags(
       process.env.ACTIONS_ORCHESTRATION_ID,
       diag,
       process.env[envDDGithubJobName],
       process.env.GITHUB_JOB,
-      getGithubOfficialJobContext()
+      official
     )
   } catch {
     return {}
@@ -2367,9 +2408,7 @@ export const getGithubJobIDFromLogs = (context: BaseContext): string | undefined
   context.stdout.write('Determining GitHub job ID\n')
 
   const diag = getGithubJobDiagMetadata(context)
-  const jobID = isGithubDiagMetadataTrusted(diag, process.env.ACTIONS_ORCHESTRATION_ID, process.env.GITHUB_JOB)
-    ? diag?.checkRunId
-    : undefined
+  const jobID = isGithubDiagMetadataTrusted(diag, process.env.ACTIONS_ORCHESTRATION_ID) ? diag?.checkRunId : undefined
 
   if (!jobID) {
     context.stderr.write(`${chalk.yellow.bold('[WARNING]')} could not find "jobID" attribute in GitHub diagnostic logs`)

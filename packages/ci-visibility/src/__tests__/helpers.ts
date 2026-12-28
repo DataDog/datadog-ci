@@ -20,13 +20,14 @@ export const fixture = () => {
     GITHUB_WORKFLOW: 'CI',
     GITHUB_SHA: 'abc123',
     GITHUB_REF: 'refs/heads/main',
+    ACTIONS_ORCHESTRATION_ID: 'plan.build.default',
     RUNNER_TEMP: join(root, '_work', '_temp'),
   }
   const writeLog = (name = 'Worker_20260101.log', jobName = 'Build', orchestration = 'plan.build.default') => {
     const log = `Job message: ${JSON.stringify({
       jobDisplayName: jobName,
       contextData: {job: {d: [{k: 'check_run_id', v: 200}]}},
-      variables: {'system.orchestrationId': {value: orchestration}, 'system.github.job': {value: 'build'}},
+      variables: {'system.orchestrationId': {value: orchestration}},
       steps: [
         {contextName: 'checkout'},
         {contextName: 'compile', displayName: 'Compile [sources]'},

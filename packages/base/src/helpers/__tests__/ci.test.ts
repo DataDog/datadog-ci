@@ -1951,7 +1951,7 @@ describe('GitHub Actions parallel job tags', () => {
     expect(context.stderr.toString()).toBe('')
   })
 
-  test('falls back to system.github.job when ACTIONS_ORCHESTRATION_ID is absent (older runner)', () => {
+  test('fails closed on _diag parallel metadata when ACTIONS_ORCHESTRATION_ID is absent', () => {
     const diag = {
       jobDisplayName: 'shard (2)',
       strategy: {jobIndex: 1, jobTotal: 4},
@@ -1959,12 +1959,7 @@ describe('GitHub Actions parallel job tags', () => {
       systemGithubJob: 'shard',
       systemOrchestrationId: undefined,
     }
-    expect(deriveGithubParallelJobTags(undefined, diag, undefined, 'shard')).toEqual({
-      'ci.job.group': 'shard',
-      'ci.job.parallel.type': 'matrix',
-      'ci.job.parallel.node.index': '2',
-      'ci.job.parallel.node.total': '4',
-    })
+    expect(deriveGithubParallelJobTags(undefined, diag, undefined, 'shard')).toEqual({})
   })
 
   test('emits 1/1 for single-leg matrix (total=1, hasMatrix=true)', () => {
@@ -2456,7 +2451,7 @@ describe('GitHub Actions parallel job tags', () => {
     enrichCIEnvFromGithubLogs(createMockContext() as BaseContext, CI_LEVELS.JOB, jobUnsetEnv)
     expect(jobUnsetEnv.JOB_CHECK_RUN_ID).toBeUndefined()
 
-    // Absent ACTIONS_ORCHESTRATION_ID + matching GITHUB_JOB -> trusted
+    // Absent ACTIONS_ORCHESTRATION_ID + matching GITHUB_JOB -> still untrusted (cannot prove current run/leg)
     process.env = {
       GITHUB_ACTIONS: 'true',
       GITHUB_JOB: 'shard',
@@ -2464,7 +2459,109 @@ describe('GitHub Actions parallel job tags', () => {
     }
     const jobMatchEnv: Record<string, string> = {DD_GITHUB_JOB_NAME: 'shard (2)'}
     enrichCIEnvFromGithubLogs(createMockContext() as BaseContext, CI_LEVELS.JOB, jobMatchEnv)
-    expect(jobMatchEnv.JOB_CHECK_RUN_ID).toBe('777')
+    expect(jobMatchEnv.JOB_CHECK_RUN_ID).toBeUndefined()
+  })
+
+  test('getGithubParallelJobTags preserves official matrix contexts when Worker log read fails with EACCES', () => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
+      const err = new Error('permission denied') as NodeJS.ErrnoException
+      err.code = 'EACCES'
+      throw err
+    })
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'shard',
+      DD_GITHUB_JOB_NAME: 'shard (2)',
+      JOB_CHECK_RUN_ID: '42',
+      DD_GITHUB_JOB_INDEX: '1',
+      DD_GITHUB_JOB_TOTAL: '4',
+      DD_GITHUB_MATRIX: '{"leg":2}',
+    }
+    const context = createMockContext() as BaseContext & MockCommandContext
+    expect(getGithubParallelJobTags(context)).toEqual({
+      'ci.job.group': 'shard',
+      'ci.job.parallel.type': 'matrix',
+      'ci.job.parallel.node.index': '2',
+      'ci.job.parallel.node.total': '4',
+    })
+    expect(context.stderr.toString()).toBe('')
+  })
+
+  test('getGithubJobDiagMetadata searches later _diag directories when an earlier directory only holds stale logs', () => {
+    const staleDir = '/runner/old/_diag'
+    const currentDir = '/runner/current/_diag'
+    mockedGlobSync.mockImplementation((pattern: string) => {
+      if (pattern === '/home/runner/actions-runner/*/_diag') {
+        return [staleDir, currentDir]
+      }
+
+      return []
+    })
+    vi.spyOn(fs, 'readdirSync').mockImplementation(((dir: fs.PathLike) => {
+      const d = String(dir)
+      if (d === staleDir) {
+        return [
+          {
+            name: 'Worker_20260101.log',
+            isFile: () => true,
+            isDirectory: () => false,
+          },
+        ]
+      }
+      if (d === currentDir) {
+        return [
+          {
+            name: 'Worker_20260102.log',
+            isFile: () => true,
+            isDirectory: () => false,
+          },
+        ]
+      }
+      const err = new Error('ENOENT') as NodeJS.ErrnoException
+      err.code = 'ENOENT'
+      throw err
+    }) as unknown as typeof fs.readdirSync)
+    vi.spyOn(fs, 'readFileSync').mockImplementation((filePath) => {
+      const p = String(filePath)
+      if (p.startsWith(staleDir)) {
+        return `Job message: ${JSON.stringify({
+          jobDisplayName: 'shard (1)',
+          variables: {'system.orchestrationId': {value: 'old-plan.shard._1', isSecret: false}},
+          contextData: {job: {d: [{k: 'check_run_id', v: 111}]}},
+        })}`
+      }
+
+      return `Job message: ${JSON.stringify({
+        jobDisplayName: 'shard (2)',
+        variables: {'system.orchestrationId': {value: 'current-plan.shard._2', isSecret: false}},
+        contextData: {
+          job: {d: [{k: 'check_run_id', v: 222}]},
+          matrix: {t: 2, d: [{k: 'n', v: {t: 4, n: 2}}]},
+          strategy: {
+            t: 2,
+            d: [
+              {k: 'job-index', v: {t: 4, n: 1}},
+              {k: 'job-total', v: {t: 4, n: 4}},
+            ],
+          },
+        },
+      })}`
+    })
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'shard',
+      ACTIONS_ORCHESTRATION_ID: 'current-plan.shard._2',
+    }
+    const context = createMockContext() as BaseContext & MockCommandContext
+    const ciEnv: Record<string, string> = {}
+    enrichCIEnvFromGithubLogs(context, CI_LEVELS.JOB, ciEnv)
+    expect(ciEnv.JOB_CHECK_RUN_ID).toBe('222')
+    expect(getGithubParallelJobTags(context)).toEqual({
+      'ci.job.group': 'shard',
+      'ci.job.parallel.type': 'matrix',
+      'ci.job.parallel.node.index': '2',
+      'ci.job.parallel.node.total': '4',
+    })
   })
 })
 

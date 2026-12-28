@@ -6,7 +6,12 @@ import {
   getMissingOrgCredentialsMessage,
   resolveOrgCredentials,
 } from '@datadog/datadog-ci-base/helpers/auth'
-import {getCISpanTags, getGithubJobIDFromLogs, getGithubJobNameFromLogs} from '@datadog/datadog-ci-base/helpers/ci'
+import {
+  getCISpanTags,
+  getGithubJobIDFromLogs,
+  getGithubJobNameFromLogs,
+  isValidCheckRunId,
+} from '@datadog/datadog-ci-base/helpers/ci'
 import {toBoolean} from '@datadog/datadog-ci-base/helpers/env'
 import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
 import {isRequestError} from '@datadog/datadog-ci-base/helpers/request'
@@ -58,7 +63,9 @@ export class PluginCommand extends DeploymentCorrelateImageCommand {
     const request = getRequestBuilder({baseUrl: baseAPIURL, ...credentials})
 
     const realGithubJobName = getGithubJobNameFromLogs(this.context)
-    const realGithubJobID = process.env.JOB_CHECK_RUN_ID ?? getGithubJobIDFromLogs(this.context)
+    const realGithubJobID = isValidCheckRunId(process.env.JOB_CHECK_RUN_ID)
+      ? process.env.JOB_CHECK_RUN_ID
+      : getGithubJobIDFromLogs(this.context)
     const tags = getCISpanTags(realGithubJobName, realGithubJobID) || {}
     let envVars: Record<string, string> = {}
     if (tags[CI_ENV_VARS]) {

@@ -85,9 +85,8 @@ const readJobMessage = (content: string, env: Environment): WorkerMetadata | und
         : []
 
       const orchestration = env.ACTIONS_ORCHESTRATION_ID?.trim()
-      const expected = orchestration || env.GITHUB_JOB?.trim()
-      const identity = message.variables?.[orchestration ? 'system.orchestrationId' : 'system.github.job']
-      const trusted = expected && !identity?.isSecret && identity?.value === expected
+      const identity = message.variables?.['system.orchestrationId']
+      const trusted = Boolean(orchestration && !identity?.isSecret && identity?.value === orchestration)
 
       return {
         jobName: message.jobDisplayName,
