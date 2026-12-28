@@ -1945,7 +1945,7 @@ describe('GitHub Actions parallel job tags', () => {
       GITHUB_ACTIONS: 'true',
       ACTIONS_ORCHESTRATION_ID: orchId,
     }
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
 
     expect(getGithubParallelJobTags(context)).toEqual(expected)
     expect(context.stderr.toString()).toBe('')
@@ -2039,7 +2039,7 @@ describe('GitHub Actions parallel job tags', () => {
       ACTIONS_ORCHESTRATION_ID: 'plan.container_named._1',
       DD_GITHUB_JOB_NAME: 'container_named (1)',
     }
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
 
     expect(getGithubParallelJobTags(context)).toEqual({
       'ci.job.group': 'container_named',
@@ -2101,7 +2101,7 @@ describe('GitHub Actions parallel job tags', () => {
       GITHUB_ACTIONS: 'true',
       ACTIONS_ORCHESTRATION_ID: plainReusableOrchId,
     }
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     expect(getGithubParallelJobTags(context)).toEqual({})
     expect(context.stderr.toString()).toBe('')
   })
@@ -2133,7 +2133,7 @@ describe('GitHub Actions parallel job tags', () => {
       GITHUB_ACTIONS: 'true',
       ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000002.nomatrix.__default',
     }
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     expect(getGithubParallelJobTags(context)).toEqual({})
     expect(context.stderr.toString()).toBe('')
   })
@@ -2158,7 +2158,7 @@ describe('GitHub Actions parallel job tags', () => {
       GITHUB_JOB: 'nomatrix',
       DD_GITHUB_JOB_NAME: 'nomatrix',
     }
-    const mismatchContext = createMockContext() as BaseContext
+    const mismatchContext = createMockContext() as BaseContext & MockCommandContext
     expect(getGithubParallelJobTags(mismatchContext)).toEqual({})
     expect(mismatchContext.stderr.toString()).toBe('')
 
@@ -2167,7 +2167,7 @@ describe('GitHub Actions parallel job tags', () => {
       GITHUB_ACTIONS: 'true',
       DD_GITHUB_JOB_NAME: 'nomatrix',
     }
-    const unsetContext = createMockContext() as BaseContext
+    const unsetContext = createMockContext() as BaseContext & MockCommandContext
     expect(getGithubParallelJobTags(unsetContext)).toEqual({})
     expect(unsetContext.stderr.toString()).toBe('')
   })
@@ -2181,7 +2181,7 @@ describe('GitHub Actions parallel job tags', () => {
       })
     const run = (env: Record<string, string>) => {
       process.env = {GITHUB_ACTIONS: 'true', ...env}
-      const context = createMockContext() as BaseContext
+      const context = createMockContext() as BaseContext & MockCommandContext
       const tags = getGithubParallelJobTags(context)
       expect(context.stderr.toString()).toBe('')
 
@@ -2361,7 +2361,7 @@ describe('GitHub Actions parallel job tags', () => {
       GITHUB_JOB: 'build',
       ACTIONS_ORCHESTRATION_ID: 'plan.build.default',
     }
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     const cache = createGithubLogCache()
     const ciEnv: Record<string, string> = {}
 
@@ -2407,7 +2407,7 @@ describe('GitHub Actions parallel job tags', () => {
       DD_GITHUB_JOB_NAME: 'collide',
       ACTIONS_ORCHESTRATION_ID: 'plan.build._1',
     }
-    const context = createMockContext() as BaseContext
+    const context = createMockContext() as BaseContext & MockCommandContext
     const ciEnv: Record<string, string> = {DD_GITHUB_JOB_NAME: 'collide'}
     enrichCIEnvFromGithubLogs(context, CI_LEVELS.JOB, ciEnv)
     expect(ciEnv.JOB_CHECK_RUN_ID).toBeUndefined()
