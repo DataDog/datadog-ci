@@ -2796,6 +2796,82 @@ describe('GitHub Actions parallel job tags', () => {
     })
     expect(readdirSpy).not.toHaveBeenCalled()
   })
+
+  test('getGithubParallelJobTags reuses cached jobDisplayName for caller-only matrix when official leaf reports total=1', () => {
+    const cache = createGithubLogCache()
+    cache.jobDiagMetadataResolved = true
+    cache.jobDiagMetadata = {
+      jobDisplayName: 'caller (a) / leaf',
+      hasMatrix: false,
+      systemOrchestrationId: 'plan.caller.a.leaf.__default',
+    }
+    const readdirSpy = vi.spyOn(fs, 'readdirSync')
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'leaf',
+      ACTIONS_ORCHESTRATION_ID: 'plan.caller.a.leaf.__default',
+      DD_GITHUB_JOB_INDEX: '0',
+      DD_GITHUB_JOB_TOTAL: '1',
+      DD_GITHUB_MATRIX: 'null',
+    }
+    const context = createMockContext() as BaseContext & MockCommandContext
+    expect(getGithubParallelJobTags(context, cache)).toEqual({
+      'ci.job.group': 'caller.leaf',
+      'ci.job.parallel.type': 'matrix',
+    })
+    expect(readdirSpy).not.toHaveBeenCalled()
+  })
+
+  test('enrichCIEnvFromGithubLogs skips _diag scan when both DD_GITHUB_JOB_NAME and JOB_CHECK_RUN_ID are provided', () => {
+    const readdirSpy = vi.spyOn(fs, 'readdirSync')
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'shard',
+      DD_GITHUB_JOB_NAME: 'shard (2)',
+      JOB_CHECK_RUN_ID: '222',
+      ACTIONS_ORCHESTRATION_ID: 'plan.shard._2',
+    }
+    const context = createMockContext() as BaseContext & MockCommandContext
+    const ciEnv: Record<string, string> = {DD_GITHUB_JOB_NAME: 'shard (2)', JOB_CHECK_RUN_ID: '222'}
+    enrichCIEnvFromGithubLogs(context, CI_LEVELS.JOB, ciEnv)
+    expect(ciEnv.DD_GITHUB_JOB_NAME).toBe('shard (2)')
+    expect(ciEnv.JOB_CHECK_RUN_ID).toBe('222')
+    expect(readdirSpy).not.toHaveBeenCalled()
+  })
+
+  test('getGithubJobNameFromLogs fails closed when a Worker log is unreadable and orchestrationId is unmatched', () => {
+    const dir = '/home/runner/_diag'
+    vi.spyOn(fs, 'readdirSync').mockImplementation(((dirPath: fs.PathLike) => {
+      if (String(dirPath) === dir) {
+        return [
+          {name: 'Worker_20260101.log', isFile: () => true},
+          {name: 'Worker_20260102.log', isFile: () => true},
+        ]
+      }
+      const err = new Error('ENOENT') as NodeJS.ErrnoException
+      err.code = 'ENOENT'
+      throw err
+    }) as unknown as typeof fs.readdirSync)
+    vi.spyOn(fs, 'readFileSync').mockImplementation((filePath) => {
+      if (String(filePath).endsWith('Worker_20260102.log')) {
+        const err = new Error('permission denied') as NodeJS.ErrnoException
+        err.code = 'EACCES'
+        throw err
+      }
+
+      return `Job message: ${JSON.stringify({
+        jobDisplayName: 'shard (1)',
+        variables: {'system.orchestrationId': {value: 'plan.shard._1', isSecret: false}},
+      })}`
+    })
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'shard',
+      ACTIONS_ORCHESTRATION_ID: 'plan.shard._2',
+    }
+    const context = createMockContext() as BaseContext & MockCommandContext
+    expect(getGithubJobNameFromLogs(context)).toBeUndefined()
+  })
 })
 
 const getTags = (): SpanTags => {

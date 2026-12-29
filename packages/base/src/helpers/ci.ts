@@ -1491,12 +1491,14 @@ const computeTargetWorkerLogFiles = (
 
   const orchestrationId = process.env.ACTIONS_ORCHESTRATION_ID?.trim()
   if (orchestrationId) {
+    let hadReadError = false
     for (const logFile of sortedNewestFirst) {
       const filePath = upath.join(foundDiagDir, logFile)
       let content: string
       try {
         content = readLogFile(filePath, cache)
       } catch {
+        hadReadError = true
         continue
       }
 
@@ -1507,6 +1509,12 @@ const computeTargetWorkerLogFiles = (
 
         return [logFile]
       }
+    }
+
+    if (hadReadError) {
+      // An unreadable Worker log may belong to the current orchestration ID; fail closed rather
+      // than falling back to another leg's readable log.
+      return []
     }
 
     if (!silent) {
@@ -1627,6 +1635,11 @@ export const enrichCIEnvFromGithubLogs = (
         ciEnv[envDDGithubJobName] = jobName
       }
       const normalizedExplicitId = normalizeCheckRunId(explicitCheckRunId)
+      if (normalizedExplicitId && process.env[envDDGithubJobName] !== undefined) {
+        ciEnv[envGithubJobCheckRunId] = normalizedExplicitId
+        break
+      }
+
       let trustedDiag: GithubJobDiagMetadata | undefined
       try {
         const diag = getGithubJobDiagMetadata(context, logCache)
@@ -2487,7 +2500,7 @@ export const getGithubParallelJobTags = (context: BaseContext, cache?: GithubLog
     }
 
     const official = getGithubOfficialJobContext()
-    let diag: GithubJobDiagMetadata | undefined
+    let diag = cache?.jobDiagMetadata
     if (!hasOfficialGithubJobContext(official)) {
       try {
         diag = getGithubJobDiagMetadata(context, cache)
