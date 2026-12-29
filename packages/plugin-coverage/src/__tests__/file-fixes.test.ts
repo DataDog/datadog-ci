@@ -558,6 +558,51 @@ describe('generateFileFixes', () => {
 
       expect(result).not.toHaveProperty(['index.php'])
     })
+
+    it.each([
+      ['alone', '<<<SQL', 'SQL'],
+      ['alone and indented', '<<<SQL', '    SQL'],
+      ['followed by a semicolon', '<<<SQL', 'SQL;'],
+      ['followed by a semicolon and indented', '<<<SQL', '    SQL;'],
+      ['followed by a parenthesis', '<<<SQL', 'SQL);'],
+      ['followed by a parenthesis and indented', '<<<SQL', '    SQL);'],
+      ['followed by a comma', '<<<SQL', 'SQL, 2];'],
+      ['followed by an operator', '<<<SQL', 'SQL . $x;'],
+      ['followed by an operator without spacing', '<<<SQL', 'SQL.$x;'],
+      ['of a nowdoc followed by a parenthesis', "<<<'SQL'", 'SQL);'],
+      ['of a quoted heredoc followed by a comma', '<<<"SQL"', 'SQL, 2];'],
+    ])('PHP heredoc: ends at a closing identifier %s', async (_, opening, closing) => {
+      mockGit.raw.mockResolvedValue('index.php\n')
+      mockLstat(100)
+      mockReadFile(['<?php', `$x = ${opening}`, '    }', closing, '// comment', '', '}', 'echo $x;'].join('\n'))
+
+      const result = await generateFileFixes(mockGit)
+
+      expect(getMatchedLines(result['index.php'])).toEqual([5, 6, 7])
+    })
+
+    it.each(['SQLITE', 'SQLITE);', 'SQL_MODE, 2', 'SQL2 . $x', 'SQLé);', 'use SQL);'])(
+      'PHP heredoc: does not end at body line "%s"',
+      async (bodyLine) => {
+        mockGit.raw.mockResolvedValue('index.php\n')
+        mockLstat(100)
+        mockReadFile(['<?php', 'query(<<<SQL', bodyLine, '}', 'SQL);', '}'].join('\n'))
+
+        const result = await generateFileFixes(mockGit)
+
+        expect(getMatchedLines(result['index.php'])).toEqual([6])
+      }
+    )
+
+    it('PHP heredoc: tracks a heredoc opened on the closing line of another one', async () => {
+      mockGit.raw.mockResolvedValue('index.php\n')
+      mockLstat(100)
+      mockReadFile(['<?php', 'query(<<<SQL', '}', 'SQL, <<<HTML', '}', 'HTML);', '}'].join('\n'))
+
+      const result = await generateFileFixes(mockGit)
+
+      expect(getMatchedLines(result['index.php'])).toEqual([7])
+    })
   })
 
   describe('no matches', () => {

@@ -124,7 +124,8 @@ const escapeRegExp = (value: string): string => {
 const isPhpHeredocTerminator = (line: string, label: string): boolean => {
   const escapedLabel = escapeRegExp(label)
 
-  return new RegExp(`^\\s*${escapedLabel};?\\s*$`).test(line)
+  // Since PHP 7.3, any character that cannot continue an identifier may follow the closing one
+  return new RegExp(`^\\s*${escapedLabel}(?![A-Za-z0-9_\\u0080-\\uffff])`).test(line)
 }
 
 const isLineInMultilineLiteral = (extension: string, line: string, state: MultilineLiteralState): boolean => {
@@ -132,7 +133,8 @@ const isLineInMultilineLiteral = (extension: string, line: string, state: Multil
     if (state.phpHeredocLabel) {
       const heredocLabel = state.phpHeredocLabel
       if (isPhpHeredocTerminator(line, heredocLabel)) {
-        state.phpHeredocLabel = undefined
+        // The code after the closing identifier may open another heredoc, e.g. `SQL, <<<HTML`
+        state.phpHeredocLabel = line.match(PHP_HEREDOC_START)?.[2]
       }
 
       return true
