@@ -8,8 +8,10 @@ import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '../../constants'
 import {getDatadogSite} from '../../helpers/api'
 import {apiKeyAuth} from '../../helpers/auth'
 import {
+  CI_ENGINES,
   CI_LEVELS,
   getCIEnv,
+  getCIProvider,
   getGithubParallelJobTags,
   LEVEL_TO_NUMBER,
   parseLevels,
@@ -122,8 +124,8 @@ export class TagCommand extends BaseCommand {
     }
 
     const missingTagsError = 'DD_TAGS environment variable, --tags or --tags-file command line argument is required'
-    // `--level job` alone may rely on automatic GitHub matrix tags; it still fails below if none are derived.
-    const jobOnly = levels.length === 1 && levels[0] === CI_LEVELS.JOB
+    // `--level job` alone on GitHub Actions may rely on automatic matrix tags; it still fails below if none are derived.
+    const jobOnly = levels.length === 1 && levels[0] === CI_LEVELS.JOB && getCIProvider() === CI_ENGINES.GITHUB
     if (Object.keys(tags).length === 0 && !jobOnly) {
       this.context.stderr.write(`${chalk.red.bold('[ERROR]')} ${missingTagsError}\n`)
 

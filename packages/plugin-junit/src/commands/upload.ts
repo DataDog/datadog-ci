@@ -10,10 +10,11 @@ import {isGitRepo} from '@datadog/datadog-ci-base/commands/git-metadata/library'
 import {JunitUploadCommand} from '@datadog/datadog-ci-base/commands/junit/upload'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '@datadog/datadog-ci-base/constants'
 import {
+  createGithubLogCache,
   getCISpanTags,
   getGithubJobNameFromLogs,
   getGithubJobIDFromLogs,
-  isValidCheckRunId,
+  normalizeCheckRunId,
 } from '@datadog/datadog-ci-base/helpers/ci'
 import {doWithMaxConcurrency} from '@datadog/datadog-ci-base/helpers/concurrency'
 import {toBoolean} from '@datadog/datadog-ci-base/helpers/env'
@@ -256,10 +257,10 @@ export class PluginCommand extends JunitUploadCommand {
   }
 
   private async getSpanTags(): Promise<SpanTags> {
-    const jobName = getGithubJobNameFromLogs(this.context)
-    const jobID = isValidCheckRunId(process.env.JOB_CHECK_RUN_ID)
-      ? process.env.JOB_CHECK_RUN_ID
-      : getGithubJobIDFromLogs(this.context)
+    const githubLogCache = createGithubLogCache()
+    const jobName = getGithubJobNameFromLogs(this.context, githubLogCache)
+    const jobID =
+      normalizeCheckRunId(process.env.JOB_CHECK_RUN_ID) ?? getGithubJobIDFromLogs(this.context, githubLogCache)
     const ciSpanTags = getCISpanTags(jobName, jobID)
     const userCISpanTags = getUserCISpanTags()
     const gitSpanTags = await getGitMetadata()

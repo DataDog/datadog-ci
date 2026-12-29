@@ -234,4 +234,39 @@ describe('GitHub context', () => {
     expect(diagnosticRoots({RUNNER_OS: 'Windows', RUNNER_TEMP: 'D:\\runner\\_work\\_temp'})).toContain('D:\\runner')
     expect(diagnosticRoots({RUNNER_OS: 'macOS', RUNNER_TEMP: '/opt/runner/_work/_temp'})).toContain('/opt/runner')
   })
+
+  test('trims ACTIONS_ORCHESTRATION_ID, skips false-positive substring logs, and handles {n: null, s} check_run_id', () => {
+    writeFileSync(
+      join(data.diagnostic, 'Worker_20260402-000000-utc.log'),
+      `Job message: ${JSON.stringify({
+        jobDisplayName: 'Other Job',
+        variables: {'system.orchestrationId': {value: 'plan.other.__default', isSecret: false}},
+        contextData: {job: {d: [{k: 'check_run_id', v: 999}]}},
+        steps: [{contextName: 'other_step'}],
+      })}\noutput mentions "plan.build.default"`
+    )
+    writeFileSync(
+      join(data.diagnostic, 'Worker_20260401-000000-utc.log'),
+      `Job message: ${JSON.stringify({
+        jobDisplayName: 'Build (ubuntu)',
+        variables: {'system.orchestrationId': {value: 'plan.build.default', isSecret: false}},
+        contextData: {job: {d: [{k: 'check_run_id', v: JSON.parse('{"t":0,"n":null,"s":"200"}')}]}},
+        steps: [{contextName: 'run_tests'}],
+      })}`
+    )
+    data.env.ACTIONS_ORCHESTRATION_ID = ' plan.build.default '
+    data.env.GITHUB_ACTION = 'run_tests'
+    const context = createGithubContext(data.env)()
+    expect(context.ciEnv.DD_GITHUB_JOB_NAME).toBe('Build (ubuntu)')
+    expect(context.ciEnv.JOB_CHECK_RUN_ID).toBe('200')
+    expect(context.ciEnv.DD_GITHUB_STEP_INDEX).toBe('0')
+  })
+
+  test('rejects leading-zero JOB_CHECK_RUN_ID and trims valid whitespace-padded IDs', () => {
+    data.env.JOB_CHECK_RUN_ID = '00123'
+    expect(createGithubContext(data.env)().ciEnv.JOB_CHECK_RUN_ID).toBe('200')
+
+    data.env.JOB_CHECK_RUN_ID = ' 456\n'
+    expect(createGithubContext(data.env)().ciEnv.JOB_CHECK_RUN_ID).toBe('456')
+  })
 })

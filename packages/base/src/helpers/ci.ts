@@ -515,12 +515,7 @@ export const getCISpanTags = (fallbackGithubJobName?: string, fallbackGithubJobI
 
     // GitHub exposes the numeric job ID via JOB_CHECK_RUN_ID. Prefer it over the
     // log-scraped fallback when available.
-    const githubJobID =
-      JOB_CHECK_RUN_ID && isValidCheckRunId(JOB_CHECK_RUN_ID)
-        ? JOB_CHECK_RUN_ID
-        : fallbackGithubJobID && isValidCheckRunId(fallbackGithubJobID)
-          ? fallbackGithubJobID
-          : undefined
+    const githubJobID = normalizeCheckRunId(JOB_CHECK_RUN_ID) ?? normalizeCheckRunId(fallbackGithubJobID)
 
     tags = {
       [CI_JOB_NAME]: GITHUB_JOB,
@@ -1379,6 +1374,7 @@ const computeGithubWorkerLogFiles = (context: BaseContext, silent = false): [str
   let workerLogFiles: string[] = []
 
   const wellKnownDirs = getGithubDiagnosticDirCandidates()
+  let lastAccessError: Error | undefined
 
   // Iterate through well known directories to check for worker logs
   for (const currentDir of wellKnownDirs) {
@@ -1394,9 +1390,15 @@ const computeGithubWorkerLogFiles = (context: BaseContext, silent = false): [str
         break
       }
     } catch (error) {
-      // If the directory does not exist (or a path segment is not a directory, e.g. `/*/_diag` expanding
-      // through a file when `RUNNER_TEMP` is at the container root), just try the next candidate.
+      // If the directory does not exist or a path segment is not a directory (e.g. `/*/_diag`
+      // expanding through a file when `RUNNER_TEMP` is at the container root), try the next candidate.
       if (error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) {
+        continue
+      }
+      // Skip unreadable sibling directories so a later readable candidate can still succeed;
+      // surface the access error only if no candidate directory yields any Worker logs.
+      if (error instanceof Error && 'code' in error && (error.code === 'EACCES' || error.code === 'EPERM')) {
+        lastAccessError = error
         continue
       }
       if (!silent) {
@@ -1415,11 +1417,17 @@ const computeGithubWorkerLogFiles = (context: BaseContext, silent = false): [str
 
   if (workerLogFiles.length === 0 || foundDiagDir === '') {
     if (!silent) {
-      context.stderr.write(
-        `${chalk.yellow.bold('[WARNING]')} could not find GitHub diagnostic log files (Worker_*.log). Looked in: ${wellKnownDirs.join(
-          ', '
-        )}`
-      )
+      if (lastAccessError) {
+        context.stderr.write(
+          `${chalk.yellow.bold('[WARNING]')} error reading GitHub diagnostic log files: ${lastAccessError.message}`
+        )
+      } else {
+        context.stderr.write(
+          `${chalk.yellow.bold('[WARNING]')} could not find GitHub diagnostic log files (Worker_*.log). Looked in: ${wellKnownDirs.join(
+            ', '
+          )}`
+        )
+      }
     }
 
     return
@@ -1481,18 +1489,15 @@ const computeTargetWorkerLogFiles = (
   // Always sort newest-first so the fallback iteration is in the right order.
   const sortedNewestFirst = [...workerLogFiles].sort().reverse()
 
-  const orchestrationId = process.env.ACTIONS_ORCHESTRATION_ID
+  const orchestrationId = process.env.ACTIONS_ORCHESTRATION_ID?.trim()
   if (orchestrationId) {
     for (const logFile of sortedNewestFirst) {
       const filePath = upath.join(foundDiagDir, logFile)
       let content: string
       try {
         content = readLogFile(filePath, cache)
-      } catch (error) {
-        if (silent) {
-          continue
-        }
-        throw error
+      } catch {
+        continue
       }
 
       if (content.includes('"system.orchestrationId":') && content.includes(`"${orchestrationId}"`)) {
@@ -1525,7 +1530,12 @@ const getGithubJobAttributeFromLogFiles = (
 
   for (const logFile of logsToCheck) {
     const filePath = upath.join(foundDiagDir, logFile)
-    const content = readLogFile(filePath, cache)
+    let content: string
+    try {
+      content = readLogFile(filePath, cache)
+    } catch {
+      continue
+    }
 
     const match = content.match(jobAttributeRegex)
 
@@ -1616,17 +1626,25 @@ export const enrichCIEnvFromGithubLogs = (
       if (jobName) {
         ciEnv[envDDGithubJobName] = jobName
       }
-      if (explicitCheckRunId && isValidCheckRunId(explicitCheckRunId)) {
-        ciEnv[envGithubJobCheckRunId] = explicitCheckRunId
-      } else {
-        try {
-          const diag = getGithubJobDiagMetadata(context, logCache)
-          if (diag?.checkRunId && isGithubDiagMetadataTrusted(diag, process.env.ACTIONS_ORCHESTRATION_ID)) {
-            ciEnv[envGithubJobCheckRunId] = diag.checkRunId
-          }
-        } catch {
-          // Best-effort: unreadable worker logs must not block tag/measure submission.
+      const normalizedExplicitId = normalizeCheckRunId(explicitCheckRunId)
+      let trustedDiag: GithubJobDiagMetadata | undefined
+      try {
+        const diag = getGithubJobDiagMetadata(context, logCache)
+        if (diag && isGithubDiagMetadataTrusted(diag, process.env.ACTIONS_ORCHESTRATION_ID)) {
+          trustedDiag = diag
         }
+      } catch {
+        // Best-effort: unreadable worker logs must not block tag/measure submission.
+      }
+      // Keep job name and check_run_id aligned to the same trusted log when DD_GITHUB_JOB_NAME
+      // was not explicitly set (avoid pairing a stale dir's fallback job name with the current ID).
+      if (trustedDiag?.jobDisplayName && process.env[envDDGithubJobName] === undefined) {
+        ciEnv[envDDGithubJobName] = trustedDiag.jobDisplayName
+      }
+      if (normalizedExplicitId) {
+        ciEnv[envGithubJobCheckRunId] = normalizedExplicitId
+      } else if (trustedDiag?.checkRunId) {
+        ciEnv[envGithubJobCheckRunId] = trustedDiag.checkRunId
       }
       break
     }
@@ -1975,9 +1993,18 @@ const unwrapPipelineContextNumber = (value: unknown): number | undefined => {
   return undefined
 }
 
-// The job tag API parses a positive signed 64-bit ID. Keep string IDs exact beyond Number.MAX_SAFE_INTEGER.
+// The job tag API parses a canonical positive signed 64-bit ID (no leading zeros).
+// Keep string IDs exact beyond Number.MAX_SAFE_INTEGER.
 export const isValidCheckRunId = (id: string | undefined): id is string =>
-  Boolean(id && /^[0-9]{1,19}$/.test(id) && BigInt(id) > 0n && BigInt(id) <= 9223372036854775807n)
+  Boolean(id && /^[1-9][0-9]{0,18}$/.test(id) && BigInt(id) <= 9223372036854775807n)
+
+export const normalizeCheckRunId = (id: string | undefined): string | undefined => {
+  const trimmed = id?.trim()
+
+  return isValidCheckRunId(trimmed) ? trimmed : undefined
+}
+
+const MAX_INT32 = 2147483647
 
 const unwrapPipelineContextNumericId = (value: unknown): string | undefined => {
   const num = unwrapPipelineContextNumber(value)
@@ -2032,7 +2059,11 @@ const parseStrategyContextData = (raw: unknown): {jobIndex?: number; jobTotal?: 
       }
     }
 
-    return {jobIndex: dictJobIndex, jobTotal: dictJobTotal}
+    if (dictJobIndex !== undefined || dictJobTotal !== undefined) {
+      return {jobIndex: dictJobIndex, jobTotal: dictJobTotal}
+    }
+
+    return undefined
   }
 
   const jobIndex = unwrapPipelineContextNumber(obj['job-index'])
@@ -2110,7 +2141,7 @@ export const extractGithubJobDiagMetadata = (content: string): GithubJobDiagMeta
             // Ignore malformed strategy payload
           }
         } else if (ctxKey === 'matrix') {
-          hasMatrix = !(vEnd - vStart === 4 && content.slice(vStart, vEnd) === 'null')
+          hasMatrix = parseMatrixContextData(content.slice(vStart, vEnd))
         }
       })
     }
@@ -2135,6 +2166,36 @@ export const extractGithubJobDiagMetadata = (content: string): GithubJobDiagMeta
     hasMatrix,
     systemGithubJob,
     systemOrchestrationId,
+  }
+}
+
+const parseMatrixContextData = (rawJson: string): boolean => {
+  if (rawJson === 'null') {
+    return false
+  }
+  try {
+    const parsed: unknown = JSON.parse(rawJson)
+    if (!parsed) {
+      return false
+    }
+    if (typeof parsed === 'string') {
+      return parsed.trim() !== ''
+    }
+    if (typeof parsed === 'object') {
+      if (Array.isArray(parsed)) {
+        return parsed.length > 0
+      }
+      const dict = (parsed as {d?: unknown}).d
+      if (Array.isArray(dict)) {
+        return dict.length > 0
+      }
+
+      return Object.keys(parsed).length > 0
+    }
+
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -2172,26 +2233,44 @@ const getGithubJobDiagMetadata = (context: BaseContext, cache?: GithubLogCache):
   const visitedDirs = new Set<string>()
   const scanDir = (dir: string, workerLogFiles: string[], useTargetCache: boolean): boolean => {
     visitedDirs.add(dir)
-    const logsToCheck = getTargetWorkerLogFiles(context, dir, workerLogFiles, useTargetCache ? cache : undefined, true)
-    for (const logFile of logsToCheck) {
-      try {
-        const filePath = upath.join(dir, logFile)
-        const content = readLogFile(filePath, cache)
-        const extracted = extractGithubJobDiagMetadata(content)
-        if (!extracted) {
+    const checked = new Set<string>()
+    const inspectLogs = (logs: string[]): boolean => {
+      for (const logFile of logs) {
+        if (checked.has(logFile)) {
           continue
         }
-        if (isGithubDiagMetadataTrusted(extracted, envOrchId)) {
-          diag = extracted
+        checked.add(logFile)
+        try {
+          const filePath = upath.join(dir, logFile)
+          const content = readLogFile(filePath, cache)
+          const extracted = extractGithubJobDiagMetadata(content)
+          if (!extracted) {
+            continue
+          }
+          if (isGithubDiagMetadataTrusted(extracted, envOrchId)) {
+            diag = extracted
 
-          return true
+            return true
+          }
+          if (!diag) {
+            diag = extracted
+          }
+        } catch {
+          // Best-effort: unreadable worker logs must not block tag/measure submission.
         }
-        if (!diag) {
-          diag = extracted
-        }
-      } catch {
-        // Best-effort: unreadable worker logs must not block tag/measure submission.
       }
+
+      return false
+    }
+
+    const logsToCheck = getTargetWorkerLogFiles(context, dir, workerLogFiles, useTargetCache ? cache : undefined, true)
+    if (inspectLogs(logsToCheck)) {
+      return true
+    }
+    // If a false-positive substring match narrowed logsToCheck to the wrong file, still scan the
+    // remaining Worker logs in this directory newest-first before giving up on the directory.
+    if (checked.size < workerLogFiles.length) {
+      return inspectLogs([...workerLogFiles].sort().reverse())
     }
 
     return false
@@ -2262,22 +2341,31 @@ const parseGithubSafeInteger = (value: string | undefined): number | undefined =
   }
   const parsed = Number(trimmed)
 
-  return Number.isSafeInteger(parsed) ? parsed : undefined
+  return Number.isSafeInteger(parsed) && parsed <= MAX_INT32 ? parsed : undefined
 }
 
 // `toJSON(matrix)` is `null` (or `{}`) outside a matrix: only a non-empty value proves a matrix leg.
 const isGithubMatrixJson = (value: string | undefined): boolean => {
   try {
     const parsed: unknown = JSON.parse(value ?? '')
+    if (!parsed) {
+      return false
+    }
     if (typeof parsed === 'string') {
       return parsed.trim() !== ''
     }
+    if (typeof parsed === 'object') {
+      return Array.isArray(parsed) ? parsed.length > 0 : Object.keys(parsed).length > 0
+    }
 
-    return typeof parsed !== 'object' || Object.keys(parsed ?? {}).length > 0
+    return true
   } catch {
     return false
   }
 }
+
+const hasOfficialGithubJobContext = (official: GithubOfficialJobContext): boolean =>
+  [official.jobIndex, official.jobTotal, official.matrix].some((v) => v !== undefined && v.trim() !== '')
 
 /**
  * Derives job parallelization tags for GitHub Actions matrix jobs using the
@@ -2304,9 +2392,10 @@ export const deriveGithubParallelJobTags = (
   const trustedDiag = isGithubDiagMetadataTrusted(diag, envOrchestrationId) ? diag : undefined
   const orchId = trimmedEnvOrchId || trustedDiag?.systemOrchestrationId?.trim()
   const parts = orchId ? orchId.split('.') : []
-  const orchLeg = parts.length >= 3 ? parts[parts.length - 1] : undefined
-  const leafJob = parts.length >= 3 ? parts[parts.length - 2] : undefined
-  const ancestors = parts.length >= 3 ? parts.slice(1, -2) : []
+  const validOrch = parts.length >= 3 && parts.every((part) => part.length > 0)
+  const orchLeg = validOrch ? parts[parts.length - 1] : undefined
+  const leafJob = validOrch ? parts[parts.length - 2] : undefined
+  const ancestors = validOrch ? parts.slice(1, -2) : []
 
   const deriveCallerOnly = (): Record<string, string> => {
     if (ancestors.length < 2 || !leafJob) {
@@ -2327,7 +2416,7 @@ export const deriveGithubParallelJobTags = (
     }
   }
 
-  const hasOfficial = [official.jobIndex, official.jobTotal, official.matrix].some((v) => v !== undefined)
+  const hasOfficial = hasOfficialGithubJobContext(official)
   const officialTotal = parseGithubSafeInteger(official.jobTotal)
   const source: GithubJobDiagMetadata | undefined = hasOfficial
     ? {
@@ -2339,15 +2428,12 @@ export const deriveGithubParallelJobTags = (
       ? trustedDiag
       : undefined
 
-  const orchGroup = parts.length >= 3 ? parts.slice(1, -1).join('.') : undefined
+  const orchGroup = validOrch ? parts.slice(1, -1).join('.') : undefined
 
   if (source) {
     const total = source.strategy?.jobTotal
     const index = source.strategy?.jobIndex
-    // Official contexts must prove a matrix; `_diag` keeps its zero-config semantics (only total=1 without matrix is not).
-    const isMatrix = hasOfficial
-      ? source.hasMatrix || (officialTotal !== undefined && officialTotal > 1)
-      : !(total === 1 && !source.hasMatrix)
+    const isMatrix = source.hasMatrix || (typeof total === 'number' && Number.isSafeInteger(total) && total > 1)
     if (!isMatrix) {
       return orchLeg === '__default' ? deriveCallerOnly() : {}
     }
@@ -2362,10 +2448,11 @@ export const deriveGithubParallelJobTags = (
     if (
       typeof index === 'number' &&
       typeof total === 'number' &&
-      Number.isInteger(index) &&
-      Number.isInteger(total) &&
+      Number.isSafeInteger(index) &&
+      Number.isSafeInteger(total) &&
       index >= 0 &&
       total >= 1 &&
+      total <= MAX_INT32 &&
       index < total
     ) {
       tags[CI_JOB_PARALLEL_NODE_INDEX] = String(index + 1)
@@ -2401,11 +2488,11 @@ export const getGithubParallelJobTags = (context: BaseContext, cache?: GithubLog
 
     const official = getGithubOfficialJobContext()
     let diag: GithubJobDiagMetadata | undefined
-    try {
-      diag = getGithubJobDiagMetadata(context, cache)
-    } catch {
-      if ([official.jobIndex, official.jobTotal, official.matrix].every((value) => value === undefined)) {
-        return {}
+    if (!hasOfficialGithubJobContext(official)) {
+      try {
+        diag = getGithubJobDiagMetadata(context, cache)
+      } catch {
+        // Best-effort: still allow ACTIONS_ORCHESTRATION_ID fallback when _diag is unreadable.
       }
     }
 
@@ -2421,14 +2508,14 @@ export const getGithubParallelJobTags = (context: BaseContext, cache?: GithubLog
   }
 }
 
-export const getGithubJobIDFromLogs = (context: BaseContext): string | undefined => {
+export const getGithubJobIDFromLogs = (context: BaseContext, cache?: GithubLogCache): string | undefined => {
   if (!shouldGetGithubJobID()) {
     return
   }
 
   context.stdout.write('Determining GitHub job ID\n')
 
-  const diag = getGithubJobDiagMetadata(context)
+  const diag = getGithubJobDiagMetadata(context, cache)
   const jobID = isGithubDiagMetadataTrusted(diag, process.env.ACTIONS_ORCHESTRATION_ID) ? diag?.checkRunId : undefined
 
   if (!jobID) {

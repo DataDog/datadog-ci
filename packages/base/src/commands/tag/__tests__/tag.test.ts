@@ -1110,5 +1110,53 @@ describe('execute', () => {
       expect(requests[0].data.attributes.ci_env.JOB_CHECK_RUN_ID).toBeUndefined()
       expect(requests[1].data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('111')
     })
+
+    test('EACCES on Worker log does not crash tag --level job when DD_GITHUB_JOB_NAME is unset', async () => {
+      vi.spyOn(fs, 'readdirSync').mockReturnValue([
+        {
+          name: 'Worker_20260401-120000-utc.log',
+          isFile: () => true,
+          isSymbolicLink: () => false,
+          isDirectory: () => false,
+          isBlockDevice: () => false,
+          isCharacterDevice: () => false,
+          isFIFO: () => false,
+          isSocket: () => false,
+          parentPath: '',
+          path: '',
+        },
+      ] as unknown as ReturnType<typeof fs.readdirSync>)
+      vi.spyOn(fs, 'readFileSync').mockImplementation(() => {
+        const error = new Error('EACCES: permission denied') as NodeJS.ErrnoException
+        error.code = 'EACCES'
+        throw error
+      })
+
+      const result = await runCLI(
+        'job',
+        ['a:b'],
+        {
+          ...baseGithubEnv,
+          ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.shard._2',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      const [req] = parseDryRunRequests(result.context.stdout.toString())
+      expect(req.data.attributes.tags).toEqual({
+        a: 'b',
+        'ci.job.group': 'shard',
+        'ci.job.parallel.type': 'matrix',
+      })
+    })
+
+    test('bare --level job outside GitHub still reports missing tags error before provider check', async () => {
+      const result = await runCLI('job', [], {DATADOG_API_KEY: 'key'}, ['--dry-run'])
+      expect(result.code).toBe(1)
+      expect(result.context.stderr.toString()).toContain(
+        'DD_TAGS environment variable, --tags or --tags-file command line argument is required'
+      )
+      expect(result.context.stderr.toString()).not.toContain('Only providers')
+    })
   })
 })

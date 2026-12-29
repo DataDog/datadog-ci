@@ -7,10 +7,11 @@ import {
   resolveOrgCredentials,
 } from '@datadog/datadog-ci-base/helpers/auth'
 import {
+  createGithubLogCache,
   getCISpanTags,
   getGithubJobIDFromLogs,
   getGithubJobNameFromLogs,
-  isValidCheckRunId,
+  normalizeCheckRunId,
 } from '@datadog/datadog-ci-base/helpers/ci'
 import {toBoolean} from '@datadog/datadog-ci-base/helpers/env'
 import {enableFips} from '@datadog/datadog-ci-base/helpers/fips'
@@ -62,10 +63,10 @@ export class PluginCommand extends DeploymentCorrelateImageCommand {
     const baseAPIURL = `https://${getApiHostForSite(getDatadogSite())}`
     const request = getRequestBuilder({baseUrl: baseAPIURL, ...credentials})
 
-    const realGithubJobName = getGithubJobNameFromLogs(this.context)
-    const realGithubJobID = isValidCheckRunId(process.env.JOB_CHECK_RUN_ID)
-      ? process.env.JOB_CHECK_RUN_ID
-      : getGithubJobIDFromLogs(this.context)
+    const githubLogCache = createGithubLogCache()
+    const realGithubJobName = getGithubJobNameFromLogs(this.context, githubLogCache)
+    const realGithubJobID =
+      normalizeCheckRunId(process.env.JOB_CHECK_RUN_ID) ?? getGithubJobIDFromLogs(this.context, githubLogCache)
     const tags = getCISpanTags(realGithubJobName, realGithubJobID) || {}
     let envVars: Record<string, string> = {}
     if (tags[CI_ENV_VARS]) {

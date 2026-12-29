@@ -12,17 +12,21 @@ interface WorkerMetadata {
 const compact = (values: Record<string, string | undefined>): Record<string, string> =>
   Object.fromEntries(Object.entries(values).filter((entry): entry is [string, string] => !!entry[1]))
 
-// Match the CLI and the positive int64 range accepted by the job tag API.
+// Match the CLI and the canonical positive int64 range accepted by the job tag API (no leading zeros).
 const checkRunId = (value: unknown): string | undefined => {
   if (typeof value === 'number') {
     return Number.isSafeInteger(value) && value > 0 ? String(value) : undefined
   }
-  if (typeof value !== 'string' || !/^\d{1,19}$/.test(value)) {
+  if (typeof value !== 'string') {
     return undefined
   }
-  const id = BigInt(value)
+  const trimmed = value.trim()
+  if (!/^[1-9]\d{0,18}$/.test(trimmed)) {
+    return undefined
+  }
+  const id = BigInt(trimmed)
 
-  return id > 0n && id <= 9223372036854775807n ? value : undefined
+  return id <= 9223372036854775807n ? trimmed : undefined
 }
 
 const readCheckRunId = (job: unknown): string | undefined => {
@@ -35,13 +39,24 @@ const readCheckRunId = (job: unknown): string | undefined => {
     : 'check_run_id' in job
       ? job.check_run_id
       : undefined
-  const value = raw && typeof raw === 'object' ? ('n' in raw ? raw.n : 's' in raw ? raw.s : undefined) : raw
+  const value =
+    raw && typeof raw === 'object'
+      ? 'n' in raw && typeof raw.n === 'number' && Number.isFinite(raw.n)
+        ? raw.n
+        : 's' in raw
+          ? raw.s
+          : undefined
+      : raw
 
-  return checkRunId(typeof value === 'string' ? value.trim() : value)
+  return checkRunId(value)
+}
+
+interface ParsedWorkerMetadata extends WorkerMetadata {
+  trusted: boolean
 }
 
 // Isolate the job message from the surrounding log, respecting braces in JSON strings.
-const readJobMessage = (content: string, env: Environment): WorkerMetadata | undefined => {
+const readJobMessage = (content: string, env: Environment): ParsedWorkerMetadata | undefined => {
   const jobMessage = content.indexOf('Job message:')
   const start = jobMessage < 0 ? -1 : content.indexOf('{', jobMessage)
   if (start < 0) {
@@ -71,9 +86,8 @@ const readJobMessage = (content: string, env: Environment): WorkerMetadata | und
         variables?: Record<string, {value?: unknown; isSecret?: boolean}>
         steps?: unknown
       }
-      if (typeof message.jobDisplayName !== 'string' || !message.jobDisplayName) {
-        return undefined
-      }
+      const jobName =
+        typeof message.jobDisplayName === 'string' && message.jobDisplayName ? message.jobDisplayName : undefined
       const steps = Array.isArray(message.steps)
         ? (message.steps as unknown[]).map((step) => {
             if (typeof step !== 'object' || !step || !('contextName' in step) || typeof step.contextName !== 'string') {
@@ -86,12 +100,18 @@ const readJobMessage = (content: string, env: Environment): WorkerMetadata | und
 
       const orchestration = env.ACTIONS_ORCHESTRATION_ID?.trim()
       const identity = message.variables?.['system.orchestrationId']
-      const trusted = Boolean(orchestration && !identity?.isSecret && identity?.value === orchestration)
+      const identityValue = typeof identity?.value === 'string' ? identity.value.trim() : undefined
+      const trusted = Boolean(orchestration && !identity?.isSecret && identityValue === orchestration)
+      const jobId = trusted ? readCheckRunId(message.contextData?.job) : undefined
+      if (!jobName && !jobId && steps.length === 0) {
+        return undefined
+      }
 
       return {
-        jobName: message.jobDisplayName,
-        jobId: trusted ? readCheckRunId(message.contextData?.job) : undefined,
+        jobName,
+        jobId,
         steps,
+        trusted,
       }
     }
   }
@@ -136,7 +156,9 @@ const diagnosticDirectories = (root: string, depth = 2): string[] => {
 // Keep worker-log resolution aligned with base/src/helpers/ci.ts.
 // Shared fixtures in base/src/helpers/__tests__/ci-visibility-parity.test.ts compare both implementations.
 const workerMetadata = (env: Environment): WorkerMetadata => {
+  const orchestration = env.ACTIONS_ORCHESTRATION_ID?.trim()
   const seen = new Set<string>()
+  let fallback: WorkerMetadata | undefined
   for (const root of diagnosticRoots(env)) {
     const logs: string[] = []
     for (const directory of new Set(diagnosticDirectories(root))) {
@@ -159,15 +181,22 @@ const workerMetadata = (env: Environment): WorkerMetadata => {
       try {
         const content = readFileSync(file, 'utf8')
         if (
-          env.ACTIONS_ORCHESTRATION_ID &&
-          (!content.includes('"system.orchestrationId"') ||
-            !content.includes(JSON.stringify(env.ACTIONS_ORCHESTRATION_ID)))
+          orchestration &&
+          (!content.includes('"system.orchestrationId"') || !content.includes(JSON.stringify(orchestration)))
         ) {
           continue
         }
         const metadata = readJobMessage(content, env)
-        if (metadata) {
-          return metadata
+        if (!metadata) {
+          continue
+        }
+        if (!orchestration || metadata.trusted) {
+          return {jobName: metadata.jobName, jobId: metadata.jobId, steps: metadata.steps}
+        }
+        // Keep scanning for a log whose parsed system.orchestrationId actually matches rather than
+        // returning immediately on a false-positive substring hit.
+        if (!fallback && metadata.jobName) {
+          fallback = {jobName: metadata.jobName, steps: metadata.steps}
         }
       } catch {
         // A partial worker log must not prevent recording other annotations.
@@ -175,7 +204,7 @@ const workerMetadata = (env: Environment): WorkerMetadata => {
     }
   }
 
-  return {steps: []}
+  return fallback ?? {steps: []}
 }
 
 const normalizeRef = (ref = ''): string => ref.replace(/^(refs\/(heads|tags)\/|origin\/)/, '')
