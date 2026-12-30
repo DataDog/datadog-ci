@@ -1604,6 +1604,58 @@ export const getGithubJobNameFromLogs = (context: BaseContext, cache?: GithubLog
   }
 }
 
+export interface GithubJobIdentity {
+  jobName?: string
+  jobId?: string
+}
+
+/**
+ * Resolves a GitHub Actions job's display name and numeric check_run_id from the same trusted
+ * diagnostic Worker log when available, honoring explicit DD_GITHUB_JOB_NAME / JOB_CHECK_RUN_ID
+ * overrides and skipping diagnostic disk scans when both overrides are already provided.
+ */
+export const resolveGithubJobIdentity = (
+  context: BaseContext,
+  cache?: GithubLogCache,
+  explicitCheckRunId: string | undefined = process.env[envGithubJobCheckRunId]
+): GithubJobIdentity => {
+  if (getCIProvider() !== CI_ENGINES.GITHUB) {
+    return {}
+  }
+
+  const logCache = cache ?? createGithubLogCache()
+  const normalizedExplicitId = normalizeCheckRunId(explicitCheckRunId)
+  if (normalizedExplicitId && process.env[envDDGithubJobName] !== undefined) {
+    return {jobId: normalizedExplicitId}
+  }
+
+  let trustedDiag: GithubJobDiagMetadata | undefined
+  try {
+    const diag = getGithubJobDiagMetadata(context, logCache)
+    if (diag && isGithubDiagMetadataTrusted(diag, process.env.ACTIONS_ORCHESTRATION_ID)) {
+      trustedDiag = diag
+    }
+  } catch {
+    // Best-effort: unreadable worker logs must not block command execution.
+  }
+
+  let jobName: string | undefined
+  if (shouldGetGithubJobDisplayName()) {
+    if (trustedDiag?.jobDisplayName) {
+      context.stdout.write('Determining GitHub job name\n')
+      context.stdout.write(`Successfully extracted job name: ${trustedDiag.jobDisplayName}\n`)
+      jobName = trustedDiag.jobDisplayName
+    } else {
+      jobName = getGithubJobNameFromLogs(context, logCache)
+    }
+  }
+
+  return {
+    jobName,
+    jobId: normalizedExplicitId ?? trustedDiag?.checkRunId,
+  }
+}
+
 /**
  * Enriches `ciEnv` with GitHub-specific info from diagnostic logs based on the CI level.
  * - step: extracts job display name + step index
@@ -1630,34 +1682,12 @@ export const enrichCIEnvFromGithubLogs = (
       break
     }
     case CI_LEVELS.JOB: {
-      const jobName = getGithubJobNameFromLogs(context, logCache)
+      const {jobName, jobId} = resolveGithubJobIdentity(context, logCache, explicitCheckRunId)
       if (jobName) {
         ciEnv[envDDGithubJobName] = jobName
       }
-      const normalizedExplicitId = normalizeCheckRunId(explicitCheckRunId)
-      if (normalizedExplicitId && process.env[envDDGithubJobName] !== undefined) {
-        ciEnv[envGithubJobCheckRunId] = normalizedExplicitId
-        break
-      }
-
-      let trustedDiag: GithubJobDiagMetadata | undefined
-      try {
-        const diag = getGithubJobDiagMetadata(context, logCache)
-        if (diag && isGithubDiagMetadataTrusted(diag, process.env.ACTIONS_ORCHESTRATION_ID)) {
-          trustedDiag = diag
-        }
-      } catch {
-        // Best-effort: unreadable worker logs must not block tag/measure submission.
-      }
-      // Keep job name and check_run_id aligned to the same trusted log when DD_GITHUB_JOB_NAME
-      // was not explicitly set (avoid pairing a stale dir's fallback job name with the current ID).
-      if (trustedDiag?.jobDisplayName && process.env[envDDGithubJobName] === undefined) {
-        ciEnv[envDDGithubJobName] = trustedDiag.jobDisplayName
-      }
-      if (normalizedExplicitId) {
-        ciEnv[envGithubJobCheckRunId] = normalizedExplicitId
-      } else if (trustedDiag?.checkRunId) {
-        ciEnv[envGithubJobCheckRunId] = trustedDiag.checkRunId
+      if (jobId) {
+        ciEnv[envGithubJobCheckRunId] = jobId
       }
       break
     }

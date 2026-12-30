@@ -30,6 +30,18 @@ import {
 } from '../../helpers/tags'
 import {getApiHostForSite, getRequestBuilder} from '../../helpers/utils'
 
+const MAX_INT32 = 2147483647
+
+const parsePositiveInt32 = (value: string | undefined): number | undefined => {
+  const trimmed = value?.trim()
+  if (!trimmed || !/^[1-9]\d*$/.test(trimmed)) {
+    return undefined
+  }
+  const parsed = Number(trimmed)
+
+  return Number.isSafeInteger(parsed) && parsed <= MAX_INT32 ? parsed : undefined
+}
+
 export class TagCommand extends BaseCommand {
   public static paths = [['tag']]
 
@@ -146,6 +158,21 @@ export class TagCommand extends BaseCommand {
           if (tags[CI_JOB_GROUP] !== undefined && tags[CI_JOB_GROUP] !== autoTags[CI_JOB_GROUP]) {
             delete autoTags[CI_JOB_PARALLEL_NODE_INDEX]
             delete autoTags[CI_JOB_PARALLEL_NODE_TOTAL]
+          }
+          // Keep the merged position valid when only index or only total is overridden explicitly:
+          // preserve the explicit value and drop the incompatible automatic counterpart.
+          const hasExplicitIndex = tags[CI_JOB_PARALLEL_NODE_INDEX] !== undefined
+          const hasExplicitTotal = tags[CI_JOB_PARALLEL_NODE_TOTAL] !== undefined
+          if (hasExplicitIndex !== hasExplicitTotal) {
+            const mergedIndex = parsePositiveInt32(
+              hasExplicitIndex ? tags[CI_JOB_PARALLEL_NODE_INDEX] : autoTags[CI_JOB_PARALLEL_NODE_INDEX]
+            )
+            const mergedTotal = parsePositiveInt32(
+              hasExplicitTotal ? tags[CI_JOB_PARALLEL_NODE_TOTAL] : autoTags[CI_JOB_PARALLEL_NODE_TOTAL]
+            )
+            if (mergedIndex === undefined || mergedTotal === undefined || mergedIndex > mergedTotal) {
+              delete autoTags[hasExplicitIndex ? CI_JOB_PARALLEL_NODE_TOTAL : CI_JOB_PARALLEL_NODE_INDEX]
+            }
           }
           levelTags = {...autoTags, ...tags}
         }

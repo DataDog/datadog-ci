@@ -38,6 +38,7 @@ import {
   normalizeCheckRunId,
   parseLevels,
   processLevels,
+  resolveGithubJobIdentity,
   shouldGetGithubJobDisplayName,
 } from '../ci'
 import {globSync} from '../glob'
@@ -2737,6 +2738,9 @@ describe('GitHub Actions parallel job tags', () => {
     enrichCIEnvFromGithubLogs(context, CI_LEVELS.JOB, ciEnv)
     expect(ciEnv.DD_GITHUB_JOB_NAME).toBe('shard (2)')
     expect(ciEnv.JOB_CHECK_RUN_ID).toBe('222')
+
+    const identity = resolveGithubJobIdentity(createMockContext() as BaseContext & MockCommandContext)
+    expect(identity).toEqual({jobName: 'shard (2)', jobId: '222'})
   })
 
   test('falls through false-positive orchestrationId substring match to scan sibling logs in the same dir', () => {

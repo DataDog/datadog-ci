@@ -658,7 +658,6 @@ describe('execute', () => {
         'ci.job.group': 'shard',
         'ci.job.parallel.type': 'shard',
         'ci.job.parallel.node.index': '9',
-        'ci.job.parallel.node.total': '4',
       })
     })
 
@@ -845,7 +844,6 @@ describe('execute', () => {
           'ci.job.group': 'shard',
           'ci.job.parallel.type': 'custom',
           'ci.job.parallel.node.index': '9',
-          'ci.job.parallel.node.total': '4',
         })
       } finally {
         fs.rmSync(tmpTagsFile, {force: true})
@@ -1157,6 +1155,70 @@ describe('execute', () => {
         'DD_TAGS environment variable, --tags or --tags-file command line argument is required'
       )
       expect(result.context.stderr.toString()).not.toContain('Only providers')
+    })
+
+    test.each([
+      {
+        label: 'total-only override below auto index drops auto index',
+        override: 'ci.job.parallel.node.total:1',
+        expected: {
+          'ci.job.group': 'shard',
+          'ci.job.parallel.type': 'matrix',
+          'ci.job.parallel.node.total': '1',
+        },
+      },
+      {
+        label: 'index-only override above auto total drops auto total',
+        override: 'ci.job.parallel.node.index:5',
+        expected: {
+          'ci.job.group': 'shard',
+          'ci.job.parallel.type': 'matrix',
+          'ci.job.parallel.node.index': '5',
+        },
+      },
+      {
+        label: 'invalid total-only override drops auto index',
+        override: 'ci.job.parallel.node.total:0',
+        expected: {
+          'ci.job.group': 'shard',
+          'ci.job.parallel.type': 'matrix',
+          'ci.job.parallel.node.total': '0',
+        },
+      },
+      {
+        label: 'valid total-only override keeps compatible auto index',
+        override: 'ci.job.parallel.node.total:8',
+        expected: {
+          'ci.job.group': 'shard',
+          'ci.job.parallel.type': 'matrix',
+          'ci.job.parallel.node.index': '2',
+          'ci.job.parallel.node.total': '8',
+        },
+      },
+      {
+        label: 'valid index-only override keeps compatible auto total',
+        override: 'ci.job.parallel.node.index:3',
+        expected: {
+          'ci.job.group': 'shard',
+          'ci.job.parallel.type': 'matrix',
+          'ci.job.parallel.node.index': '3',
+          'ci.job.parallel.node.total': '4',
+        },
+      },
+    ])('partial position override: $label', async ({override, expected}) => {
+      mockWorkerFixture('worker-static-matrix.txt')
+      const result = await runCLI(
+        'job',
+        [override],
+        {
+          ...baseGithubEnv,
+          ACTIONS_ORCHESTRATION_ID: '00000000-0000-0000-0000-000000000001.shard._2',
+        },
+        ['--dry-run']
+      )
+      expect(result.code).toBe(0)
+      const [req] = parseDryRunRequests(result.context.stdout.toString())
+      expect(req.data.attributes.tags).toEqual(expected)
     })
   })
 })
