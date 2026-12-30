@@ -55,6 +55,8 @@ export interface GithubContext {
   ciEnv: Record<string, string>
   tags: Record<string, string>
   stepIndices: number[]
+  stepIndicesTrusted?: boolean
+  currentStepTrusted?: boolean
 }
 
 export interface SpanData {

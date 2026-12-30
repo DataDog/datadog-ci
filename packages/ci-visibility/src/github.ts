@@ -6,6 +6,8 @@ import type {Environment, GithubContext} from './types'
 interface WorkerMetadata {
   jobName?: string
   jobId?: string
+  rawJobId?: string
+  trusted?: boolean
   steps: {contextName?: string}[]
 }
 
@@ -102,7 +104,8 @@ const readJobMessage = (content: string, env: Environment): ParsedWorkerMetadata
       const identity = message.variables?.['system.orchestrationId']
       const identityValue = typeof identity?.value === 'string' ? identity.value.trim() : undefined
       const trusted = Boolean(orchestration && !identity?.isSecret && identityValue === orchestration)
-      const jobId = trusted ? readCheckRunId(message.contextData?.job) : undefined
+      const rawJobId = readCheckRunId(message.contextData?.job)
+      const jobId = trusted ? rawJobId : undefined
       if (!jobName && !jobId && steps.length === 0) {
         return undefined
       }
@@ -110,6 +113,7 @@ const readJobMessage = (content: string, env: Environment): ParsedWorkerMetadata
       return {
         jobName,
         jobId,
+        rawJobId,
         steps,
         trusted,
       }
@@ -191,12 +195,18 @@ const workerMetadata = (env: Environment): WorkerMetadata => {
           continue
         }
         if (!orchestration || metadata.trusted) {
-          return {jobName: metadata.jobName, jobId: metadata.jobId, steps: metadata.steps}
+          return {
+            jobName: metadata.jobName,
+            jobId: metadata.jobId,
+            rawJobId: metadata.rawJobId,
+            trusted: metadata.trusted,
+            steps: metadata.steps,
+          }
         }
         // Keep scanning for a log whose parsed system.orchestrationId actually matches rather than
         // returning immediately on a false-positive substring hit.
         if (!fallback && metadata.jobName) {
-          fallback = {jobName: metadata.jobName, steps: metadata.steps}
+          fallback = {jobName: metadata.jobName, rawJobId: metadata.rawJobId, trusted: false, steps: metadata.steps}
         }
       } catch {
         // A partial worker log must not prevent recording other annotations.
@@ -258,8 +268,11 @@ export const createGithubContext = (env: Environment): (() => GithubContext) => 
     const offset = env.ACTIONS_RUNNER_HOOK_JOB_STARTED ? 1 : 0
     const declaredIndex = metadata.steps.findIndex((step) => step.contextName === env.GITHUB_ACTION)
     const override = env.DD_GITHUB_STEP_INDEX
-    const stepIndex =
-      override && /^\d+$/.test(override) ? override : declaredIndex >= 0 ? String(declaredIndex + offset) : undefined
+    const hasExplicitStepIndex = Boolean(override && /^\d+$/.test(override))
+    const stepIndex = hasExplicitStepIndex ? override : declaredIndex >= 0 ? String(declaredIndex + offset) : undefined
+    const logVerifiedForJob = Boolean(metadata.trusted || (jobId !== undefined && metadata.rawJobId === jobId))
+    const stepIndicesTrusted = metadata.steps.length ? logVerifiedForJob : hasExplicitStepIndex
+    const currentStepTrusted = hasExplicitStepIndex || (declaredIndex >= 0 && logVerifiedForJob)
     const ciEnv = compact({
       GITHUB_SERVER_URL: server,
       GITHUB_REPOSITORY: repository,
@@ -279,6 +292,8 @@ export const createGithubContext = (env: Environment): (() => GithubContext) => 
         : stepIndex === undefined
           ? []
           : [Number(stepIndex)],
+      stepIndicesTrusted,
+      currentStepTrusted,
       tags: compact({
         'ci.provider.name': 'github',
         // Preserve the existing custom-span intake contract; attempts are also in _dd.ci.env_vars.

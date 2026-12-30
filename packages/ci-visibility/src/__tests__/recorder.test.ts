@@ -613,5 +613,27 @@ describe('CI Visibility recorder', () => {
     expect(await noDiagRecorder.flush()).toEqual({sent: 1, failed: 0, skipped: 0})
     const noDiagJob = (send.mock.calls[0][0].data as any).data.attributes.ci_env
     expect(noDiagJob).not.toHaveProperty('JOB_CHECK_RUN_ID')
+
+    // Without ACTIONS_ORCHESTRATION_ID, an explicit JOB_CHECK_RUN_ID for another job must not be
+    // attached to step indices enumerated from an unverified Worker log.
+    send.mockClear()
+    const unverifiedRecorder = createRecorder({
+      env: {
+        ...data.env,
+        ACTIONS_ORCHESTRATION_ID: undefined,
+        JOB_CHECK_RUN_ID: '999',
+        DD_API_KEY: 'test-key',
+      },
+    })
+    unverifiedRecorder.setTags({leg: '1'}, {levels: ['job', 'step'], steps: 'all'})
+    await unverifiedRecorder.flush()
+    const unverifiedPayloads = send.mock.calls.map(([config]) => config.data as any)
+    const unverifiedJob = unverifiedPayloads.find((b) => b.data.attributes.ci_level === 1)
+    const unverifiedSteps = unverifiedPayloads.filter((b) => b.data.attributes.ci_level === 3)
+    expect(unverifiedJob.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('999')
+    expect(unverifiedSteps.length).toBeGreaterThan(0)
+    for (const stepPayload of unverifiedSteps) {
+      expect(stepPayload.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBeUndefined()
+    }
   })
 })

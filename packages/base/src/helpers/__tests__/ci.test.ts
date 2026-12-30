@@ -2743,6 +2743,66 @@ describe('GitHub Actions parallel job tags', () => {
     expect(identity).toEqual({jobName: 'shard (2)', jobId: '222'})
   })
 
+  test('enrichCIEnvFromGithubLogs aligns step index to the trusted log across dirs and omits JOB_CHECK_RUN_ID on unverified step logs', () => {
+    const staleDir = '/home/runner/_diag'
+    const currentDir = '/home/runner/actions-runner/_diag'
+    vi.spyOn(fs, 'readdirSync').mockImplementation(((dirPath: fs.PathLike) => {
+      if (String(dirPath) === staleDir) {
+        return [{name: 'Worker_20260101.log', isFile: () => true}]
+      }
+      if (String(dirPath) === currentDir) {
+        return [{name: 'Worker_20260102.log', isFile: () => true}]
+      }
+      const err = new Error('ENOENT') as NodeJS.ErrnoException
+      err.code = 'ENOENT'
+      throw err
+    }) as unknown as typeof fs.readdirSync)
+    vi.spyOn(fs, 'readFileSync').mockImplementation((filePath) => {
+      if (String(filePath).startsWith(staleDir)) {
+        return `Job message: ${JSON.stringify({
+          jobDisplayName: 'shard (1)',
+          variables: {'system.orchestrationId': {value: 'old-plan.shard._1', isSecret: false}},
+          contextData: {job: {d: [{k: 'check_run_id', v: 111}]}},
+          steps: [{contextName: 'run_step'}],
+        })}`
+      }
+
+      return `Job message: ${JSON.stringify({
+        jobDisplayName: 'shard (2)',
+        variables: {'system.orchestrationId': {value: 'current-plan.shard._2', isSecret: false}},
+        contextData: {job: {d: [{k: 'check_run_id', v: 222}]}},
+        steps: [{contextName: 'checkout'}, {contextName: 'setup'}, {contextName: 'run_step'}],
+      })}`
+    })
+
+    // With ACTIONS_ORCHESTRATION_ID matching currentDir, step index comes from currentDir (2), not staleDir (0).
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'shard',
+      GITHUB_ACTION: 'run_step',
+      ACTIONS_ORCHESTRATION_ID: 'current-plan.shard._2',
+      JOB_CHECK_RUN_ID: '222',
+    }
+    const stepEnv: Record<string, string> = {JOB_CHECK_RUN_ID: '222'}
+    enrichCIEnvFromGithubLogs(createMockContext() as BaseContext & MockCommandContext, CI_LEVELS.STEP, stepEnv)
+    expect(stepEnv.DD_GITHUB_JOB_NAME).toBe('shard (2)')
+    expect(stepEnv.DD_GITHUB_STEP_INDEX).toBe('2')
+    expect(stepEnv.JOB_CHECK_RUN_ID).toBe('222')
+
+    // Without ACTIONS_ORCHESTRATION_ID, staleDir's log belongs to check_run_id 111 != explicit 222:
+    // do not attach JOB_CHECK_RUN_ID 222 to another job's step index.
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'shard',
+      GITHUB_ACTION: 'run_step',
+      JOB_CHECK_RUN_ID: '222',
+    }
+    const unverifiedEnv: Record<string, string> = {JOB_CHECK_RUN_ID: '222'}
+    enrichCIEnvFromGithubLogs(createMockContext() as BaseContext & MockCommandContext, CI_LEVELS.STEP, unverifiedEnv)
+    expect(unverifiedEnv.DD_GITHUB_STEP_INDEX).toBe('0')
+    expect(unverifiedEnv.JOB_CHECK_RUN_ID).toBeUndefined()
+  })
+
   test('falls through false-positive orchestrationId substring match to scan sibling logs in the same dir', () => {
     const dir = '/home/runner/_diag'
     vi.spyOn(fs, 'readdirSync').mockImplementation(((dirPath: fs.PathLike) => {

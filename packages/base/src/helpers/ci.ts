@@ -1674,12 +1674,19 @@ export const enrichCIEnvFromGithubLogs = (
   delete ciEnv[envGithubJobCheckRunId]
   switch (level) {
     case CI_LEVELS.STEP: {
-      const stepInfo = getGithubStepInfoFromLogs(context, logCache)
+      const stepInfo = readGithubStepInfoFromLogs(context, logCache)
       if (!ciEnv[envDDGithubJobName]) {
         ciEnv[envDDGithubJobName] = stepInfo.jobDisplayName
       }
       ciEnv[envDDGithubStepIndex] = String(stepInfo.stepIndex)
-      const stepJobId = normalizeCheckRunId(explicitCheckRunId) ?? stepInfo.checkRunId
+      const normalizedExplicitId = normalizeCheckRunId(explicitCheckRunId)
+      // Only attach JOB_CHECK_RUN_ID at step level when stepIndex came from a Worker log verified
+      // to belong to this job, so an explicit ID is never paired with another job's step index.
+      const stepJobId = stepInfo.trusted
+        ? (normalizedExplicitId ?? stepInfo.checkRunId)
+        : normalizedExplicitId && stepInfo.checkRunId === normalizedExplicitId
+          ? normalizedExplicitId
+          : undefined
       if (stepJobId) {
         ciEnv[envGithubJobCheckRunId] = stepJobId
       }
@@ -1762,10 +1769,14 @@ export const processLevels = async (
  * 2. Extract only the `"steps": [...]` array from the Job message via bracket-depth tracking
  * 3. Parse just that array and match `contextName` against `GITHUB_ACTION`
  */
-export const getGithubStepInfoFromLogs = (
-  context: BaseContext,
-  cache?: GithubLogCache
-): {jobDisplayName: string; stepIndex: number; checkRunId?: string} => {
+interface GithubStepLogInfo {
+  jobDisplayName: string
+  stepIndex: number
+  checkRunId?: string
+  trusted: boolean
+}
+
+const readGithubStepInfoFromLogs = (context: BaseContext, cache?: GithubLogCache): GithubStepLogInfo => {
   if (getCIProvider() !== CI_ENGINES.GITHUB) {
     throw new Error('Step level is only supported for GitHub Actions')
   }
@@ -1777,41 +1788,130 @@ export const getGithubStepInfoFromLogs = (
 
   context.stdout.write('Determining GitHub step info from diagnostic logs\n')
 
-  const result = getGithubWorkerLogFiles(context, cache)
-  if (!result) {
+  const envOrchId = process.env.ACTIONS_ORCHESTRATION_ID?.trim()
+  const visitedDirs = new Set<string>()
+  let fallback: GithubStepLogInfo | undefined
+
+  const scanDirForStep = (
+    dir: string,
+    dirLogFiles: string[],
+    useTargetCache: boolean
+  ): GithubStepLogInfo | undefined => {
+    visitedDirs.add(dir)
+    const checked = new Set<string>()
+    const inspectLogs = (logs: string[]): GithubStepLogInfo | undefined => {
+      for (const logFile of logs) {
+        if (checked.has(logFile)) {
+          continue
+        }
+        checked.add(logFile)
+        let content: string
+        try {
+          content = readLogFile(upath.join(dir, logFile), cache)
+        } catch {
+          continue
+        }
+
+        // Extract jobDisplayName using the existing regex
+        const displayNameMatch = content.match(githubJobDisplayNameRegex)
+        if (!displayNameMatch || !displayNameMatch[1]) {
+          continue
+        }
+        const jobDisplayName = unescapeJsonString(displayNameMatch[1])
+
+        // Extract just the "steps" array from the Job message and find the matching step
+        const declaredIndex = getStepIndexFromLog(content, githubAction)
+        if (declaredIndex === -1) {
+          continue
+        }
+        const stepIndex = declaredIndex + (process.env.ACTIONS_RUNNER_HOOK_JOB_STARTED ? 1 : 0)
+        const diag = extractGithubJobDiagMetadata(content)
+        const trusted = isGithubDiagMetadataTrusted(diag, envOrchId)
+        const info: GithubStepLogInfo = {
+          jobDisplayName,
+          stepIndex,
+          checkRunId: diag?.checkRunId,
+          trusted,
+        }
+        if (!envOrchId || trusted) {
+          return info
+        }
+        if (!fallback) {
+          fallback = info
+        }
+      }
+
+      return undefined
+    }
+
+    const logsToCheck = getTargetWorkerLogFiles(
+      context,
+      dir,
+      dirLogFiles,
+      useTargetCache ? cache : undefined,
+      !useTargetCache
+    )
+    const found = inspectLogs(logsToCheck)
+    if (found) {
+      return found
+    }
+    if (envOrchId && checked.size < dirLogFiles.length) {
+      return inspectLogs([...dirLogFiles].sort().reverse())
+    }
+
+    return undefined
+  }
+
+  const firstResult = getGithubWorkerLogFiles(context, cache)
+  if (!firstResult) {
     throw new Error('Could not find GitHub diagnostic log files, cannot determine step index')
   }
-  const [foundDiagDir, workerLogFiles] = result
-  const logsToCheck = getTargetWorkerLogFiles(context, foundDiagDir, workerLogFiles, cache)
+  const [foundDiagDir, workerLogFiles] = firstResult
 
-  for (const logFile of logsToCheck) {
-    const filePath = upath.join(foundDiagDir, logFile)
-    const content = readLogFile(filePath, cache)
-
-    // Extract jobDisplayName using the existing regex
-    const displayNameMatch = content.match(githubJobDisplayNameRegex)
-    if (!displayNameMatch || !displayNameMatch[1]) {
-      continue
+  let match = scanDirForStep(foundDiagDir, workerLogFiles, true)
+  // If ACTIONS_ORCHESTRATION_ID is set and the first _diag directory only held stale logs, keep
+  // searching later candidate directories for the current job's Worker log.
+  if (!match && envOrchId) {
+    for (const currentDir of getGithubDiagnosticDirCandidates()) {
+      if (visitedDirs.has(currentDir)) {
+        continue
+      }
+      try {
+        const files = fs.readdirSync(currentDir, {withFileTypes: true})
+        const potentialLogs = files
+          .filter((file) => file.isFile() && file.name.startsWith('Worker_') && file.name.endsWith('.log'))
+          .map((file) => file.name)
+        if (potentialLogs.length > 0) {
+          match = scanDirForStep(currentDir, potentialLogs, false)
+          if (match) {
+            break
+          }
+        }
+      } catch {
+        // Best-effort: skip missing or unreadable candidate directories.
+      }
     }
-    const jobDisplayName = unescapeJsonString(displayNameMatch[1])
-
-    // Extract just the "steps" array from the Job message and find the matching step
-    const declaredIndex = getStepIndexFromLog(content, githubAction)
-    if (declaredIndex === -1) {
-      continue
-    }
-    const stepIndex = declaredIndex + (process.env.ACTIONS_RUNNER_HOOK_JOB_STARTED ? 1 : 0)
-    const diag = extractGithubJobDiagMetadata(content)
-    const checkRunId = isGithubDiagMetadataTrusted(diag, process.env.ACTIONS_ORCHESTRATION_ID)
-      ? diag?.checkRunId
-      : undefined
-
-    context.stdout.write(`Successfully extracted step info: jobDisplayName=${jobDisplayName}, stepIndex=${stepIndex}\n`)
-
-    return checkRunId ? {jobDisplayName, stepIndex, checkRunId} : {jobDisplayName, stepIndex}
   }
 
-  throw new Error('Could not find step info in GitHub diagnostic logs, cannot determine step index')
+  const resolved = match ?? fallback
+  if (!resolved) {
+    throw new Error('Could not find step info in GitHub diagnostic logs, cannot determine step index')
+  }
+
+  context.stdout.write(
+    `Successfully extracted step info: jobDisplayName=${resolved.jobDisplayName}, stepIndex=${resolved.stepIndex}\n`
+  )
+
+  return resolved
+}
+
+export const getGithubStepInfoFromLogs = (
+  context: BaseContext,
+  cache?: GithubLogCache
+): {jobDisplayName: string; stepIndex: number} => {
+  const {jobDisplayName, stepIndex} = readGithubStepInfoFromLogs(context, cache)
+
+  return {jobDisplayName, stepIndex}
 }
 
 /**
