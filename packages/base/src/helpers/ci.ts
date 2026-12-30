@@ -1791,6 +1791,7 @@ const readGithubStepInfoFromLogs = (context: BaseContext, cache?: GithubLogCache
   const envOrchId = process.env.ACTIONS_ORCHESTRATION_ID?.trim()
   const visitedDirs = new Set<string>()
   let fallback: GithubStepLogInfo | undefined
+  let foundTrustedJobLog = false
 
   const scanDirForStep = (
     dir: string,
@@ -1812,6 +1813,12 @@ const readGithubStepInfoFromLogs = (context: BaseContext, cache?: GithubLogCache
           continue
         }
 
+        const diag = extractGithubJobDiagMetadata(content)
+        const trusted = isGithubDiagMetadataTrusted(diag, envOrchId)
+        if (trusted) {
+          foundTrustedJobLog = true
+        }
+
         // Extract jobDisplayName using the existing regex
         const displayNameMatch = content.match(githubJobDisplayNameRegex)
         if (!displayNameMatch || !displayNameMatch[1]) {
@@ -1822,11 +1829,12 @@ const readGithubStepInfoFromLogs = (context: BaseContext, cache?: GithubLogCache
         // Extract just the "steps" array from the Job message and find the matching step
         const declaredIndex = getStepIndexFromLog(content, githubAction)
         if (declaredIndex === -1) {
+          if (trusted) {
+            return undefined
+          }
           continue
         }
         const stepIndex = declaredIndex + (process.env.ACTIONS_RUNNER_HOOK_JOB_STARTED ? 1 : 0)
-        const diag = extractGithubJobDiagMetadata(content)
-        const trusted = isGithubDiagMetadataTrusted(diag, envOrchId)
         const info: GithubStepLogInfo = {
           jobDisplayName,
           stepIndex,
@@ -1852,7 +1860,7 @@ const readGithubStepInfoFromLogs = (context: BaseContext, cache?: GithubLogCache
       !useTargetCache
     )
     const found = inspectLogs(logsToCheck)
-    if (found) {
+    if (found || foundTrustedJobLog) {
       return found
     }
     if (envOrchId && checked.size < dirLogFiles.length) {
@@ -1871,7 +1879,7 @@ const readGithubStepInfoFromLogs = (context: BaseContext, cache?: GithubLogCache
   let match = scanDirForStep(foundDiagDir, workerLogFiles, true)
   // If ACTIONS_ORCHESTRATION_ID is set and the first _diag directory only held stale logs, keep
   // searching later candidate directories for the current job's Worker log.
-  if (!match && envOrchId) {
+  if (!match && !foundTrustedJobLog && envOrchId) {
     for (const currentDir of getGithubDiagnosticDirCandidates()) {
       if (visitedDirs.has(currentDir)) {
         continue
@@ -1883,7 +1891,7 @@ const readGithubStepInfoFromLogs = (context: BaseContext, cache?: GithubLogCache
           .map((file) => file.name)
         if (potentialLogs.length > 0) {
           match = scanDirForStep(currentDir, potentialLogs, false)
-          if (match) {
+          if (match || foundTrustedJobLog) {
             break
           }
         }
@@ -1893,7 +1901,7 @@ const readGithubStepInfoFromLogs = (context: BaseContext, cache?: GithubLogCache
     }
   }
 
-  const resolved = match ?? fallback
+  const resolved = match ?? (foundTrustedJobLog ? undefined : fallback)
   if (!resolved) {
     throw new Error('Could not find step info in GitHub diagnostic logs, cannot determine step index')
   }

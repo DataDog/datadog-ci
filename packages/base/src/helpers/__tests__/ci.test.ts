@@ -2801,6 +2801,33 @@ describe('GitHub Actions parallel job tags', () => {
     enrichCIEnvFromGithubLogs(createMockContext() as BaseContext & MockCommandContext, CI_LEVELS.STEP, unverifiedEnv)
     expect(unverifiedEnv.DD_GITHUB_STEP_INDEX).toBe('0')
     expect(unverifiedEnv.JOB_CHECK_RUN_ID).toBeUndefined()
+
+    // When the trusted log matching ACTIONS_ORCHESTRATION_ID exists but lacks GITHUB_ACTION,
+    // fail rather than falling back to another job's stale Worker log.
+    process.env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_JOB: 'shard',
+      GITHUB_ACTION: 'missing_step',
+      ACTIONS_ORCHESTRATION_ID: 'current-plan.shard._2',
+    }
+    vi.spyOn(fs, 'readFileSync').mockImplementation((filePath) => {
+      if (String(filePath).startsWith(staleDir)) {
+        return `Job message: ${JSON.stringify({
+          jobDisplayName: 'shard (1)',
+          variables: {'system.orchestrationId': {value: 'old-plan.shard._1', isSecret: false}},
+          steps: [{contextName: 'missing_step'}],
+        })}`
+      }
+
+      return `Job message: ${JSON.stringify({
+        jobDisplayName: 'shard (2)',
+        variables: {'system.orchestrationId': {value: 'current-plan.shard._2', isSecret: false}},
+        steps: [{contextName: 'other_step'}],
+      })}`
+    })
+    expect(() => getGithubStepInfoFromLogs(createMockContext() as BaseContext & MockCommandContext)).toThrow(
+      'Could not find step info in GitHub diagnostic logs'
+    )
   })
 
   test('falls through false-positive orchestrationId substring match to scan sibling logs in the same dir', () => {
