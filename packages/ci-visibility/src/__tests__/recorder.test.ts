@@ -582,7 +582,7 @@ describe('CI Visibility recorder', () => {
     }
   )
 
-  test('includes JOB_CHECK_RUN_ID in job-level ci_env only (tags and measures) and omits it when unavailable', async () => {
+  test('includes JOB_CHECK_RUN_ID in job and step ci_env (tags and measures) and omits it on pipeline or when unavailable', async () => {
     const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
     const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test-key'}})
     recorder.setTags({leg: '1'}, {levels: ['pipeline', 'job', 'step']})
@@ -601,7 +601,7 @@ describe('CI Visibility recorder', () => {
 
     expect(pipelineTags.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBeUndefined()
     expect(jobTags.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('200')
-    expect(stepTags.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBeUndefined()
+    expect(stepTags.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('200')
     expect(jobMeasures.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('200')
 
     // When neither _diag nor env provides a valid check_run_id, JOB_CHECK_RUN_ID is omitted

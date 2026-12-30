@@ -1658,7 +1658,7 @@ export const resolveGithubJobIdentity = (
 
 /**
  * Enriches `ciEnv` with GitHub-specific info from diagnostic logs based on the CI level.
- * - step: extracts job display name + step index
+ * - step: extracts job display name + step index + numeric check_run_id (fail-closed)
  * - job: extracts job display name + numeric check_run_id (silently, fail-closed)
  * - pipeline/stage: no-op
  */
@@ -1669,7 +1669,7 @@ export const enrichCIEnvFromGithubLogs = (
   cache?: GithubLogCache
 ): void => {
   const logCache = cache ?? createGithubLogCache()
-  // JOB_CHECK_RUN_ID is only meaningful at job level, and only as a positive integer.
+  // JOB_CHECK_RUN_ID is only meaningful at job and step levels, and only as a positive integer.
   const explicitCheckRunId = ciEnv[envGithubJobCheckRunId]
   delete ciEnv[envGithubJobCheckRunId]
   switch (level) {
@@ -1679,6 +1679,10 @@ export const enrichCIEnvFromGithubLogs = (
         ciEnv[envDDGithubJobName] = stepInfo.jobDisplayName
       }
       ciEnv[envDDGithubStepIndex] = String(stepInfo.stepIndex)
+      const stepJobId = normalizeCheckRunId(explicitCheckRunId) ?? stepInfo.checkRunId
+      if (stepJobId) {
+        ciEnv[envGithubJobCheckRunId] = stepJobId
+      }
       break
     }
     case CI_LEVELS.JOB: {
@@ -1761,7 +1765,7 @@ export const processLevels = async (
 export const getGithubStepInfoFromLogs = (
   context: BaseContext,
   cache?: GithubLogCache
-): {jobDisplayName: string; stepIndex: number} => {
+): {jobDisplayName: string; stepIndex: number; checkRunId?: string} => {
   if (getCIProvider() !== CI_ENGINES.GITHUB) {
     throw new Error('Step level is only supported for GitHub Actions')
   }
@@ -1797,10 +1801,14 @@ export const getGithubStepInfoFromLogs = (
       continue
     }
     const stepIndex = declaredIndex + (process.env.ACTIONS_RUNNER_HOOK_JOB_STARTED ? 1 : 0)
+    const diag = extractGithubJobDiagMetadata(content)
+    const checkRunId = isGithubDiagMetadataTrusted(diag, process.env.ACTIONS_ORCHESTRATION_ID)
+      ? diag?.checkRunId
+      : undefined
 
     context.stdout.write(`Successfully extracted step info: jobDisplayName=${jobDisplayName}, stepIndex=${stepIndex}\n`)
 
-    return {jobDisplayName, stepIndex}
+    return checkRunId ? {jobDisplayName, stepIndex, checkRunId} : {jobDisplayName, stepIndex}
   }
 
   throw new Error('Could not find step info in GitHub diagnostic logs, cannot determine step index')

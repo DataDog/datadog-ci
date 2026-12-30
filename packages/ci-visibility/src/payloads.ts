@@ -57,7 +57,7 @@ export const planRequests = (records: RecordedEvent[]): {requests: UploadRequest
         if (level !== 'pipeline') {
           target.DD_GITHUB_JOB_NAME = ciEnv.DD_GITHUB_JOB_NAME
         }
-        if (level === 'job' && ciEnv.JOB_CHECK_RUN_ID) {
+        if (level !== 'pipeline' && ciEnv.JOB_CHECK_RUN_ID) {
           target.JOB_CHECK_RUN_ID = ciEnv.JOB_CHECK_RUN_ID
         }
         if (index !== undefined) {

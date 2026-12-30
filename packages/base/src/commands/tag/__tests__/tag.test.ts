@@ -1109,6 +1109,47 @@ describe('execute', () => {
       expect(requests[1].data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('111')
     })
 
+    test('sends JOB_CHECK_RUN_ID on --level step from trusted _diag and explicit override', async () => {
+      const diagContent = `Job message: ${JSON.stringify({
+        jobDisplayName: 'collide',
+        variables: {'system.orchestrationId': {value: 'plan.collide._1', isSecret: false}},
+        contextData: {job: {d: [{k: 'check_run_id', v: 111}]}},
+        steps: [{contextName: 'run_step'}],
+      })}`
+      mockWorkerFixture('worker-static-matrix.txt')
+      const readFileSpy = vi.spyOn(fs, 'readFileSync').mockReturnValue(diagContent)
+
+      const fromDiag = await runCLI(
+        'pipeline,job,step',
+        ['leg:1'],
+        {...baseGithubEnv, GITHUB_ACTION: 'run_step', ACTIONS_ORCHESTRATION_ID: 'plan.collide._1'},
+        ['--dry-run']
+      )
+      expect(fromDiag.code).toBe(0)
+      const diagRequests = parseDryRunRequests(fromDiag.context.stdout.toString())
+      expect(diagRequests).toHaveLength(3)
+      expect(diagRequests[0].data.attributes.ci_env.JOB_CHECK_RUN_ID).toBeUndefined()
+      expect(diagRequests[1].data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('111')
+      expect(diagRequests[2].data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('111')
+      expect(diagRequests[2].data.attributes.ci_env.DD_GITHUB_STEP_INDEX).toBe('0')
+      expect(readFileSpy).toHaveBeenCalledTimes(1)
+
+      const explicit = await runCLI(
+        'step',
+        ['leg:1'],
+        {
+          ...baseGithubEnv,
+          GITHUB_ACTION: 'run_step',
+          JOB_CHECK_RUN_ID: '999',
+          ACTIONS_ORCHESTRATION_ID: 'plan.collide._1',
+        },
+        ['--dry-run']
+      )
+      expect(explicit.code).toBe(0)
+      const [stepReq] = parseDryRunRequests(explicit.context.stdout.toString())
+      expect(stepReq.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('999')
+    })
+
     test('EACCES on Worker log does not crash tag --level job when DD_GITHUB_JOB_NAME is unset', async () => {
       vi.spyOn(fs, 'readdirSync').mockReturnValue([
         {
