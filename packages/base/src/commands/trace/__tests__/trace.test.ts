@@ -1,4 +1,5 @@
 /* eslint-disable no-null/no-null */
+import fs from 'fs'
 import {PassThrough} from 'stream'
 
 import {createMockContext, getEnvVarPlaceholders} from '@datadog/datadog-ci-base/helpers/__tests__/testing-tools'
@@ -105,6 +106,52 @@ describe('trace', () => {
       expect(payload.command).toBe('echo')
       expect(payload.name).toBe('Deploy')
     })
+  })
+
+  test('resolves GitHub job display name and check_run_id from the same trusted Worker log across _diag dirs', async () => {
+    const staleDir = '/home/runner/_diag'
+    const currentDir = '/home/runner/actions-runner/_diag'
+    vi.spyOn(fs, 'readdirSync').mockImplementation(((dirPath: fs.PathLike) => {
+      if (String(dirPath) === staleDir) {
+        return [{name: 'Worker_20260101.log', isFile: () => true}]
+      }
+      if (String(dirPath) === currentDir) {
+        return [{name: 'Worker_20260102.log', isFile: () => true}]
+      }
+      const err = new Error('ENOENT') as NodeJS.ErrnoException
+      err.code = 'ENOENT'
+      throw err
+    }) as unknown as typeof fs.readdirSync)
+    vi.spyOn(fs, 'readFileSync').mockImplementation((filePath) => {
+      if (String(filePath).startsWith(staleDir)) {
+        return `Job message: ${JSON.stringify({
+          jobDisplayName: 'shard (1)',
+          variables: {'system.orchestrationId': {value: 'old-plan.shard._1', isSecret: false}},
+          contextData: {job: {d: [{k: 'check_run_id', v: 111}]}},
+        })}`
+      }
+
+      return `Job message: ${JSON.stringify({
+        jobDisplayName: 'shard (2)',
+        variables: {'system.orchestrationId': {value: 'current-plan.shard._2', isSecret: false}},
+        contextData: {job: {d: [{k: 'check_run_id', v: 222}]}},
+      })}`
+    })
+
+    const {context, code} = await runCLI([], {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_SERVER_URL: 'https://github.com',
+      GITHUB_REPOSITORY: 'org/repo',
+      GITHUB_RUN_ID: '10',
+      GITHUB_RUN_ATTEMPT: '1',
+      GITHUB_JOB: 'shard',
+      ACTIONS_ORCHESTRATION_ID: 'current-plan.shard._2',
+    })
+    expect(code).toBe(0)
+    const stdout = context.stdout.toString()
+    expect(stdout).toContain('\\"DD_GITHUB_JOB_NAME\\":\\"shard (2)\\"')
+    expect(stdout).toContain('"ci.job.id":"222"')
+    expect(stdout).not.toContain('shard (1)')
   })
 
   makeCIProviderTests(runCLI, [])

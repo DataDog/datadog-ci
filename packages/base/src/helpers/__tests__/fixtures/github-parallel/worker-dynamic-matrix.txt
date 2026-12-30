@@ -1,0 +1,34 @@
+[2026-01-01 00:00:01Z INFO Worker] Job message:
+ {
+  "variables": {
+    "system.github.job": {
+      "value": "dynamic",
+      "isSecret": false
+    },
+    "system.orchestrationId": {
+      "value": "00000000-0000-0000-0000-000000000001.dynamic.integ_2",
+      "isSecret": false
+    }
+  },
+  "jobId": "00000000-0000-0000-0000-000000000013",
+  "jobDisplayName": "dynamic (integ, 2)",
+  "jobName": "integ_2",
+  "contextData": {
+    "matrix": {
+      "t": 2,
+      "d": [
+        { "k": "suite", "v": { "t": 0, "s": "integ" } },
+        { "k": "n", "v": { "t": 4, "n": 2.0 } }
+      ]
+    },
+    "strategy": {
+      "t": 2,
+      "d": [
+        { "k": "fail-fast", "v": { "t": 3, "b": true } },
+        { "k": "job-index", "v": { "t": 4, "n": 1.0 } },
+        { "k": "job-total", "v": { "t": 4, "n": 3.0 } },
+        { "k": "max-parallel", "v": { "t": 4, "n": 3.0 } }
+      ]
+    }
+  }
+}

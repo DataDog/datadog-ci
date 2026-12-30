@@ -10,7 +10,11 @@ import {globSync, hasMagic} from './glob'
 import {
   CI_ENV_VARS,
   CI_GIT_MERGE_COMMIT_SHA,
+  CI_JOB_GROUP,
   CI_JOB_NAME,
+  CI_JOB_PARALLEL_NODE_INDEX,
+  CI_JOB_PARALLEL_NODE_TOTAL,
+  CI_JOB_PARALLEL_TYPE,
   CI_JOB_URL,
   CI_NODE_NAME,
   CI_NODE_LABELS,
@@ -70,13 +74,15 @@ export const CI_ENGINES = {
 
 export const envDDGithubJobName = 'DD_GITHUB_JOB_NAME'
 export const envDDGithubStepIndex = 'DD_GITHUB_STEP_INDEX'
+export const envGithubJobCheckRunId = 'JOB_CHECK_RUN_ID'
 const envJenkinsCustomStageID = 'DD_CUSTOM_STAGE_ID'
 
 // DD_GITHUB_JOB_NAME is an override that is required for adding custom tags and metrics
 // to GHA jobs if the 'name' property is used. It's ok for it to be missing in case the name property is not used.
+// JOB_CHECK_RUN_ID is an optional override for the numeric GitHub job ID (e.g. ${{ job.check_run_id }} in container jobs).
 // DD_CUSTOM_STAGE_ID is only present in recent Jenkins plugin versions.
 // Also, pipelines without stages lack this env variable
-const envAllowedToBeMissing = [envDDGithubJobName, envJenkinsCustomStageID]
+const envAllowedToBeMissing = [envDDGithubJobName, envGithubJobCheckRunId, envJenkinsCustomStageID]
 
 export const CI_LEVELS = {
   PIPELINE: 'pipeline',
@@ -174,7 +180,6 @@ export const githubWellKnownDiagnosticDirPatternsWin = ['C:/actions-runner/*/_di
 // Keep worker-log resolution aligned with ci-visibility/src/github.ts.
 // Shared fixtures in __tests__/ci-visibility-parity.test.ts compare both implementations.
 const githubJobDisplayNameRegex = /"jobDisplayName":\s*"((?:[^"\\]|\\.)*)"/
-const githubJodIDRegex = /"job":\s*{[\s\S]*?"v"\s*:\s*(\d+)(?:\.0)?/
 
 /**
  * Properly unescape a JSON string value by leveraging JSON.parse
@@ -510,7 +515,7 @@ export const getCISpanTags = (fallbackGithubJobName?: string, fallbackGithubJobI
 
     // GitHub exposes the numeric job ID via JOB_CHECK_RUN_ID. Prefer it over the
     // log-scraped fallback when available.
-    const githubJobID = JOB_CHECK_RUN_ID ?? fallbackGithubJobID
+    const githubJobID = normalizeCheckRunId(JOB_CHECK_RUN_ID) ?? normalizeCheckRunId(fallbackGithubJobID)
 
     tags = {
       [CI_JOB_NAME]: GITHUB_JOB,
@@ -1143,6 +1148,7 @@ export const getCIEnv = (): {ciEnv: Record<string, string>; provider: string} =>
         'GITHUB_RUN_ATTEMPT',
         'GITHUB_JOB',
         envDDGithubJobName,
+        envGithubJobCheckRunId,
       ]),
       provider: 'github',
     }
@@ -1304,6 +1310,8 @@ export interface GithubLogCache {
   targetLogFilesResolved: boolean
   targetLogFiles: string[]
   fileContents: Map<string, string>
+  jobDiagMetadataResolved?: boolean
+  jobDiagMetadata?: GithubJobDiagMetadata
 }
 
 export const createGithubLogCache = (): GithubLogCache => ({
@@ -1327,13 +1335,17 @@ const readLogFile = (filePath: string, cache?: GithubLogCache): string => {
   return content
 }
 
-const getGithubWorkerLogFiles = (context: BaseContext, cache?: GithubLogCache): [string, string[]] | undefined => {
+const getGithubWorkerLogFiles = (
+  context: BaseContext,
+  cache?: GithubLogCache,
+  silent = false
+): [string, string[]] | undefined => {
   if (cache?.workerLogFilesResolved) {
     return cache.workerLogFiles
   }
 
-  const result = computeGithubWorkerLogFiles(context)
-  if (cache) {
+  const result = computeGithubWorkerLogFiles(context, silent)
+  if (cache && !silent) {
     cache.workerLogFilesResolved = true
     cache.workerLogFiles = result
   }
@@ -1341,22 +1353,28 @@ const getGithubWorkerLogFiles = (context: BaseContext, cache?: GithubLogCache): 
   return result
 }
 
-const computeGithubWorkerLogFiles = (context: BaseContext): [string, string[]] | undefined => {
-  let foundDiagDir = ''
-  let workerLogFiles: string[] = []
-
-  let wellKnownDirs = expandDiagnosticDirCandidates([
-    ...getGithubDiagnosticDirsFromEnv(),
-    ...githubWellKnownDiagnosticDirPatternsUnix,
-    ...githubWellKnownDiagnosticDirsUnix,
-  ])
+const getGithubDiagnosticDirCandidates = (): string[] => {
   if (isGithubWindowsRunner()) {
-    wellKnownDirs = expandDiagnosticDirCandidates([
+    return expandDiagnosticDirCandidates([
       ...getGithubDiagnosticDirsFromEnv(),
       ...githubWellKnownDiagnosticDirPatternsWin,
       ...githubWellKnownDiagnosticDirsWin,
     ])
   }
+
+  return expandDiagnosticDirCandidates([
+    ...getGithubDiagnosticDirsFromEnv(),
+    ...githubWellKnownDiagnosticDirPatternsUnix,
+    ...githubWellKnownDiagnosticDirsUnix,
+  ])
+}
+
+const computeGithubWorkerLogFiles = (context: BaseContext, silent = false): [string, string[]] | undefined => {
+  let foundDiagDir = ''
+  let workerLogFiles: string[] = []
+
+  const wellKnownDirs = getGithubDiagnosticDirCandidates()
+  let lastAccessError: Error | undefined
 
   // Iterate through well known directories to check for worker logs
   for (const currentDir of wellKnownDirs) {
@@ -1372,28 +1390,45 @@ const computeGithubWorkerLogFiles = (context: BaseContext): [string, string[]] |
         break
       }
     } catch (error) {
-      // If the directory does not exist, just try the next one
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      // If the directory does not exist or a path segment is not a directory (e.g. `/*/_diag`
+      // expanding through a file when `RUNNER_TEMP` is at the container root), try the next candidate.
+      if (error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) {
         continue
       }
-      let errMessage = 'error reading GitHub diagnostic log files'
-      if (error instanceof Error) {
-        errMessage += `: ${error.message}`
-      } else {
-        errMessage += `: ${String(error)}`
+      // Skip unreadable sibling directories so a later readable candidate can still succeed;
+      // surface the access error only if no candidate directory yields any Worker logs.
+      if (error instanceof Error && 'code' in error && (error.code === 'EACCES' || error.code === 'EPERM')) {
+        lastAccessError = error
+        continue
       }
-      context.stderr.write(`${chalk.yellow.bold('[WARNING]')} ${errMessage}`)
+      if (!silent) {
+        let errMessage = 'error reading GitHub diagnostic log files'
+        if (error instanceof Error) {
+          errMessage += `: ${error.message}`
+        } else {
+          errMessage += `: ${String(error)}`
+        }
+        context.stderr.write(`${chalk.yellow.bold('[WARNING]')} ${errMessage}`)
+      }
 
       return
     }
   }
 
   if (workerLogFiles.length === 0 || foundDiagDir === '') {
-    context.stderr.write(
-      `${chalk.yellow.bold('[WARNING]')} could not find GitHub diagnostic log files (Worker_*.log). Looked in: ${wellKnownDirs.join(
-        ', '
-      )}`
-    )
+    if (!silent) {
+      if (lastAccessError) {
+        context.stderr.write(
+          `${chalk.yellow.bold('[WARNING]')} error reading GitHub diagnostic log files: ${lastAccessError.message}`
+        )
+      } else {
+        context.stderr.write(
+          `${chalk.yellow.bold('[WARNING]')} could not find GitHub diagnostic log files (Worker_*.log). Looked in: ${wellKnownDirs.join(
+            ', '
+          )}`
+        )
+      }
+    }
 
     return
   }
@@ -1428,14 +1463,15 @@ const getTargetWorkerLogFiles = (
   context: BaseContext,
   foundDiagDir: string,
   workerLogFiles: string[],
-  cache?: GithubLogCache
+  cache?: GithubLogCache,
+  silent = false
 ): string[] => {
   if (cache?.targetLogFilesResolved) {
     return cache.targetLogFiles
   }
 
-  const result = computeTargetWorkerLogFiles(context, foundDiagDir, workerLogFiles, cache)
-  if (cache) {
+  const result = computeTargetWorkerLogFiles(context, foundDiagDir, workerLogFiles, cache, silent)
+  if (cache && !silent) {
     cache.targetLogFilesResolved = true
     cache.targetLogFiles = result
   }
@@ -1447,27 +1483,45 @@ const computeTargetWorkerLogFiles = (
   context: BaseContext,
   foundDiagDir: string,
   workerLogFiles: string[],
-  cache?: GithubLogCache
+  cache?: GithubLogCache,
+  silent = false
 ): string[] => {
   // Always sort newest-first so the fallback iteration is in the right order.
   const sortedNewestFirst = [...workerLogFiles].sort().reverse()
 
-  const orchestrationId = process.env.ACTIONS_ORCHESTRATION_ID
+  const orchestrationId = process.env.ACTIONS_ORCHESTRATION_ID?.trim()
   if (orchestrationId) {
+    let hadReadError = false
     for (const logFile of sortedNewestFirst) {
       const filePath = upath.join(foundDiagDir, logFile)
-      const content = readLogFile(filePath, cache)
+      let content: string
+      try {
+        content = readLogFile(filePath, cache)
+      } catch {
+        hadReadError = true
+        continue
+      }
 
       if (content.includes('"system.orchestrationId":') && content.includes(`"${orchestrationId}"`)) {
-        context.stdout.write(`Found Worker log via system.orchestrationId for ${orchestrationId}: ${logFile}\n`)
+        if (!silent) {
+          context.stdout.write(`Found Worker log via system.orchestrationId for ${orchestrationId}: ${logFile}\n`)
+        }
 
         return [logFile]
       }
     }
 
-    context.stderr.write(
-      `${chalk.yellow.bold('[WARNING]')} Could not find Worker log via system.orchestrationId for ${orchestrationId}, checking all logs\n`
-    )
+    if (hadReadError) {
+      // An unreadable Worker log may belong to the current orchestration ID; fail closed rather
+      // than falling back to another leg's readable log.
+      return []
+    }
+
+    if (!silent) {
+      context.stderr.write(
+        `${chalk.yellow.bold('[WARNING]')} Could not find Worker log via system.orchestrationId for ${orchestrationId}, checking all logs\n`
+      )
+    }
   }
 
   return sortedNewestFirst
@@ -1484,7 +1538,12 @@ const getGithubJobAttributeFromLogFiles = (
 
   for (const logFile of logsToCheck) {
     const filePath = upath.join(foundDiagDir, logFile)
-    const content = readLogFile(filePath, cache)
+    let content: string
+    try {
+      content = readLogFile(filePath, cache)
+    } catch {
+      continue
+    }
 
     const match = content.match(jobAttributeRegex)
 
@@ -1545,10 +1604,62 @@ export const getGithubJobNameFromLogs = (context: BaseContext, cache?: GithubLog
   }
 }
 
+export interface GithubJobIdentity {
+  jobName?: string
+  jobId?: string
+}
+
+/**
+ * Resolves a GitHub Actions job's display name and numeric check_run_id from the same trusted
+ * diagnostic Worker log when available, honoring explicit DD_GITHUB_JOB_NAME / JOB_CHECK_RUN_ID
+ * overrides and skipping diagnostic disk scans when both overrides are already provided.
+ */
+export const resolveGithubJobIdentity = (
+  context: BaseContext,
+  cache?: GithubLogCache,
+  explicitCheckRunId: string | undefined = process.env[envGithubJobCheckRunId]
+): GithubJobIdentity => {
+  if (getCIProvider() !== CI_ENGINES.GITHUB) {
+    return {}
+  }
+
+  const logCache = cache ?? createGithubLogCache()
+  const normalizedExplicitId = normalizeCheckRunId(explicitCheckRunId)
+  if (normalizedExplicitId && process.env[envDDGithubJobName] !== undefined) {
+    return {jobId: normalizedExplicitId}
+  }
+
+  let trustedDiag: GithubJobDiagMetadata | undefined
+  try {
+    const diag = getGithubJobDiagMetadata(context, logCache)
+    if (diag && isGithubDiagMetadataTrusted(diag, process.env.ACTIONS_ORCHESTRATION_ID)) {
+      trustedDiag = diag
+    }
+  } catch {
+    // Best-effort: unreadable worker logs must not block command execution.
+  }
+
+  let jobName: string | undefined
+  if (shouldGetGithubJobDisplayName()) {
+    if (trustedDiag?.jobDisplayName) {
+      context.stdout.write('Determining GitHub job name\n')
+      context.stdout.write(`Successfully extracted job name: ${trustedDiag.jobDisplayName}\n`)
+      jobName = trustedDiag.jobDisplayName
+    } else {
+      jobName = getGithubJobNameFromLogs(context, logCache)
+    }
+  }
+
+  return {
+    jobName,
+    jobId: normalizedExplicitId ?? trustedDiag?.checkRunId,
+  }
+}
+
 /**
  * Enriches `ciEnv` with GitHub-specific info from diagnostic logs based on the CI level.
- * - step: extracts job display name + step index
- * - job: extracts job display name
+ * - step: extracts job display name + step index + numeric check_run_id (fail-closed)
+ * - job: extracts job display name + numeric check_run_id (silently, fail-closed)
  * - pipeline/stage: no-op
  */
 export const enrichCIEnvFromGithubLogs = (
@@ -1557,19 +1668,37 @@ export const enrichCIEnvFromGithubLogs = (
   ciEnv: Record<string, string>,
   cache?: GithubLogCache
 ): void => {
+  const logCache = cache ?? createGithubLogCache()
+  // JOB_CHECK_RUN_ID is only meaningful at job and step levels, and only as a positive integer.
+  const explicitCheckRunId = ciEnv[envGithubJobCheckRunId]
+  delete ciEnv[envGithubJobCheckRunId]
   switch (level) {
     case CI_LEVELS.STEP: {
-      const stepInfo = getGithubStepInfoFromLogs(context, cache)
+      const stepInfo = readGithubStepInfoFromLogs(context, logCache)
       if (!ciEnv[envDDGithubJobName]) {
         ciEnv[envDDGithubJobName] = stepInfo.jobDisplayName
       }
       ciEnv[envDDGithubStepIndex] = String(stepInfo.stepIndex)
+      const normalizedExplicitId = normalizeCheckRunId(explicitCheckRunId)
+      // Only attach JOB_CHECK_RUN_ID at step level when stepIndex came from a Worker log verified
+      // to belong to this job, so an explicit ID is never paired with another job's step index.
+      const stepJobId = stepInfo.trusted
+        ? (normalizedExplicitId ?? stepInfo.checkRunId)
+        : normalizedExplicitId && stepInfo.checkRunId === normalizedExplicitId
+          ? normalizedExplicitId
+          : undefined
+      if (stepJobId) {
+        ciEnv[envGithubJobCheckRunId] = stepJobId
+      }
       break
     }
     case CI_LEVELS.JOB: {
-      const jobName = getGithubJobNameFromLogs(context, cache)
+      const {jobName, jobId} = resolveGithubJobIdentity(context, logCache, explicitCheckRunId)
       if (jobName) {
         ciEnv[envDDGithubJobName] = jobName
+      }
+      if (jobId) {
+        ciEnv[envGithubJobCheckRunId] = jobId
       }
       break
     }
@@ -1604,7 +1733,7 @@ export const processLevels = async (
   context: BaseContext,
   levels: CILevel[],
   ciEnv: Record<string, string>,
-  sendForLevel: (levelEnv: Record<string, string>, levelNumber: number) => Promise<number>
+  sendForLevel: (levelEnv: Record<string, string>, levelNumber: number, cache: GithubLogCache) => Promise<number>
 ): Promise<boolean> => {
   const cache = createGithubLogCache()
   let anyFailed = false
@@ -1615,7 +1744,7 @@ export const processLevels = async (
       const levelEnv = {...ciEnv}
       enrichCIEnvFromGithubLogs(context, level, levelEnv, cache)
 
-      exitStatus = await sendForLevel(levelEnv, LEVEL_TO_NUMBER[level])
+      exitStatus = await sendForLevel(levelEnv, LEVEL_TO_NUMBER[level], cache)
     } catch (error) {
       // Re-throw annotated with the level. The command's outer catch reports it
       // and returns a non-zero exit code even under --no-fail, matching the
@@ -1640,10 +1769,14 @@ export const processLevels = async (
  * 2. Extract only the `"steps": [...]` array from the Job message via bracket-depth tracking
  * 3. Parse just that array and match `contextName` against `GITHUB_ACTION`
  */
-export const getGithubStepInfoFromLogs = (
-  context: BaseContext,
-  cache?: GithubLogCache
-): {jobDisplayName: string; stepIndex: number} => {
+interface GithubStepLogInfo {
+  jobDisplayName: string
+  stepIndex: number
+  checkRunId?: string
+  trusted: boolean
+}
+
+const readGithubStepInfoFromLogs = (context: BaseContext, cache?: GithubLogCache): GithubStepLogInfo => {
   if (getCIProvider() !== CI_ENGINES.GITHUB) {
     throw new Error('Step level is only supported for GitHub Actions')
   }
@@ -1655,37 +1788,138 @@ export const getGithubStepInfoFromLogs = (
 
   context.stdout.write('Determining GitHub step info from diagnostic logs\n')
 
-  const result = getGithubWorkerLogFiles(context, cache)
-  if (!result) {
+  const envOrchId = process.env.ACTIONS_ORCHESTRATION_ID?.trim()
+  const visitedDirs = new Set<string>()
+  let fallback: GithubStepLogInfo | undefined
+  let foundTrustedJobLog = false
+
+  const scanDirForStep = (
+    dir: string,
+    dirLogFiles: string[],
+    useTargetCache: boolean
+  ): GithubStepLogInfo | undefined => {
+    visitedDirs.add(dir)
+    const checked = new Set<string>()
+    const inspectLogs = (logs: string[]): GithubStepLogInfo | undefined => {
+      for (const logFile of logs) {
+        if (checked.has(logFile)) {
+          continue
+        }
+        checked.add(logFile)
+        let content: string
+        try {
+          content = readLogFile(upath.join(dir, logFile), cache)
+        } catch {
+          continue
+        }
+
+        const diag = extractGithubJobDiagMetadata(content)
+        const trusted = isGithubDiagMetadataTrusted(diag, envOrchId)
+        if (trusted) {
+          foundTrustedJobLog = true
+        }
+
+        // Extract jobDisplayName using the existing regex
+        const displayNameMatch = content.match(githubJobDisplayNameRegex)
+        if (!displayNameMatch || !displayNameMatch[1]) {
+          continue
+        }
+        const jobDisplayName = unescapeJsonString(displayNameMatch[1])
+
+        // Extract just the "steps" array from the Job message and find the matching step
+        const declaredIndex = getStepIndexFromLog(content, githubAction)
+        if (declaredIndex === -1) {
+          if (trusted) {
+            return undefined
+          }
+          continue
+        }
+        const stepIndex = declaredIndex + (process.env.ACTIONS_RUNNER_HOOK_JOB_STARTED ? 1 : 0)
+        const info: GithubStepLogInfo = {
+          jobDisplayName,
+          stepIndex,
+          checkRunId: diag?.checkRunId,
+          trusted,
+        }
+        if (!envOrchId || trusted) {
+          return info
+        }
+        if (!fallback) {
+          fallback = info
+        }
+      }
+
+      return undefined
+    }
+
+    const logsToCheck = getTargetWorkerLogFiles(
+      context,
+      dir,
+      dirLogFiles,
+      useTargetCache ? cache : undefined,
+      !useTargetCache
+    )
+    const found = inspectLogs(logsToCheck)
+    if (found || foundTrustedJobLog) {
+      return found
+    }
+    if (envOrchId && checked.size < dirLogFiles.length) {
+      return inspectLogs([...dirLogFiles].sort().reverse())
+    }
+
+    return undefined
+  }
+
+  const firstResult = getGithubWorkerLogFiles(context, cache)
+  if (!firstResult) {
     throw new Error('Could not find GitHub diagnostic log files, cannot determine step index')
   }
-  const [foundDiagDir, workerLogFiles] = result
-  const logsToCheck = getTargetWorkerLogFiles(context, foundDiagDir, workerLogFiles, cache)
+  const [foundDiagDir, workerLogFiles] = firstResult
 
-  for (const logFile of logsToCheck) {
-    const filePath = upath.join(foundDiagDir, logFile)
-    const content = readLogFile(filePath, cache)
-
-    // Extract jobDisplayName using the existing regex
-    const displayNameMatch = content.match(githubJobDisplayNameRegex)
-    if (!displayNameMatch || !displayNameMatch[1]) {
-      continue
+  let match = scanDirForStep(foundDiagDir, workerLogFiles, true)
+  // If ACTIONS_ORCHESTRATION_ID is set and the first _diag directory only held stale logs, keep
+  // searching later candidate directories for the current job's Worker log.
+  if (!match && !foundTrustedJobLog && envOrchId) {
+    for (const currentDir of getGithubDiagnosticDirCandidates()) {
+      if (visitedDirs.has(currentDir)) {
+        continue
+      }
+      try {
+        const files = fs.readdirSync(currentDir, {withFileTypes: true})
+        const potentialLogs = files
+          .filter((file) => file.isFile() && file.name.startsWith('Worker_') && file.name.endsWith('.log'))
+          .map((file) => file.name)
+        if (potentialLogs.length > 0) {
+          match = scanDirForStep(currentDir, potentialLogs, false)
+          if (match || foundTrustedJobLog) {
+            break
+          }
+        }
+      } catch {
+        // Best-effort: skip missing or unreadable candidate directories.
+      }
     }
-    const jobDisplayName = unescapeJsonString(displayNameMatch[1])
-
-    // Extract just the "steps" array from the Job message and find the matching step
-    const declaredIndex = getStepIndexFromLog(content, githubAction)
-    if (declaredIndex === -1) {
-      continue
-    }
-    const stepIndex = declaredIndex + (process.env.ACTIONS_RUNNER_HOOK_JOB_STARTED ? 1 : 0)
-
-    context.stdout.write(`Successfully extracted step info: jobDisplayName=${jobDisplayName}, stepIndex=${stepIndex}\n`)
-
-    return {jobDisplayName, stepIndex}
   }
 
-  throw new Error('Could not find step info in GitHub diagnostic logs, cannot determine step index')
+  const resolved = match ?? (foundTrustedJobLog ? undefined : fallback)
+  if (!resolved) {
+    throw new Error('Could not find step info in GitHub diagnostic logs, cannot determine step index')
+  }
+
+  context.stdout.write(
+    `Successfully extracted step info: jobDisplayName=${resolved.jobDisplayName}, stepIndex=${resolved.stepIndex}\n`
+  )
+
+  return resolved
+}
+
+export const getGithubStepInfoFromLogs = (
+  context: BaseContext,
+  cache?: GithubLogCache
+): {jobDisplayName: string; stepIndex: number} => {
+  const {jobDisplayName, stepIndex} = readGithubStepInfoFromLogs(context, cache)
+
+  return {jobDisplayName, stepIndex}
 }
 
 /**
@@ -1767,20 +2001,681 @@ const extractJsonArray = (content: string, bracketStart: number): unknown[] | un
   return undefined
 }
 
-export const getGithubJobIDFromLogs = (context: BaseContext): string | undefined => {
+export interface GithubJobDiagMetadata {
+  jobDisplayName?: string
+  checkRunId?: string
+  strategy?: {
+    jobIndex?: number
+    jobTotal?: number
+  }
+  hasMatrix: boolean
+  systemGithubJob?: string
+  systemOrchestrationId?: string
+}
+
+const skipJsonWhitespace = (content: string, idx: number): number => {
+  let i = idx
+  while (i < content.length) {
+    const ch = content[i]
+    if (ch !== ' ' && ch !== '\t' && ch !== '\r' && ch !== '\n') {
+      break
+    }
+    i++
+  }
+
+  return i
+}
+
+const findJsonStringEnd = (content: string, startQuote: number): number => {
+  let escaped = false
+  for (let i = startQuote + 1; i < content.length; i++) {
+    const ch = content[i]
+    if (escaped) {
+      escaped = false
+    } else if (ch === '\\') {
+      escaped = true
+    } else if (ch === '"') {
+      return i
+    }
+  }
+
+  return -1
+}
+
+const findJsonValueEnd = (content: string, start: number): number => {
+  const first = content[start]
+  if (first === '"') {
+    const endQuote = findJsonStringEnd(content, start)
+
+    return endQuote === -1 ? -1 : endQuote + 1
+  }
+  if (first === '{' || first === '[') {
+    let depth = 0
+    let quoted = false
+    let escaped = false
+    for (let i = start; i < content.length; i++) {
+      const ch = content[i]
+      if (quoted) {
+        if (escaped) {
+          escaped = false
+        } else if (ch === '\\') {
+          escaped = true
+        } else if (ch === '"') {
+          quoted = false
+        }
+      } else if (ch === '"') {
+        quoted = true
+      } else if (ch === '{' || ch === '[') {
+        depth++
+      } else if (ch === '}' || ch === ']') {
+        depth--
+        if (depth === 0) {
+          return i + 1
+        }
+      }
+    }
+
+    return -1
+  }
+
+  let pos = start
+  while (pos < content.length) {
+    const ch = content[pos]
+    if (ch === ',' || ch === '}' || ch === ']' || ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') {
+      break
+    }
+    pos++
+  }
+
+  return pos > start ? pos : -1
+}
+
+const walkJsonObject = (
+  content: string,
+  openBraceIdx: number,
+  onEntry: (key: string, valStart: number, valEnd: number) => void
+): number => {
+  if (content[openBraceIdx] !== '{') {
+    return -1
+  }
+  let i = openBraceIdx + 1
+  while (i < content.length) {
+    i = skipJsonWhitespace(content, i)
+    if (i >= content.length) {
+      return -1
+    }
+    if (content[i] === '}') {
+      return i + 1
+    }
+    if (content[i] === ',') {
+      i++
+      continue
+    }
+    if (content[i] !== '"') {
+      return -1
+    }
+    const keyEnd = findJsonStringEnd(content, i)
+    if (keyEnd === -1) {
+      return -1
+    }
+    const key = content.slice(i + 1, keyEnd)
+    i = skipJsonWhitespace(content, keyEnd + 1)
+    if (content[i] !== ':') {
+      return -1
+    }
+    const valStart = skipJsonWhitespace(content, i + 1)
+    if (valStart >= content.length) {
+      return -1
+    }
+    const valEnd = findJsonValueEnd(content, valStart)
+    if (valEnd === -1) {
+      return -1
+    }
+    onEntry(key, valStart, valEnd)
+    i = valEnd
+  }
+
+  return -1
+}
+
+const unwrapPipelineContextNumber = (value: unknown): number | undefined => {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value
+  }
+  if (typeof value === 'object' && value && 'n' in value) {
+    const n = (value as {n?: unknown}).n
+    if (typeof n === 'number' && Number.isFinite(n)) {
+      return n
+    }
+  }
+
+  return undefined
+}
+
+// The job tag API parses a canonical positive signed 64-bit ID (no leading zeros).
+// Keep string IDs exact beyond Number.MAX_SAFE_INTEGER.
+export const isValidCheckRunId = (id: string | undefined): id is string =>
+  Boolean(id && /^[1-9][0-9]{0,18}$/.test(id) && BigInt(id) <= 9223372036854775807n)
+
+export const normalizeCheckRunId = (id: string | undefined): string | undefined => {
+  const trimmed = id?.trim()
+
+  return isValidCheckRunId(trimmed) ? trimmed : undefined
+}
+
+const MAX_INT32 = 2147483647
+
+const unwrapPipelineContextNumericId = (value: unknown): string | undefined => {
+  const num = unwrapPipelineContextNumber(value)
+  if (num !== undefined) {
+    return Number.isSafeInteger(num) && num > 0 ? String(num) : undefined
+  }
+  const raw = typeof value === 'object' && value && 's' in value ? value.s : value
+  const id = typeof raw === 'string' ? raw.trim() : ''
+
+  return isValidCheckRunId(id) ? id : undefined
+}
+
+const parseJobCheckRunIdContextData = (raw: unknown): string | undefined => {
+  if (typeof raw !== 'object' || !raw) {
+    return undefined
+  }
+  const obj = raw as Record<string, unknown>
+  if (Array.isArray(obj.d)) {
+    for (const entry of obj.d) {
+      if (typeof entry !== 'object' || !entry) {
+        continue
+      }
+      const {k, v} = entry as {k?: unknown; v?: unknown}
+      if (k === 'check_run_id') {
+        return unwrapPipelineContextNumericId(v)
+      }
+    }
+
+    return undefined
+  }
+
+  return unwrapPipelineContextNumericId(obj.check_run_id)
+}
+
+const parseStrategyContextData = (raw: unknown): {jobIndex?: number; jobTotal?: number} | undefined => {
+  if (typeof raw !== 'object' || !raw) {
+    return undefined
+  }
+  const obj = raw as Record<string, unknown>
+  if (Array.isArray(obj.d)) {
+    let dictJobIndex: number | undefined
+    let dictJobTotal: number | undefined
+    for (const entry of obj.d) {
+      if (typeof entry !== 'object' || !entry) {
+        continue
+      }
+      const {k, v} = entry as {k?: unknown; v?: unknown}
+      if (k === 'job-index') {
+        dictJobIndex = unwrapPipelineContextNumber(v)
+      } else if (k === 'job-total') {
+        dictJobTotal = unwrapPipelineContextNumber(v)
+      }
+    }
+
+    if (dictJobIndex !== undefined || dictJobTotal !== undefined) {
+      return {jobIndex: dictJobIndex, jobTotal: dictJobTotal}
+    }
+
+    return undefined
+  }
+
+  const jobIndex = unwrapPipelineContextNumber(obj['job-index'])
+  const jobTotal = unwrapPipelineContextNumber(obj['job-total'])
+  if (jobIndex !== undefined || jobTotal !== undefined) {
+    return {jobIndex, jobTotal}
+  }
+
+  return undefined
+}
+
+const parseNonSecretVariableValue = (rawJson: string): string | undefined => {
+  try {
+    const parsed: unknown = JSON.parse(rawJson)
+    if (
+      typeof parsed === 'object' &&
+      parsed &&
+      !(parsed as {isSecret?: unknown}).isSecret &&
+      typeof (parsed as {value?: unknown}).value === 'string'
+    ) {
+      return (parsed as {value: string}).value
+    }
+  } catch {
+    // Ignore malformed variable entries
+  }
+
+  return undefined
+}
+
+/**
+ * Extracts only the matrix/strategy metadata from a GitHub Actions Worker log's
+ * `Job message:` section without JSON-parsing the full job message (which holds
+ * runner variables, masks, and resources).
+ */
+export const extractGithubJobDiagMetadata = (content: string): GithubJobDiagMetadata | undefined => {
+  const jobMessageIdx = content.indexOf('Job message:')
+  if (jobMessageIdx === -1) {
+    return undefined
+  }
+  const objStart = content.indexOf('{', jobMessageIdx)
+  if (objStart === -1) {
+    return undefined
+  }
+
+  let jobDisplayName: string | undefined
+  let checkRunId: string | undefined
+  let strategy: {jobIndex?: number; jobTotal?: number} | undefined
+  let hasMatrix = false
+  let systemGithubJob: string | undefined
+  let systemOrchestrationId: string | undefined
+
+  const endIdx = walkJsonObject(content, objStart, (key, valStart, valEnd) => {
+    if (key === 'jobDisplayName' && content[valStart] === '"') {
+      jobDisplayName = unescapeJsonString(content.slice(valStart + 1, valEnd - 1))
+    } else if (key === 'variables' && content[valStart] === '{') {
+      walkJsonObject(content, valStart, (varKey, vStart, vEnd) => {
+        if (varKey === 'system.github.job') {
+          systemGithubJob = parseNonSecretVariableValue(content.slice(vStart, vEnd))
+        } else if (varKey === 'system.orchestrationId') {
+          systemOrchestrationId = parseNonSecretVariableValue(content.slice(vStart, vEnd))
+        }
+      })
+    } else if (key === 'contextData' && content[valStart] === '{') {
+      walkJsonObject(content, valStart, (ctxKey, vStart, vEnd) => {
+        if (ctxKey === 'job' && content[vStart] === '{') {
+          try {
+            checkRunId = parseJobCheckRunIdContextData(JSON.parse(content.slice(vStart, vEnd)))
+          } catch {
+            // Ignore malformed job context payload
+          }
+        } else if (ctxKey === 'strategy' && content[vStart] === '{') {
+          try {
+            strategy = parseStrategyContextData(JSON.parse(content.slice(vStart, vEnd)))
+          } catch {
+            // Ignore malformed strategy payload
+          }
+        } else if (ctxKey === 'matrix') {
+          hasMatrix = parseMatrixContextData(content.slice(vStart, vEnd))
+        }
+      })
+    }
+  })
+
+  if (
+    endIdx === -1 &&
+    !jobDisplayName &&
+    !checkRunId &&
+    !strategy &&
+    !hasMatrix &&
+    !systemGithubJob &&
+    !systemOrchestrationId
+  ) {
+    return undefined
+  }
+
+  return {
+    jobDisplayName,
+    checkRunId,
+    strategy,
+    hasMatrix,
+    systemGithubJob,
+    systemOrchestrationId,
+  }
+}
+
+const parseMatrixContextData = (rawJson: string): boolean => {
+  if (rawJson === 'null') {
+    return false
+  }
+  try {
+    const parsed: unknown = JSON.parse(rawJson)
+    if (!parsed) {
+      return false
+    }
+    if (typeof parsed === 'string') {
+      return parsed.trim() !== ''
+    }
+    if (typeof parsed === 'object') {
+      if (Array.isArray(parsed)) {
+        return parsed.length > 0
+      }
+      const dict = (parsed as {d?: unknown}).d
+      if (Array.isArray(dict)) {
+        return dict.length > 0
+      }
+
+      return Object.keys(parsed).length > 0
+    }
+
+    return true
+  } catch {
+    return false
+  }
+}
+
+const isGithubDiagMetadataTrusted = (
+  diag: GithubJobDiagMetadata | undefined,
+  envOrchestrationId: string | undefined
+): boolean => {
+  const trimmedEnvOrchId = envOrchestrationId?.trim() || undefined
+  // Require ACTIONS_ORCHESTRATION_ID matching system.orchestrationId: system.github.job is shared
+  // across runs and matrix legs, so without orchestrationId a persistent runner could pair the
+  // current job with a stale check_run_id or another leg's matrix position.
+
+  return Boolean(trimmedEnvOrchId && diag?.systemOrchestrationId?.trim() === trimmedEnvOrchId)
+}
+
+const getGithubJobDiagMetadata = (context: BaseContext, cache?: GithubLogCache): GithubJobDiagMetadata | undefined => {
+  if (getCIProvider() !== CI_ENGINES.GITHUB) {
+    return undefined
+  }
+  if (cache?.jobDiagMetadataResolved) {
+    return cache.jobDiagMetadata
+  }
+
+  const envOrchId = process.env.ACTIONS_ORCHESTRATION_ID
+  if (!envOrchId?.trim()) {
+    if (cache) {
+      cache.jobDiagMetadataResolved = true
+      cache.jobDiagMetadata = undefined
+    }
+
+    return undefined
+  }
+
+  let diag: GithubJobDiagMetadata | undefined
+  const visitedDirs = new Set<string>()
+  const scanDir = (dir: string, workerLogFiles: string[], useTargetCache: boolean): boolean => {
+    visitedDirs.add(dir)
+    const checked = new Set<string>()
+    const inspectLogs = (logs: string[]): boolean => {
+      for (const logFile of logs) {
+        if (checked.has(logFile)) {
+          continue
+        }
+        checked.add(logFile)
+        try {
+          const filePath = upath.join(dir, logFile)
+          const content = readLogFile(filePath, cache)
+          const extracted = extractGithubJobDiagMetadata(content)
+          if (!extracted) {
+            continue
+          }
+          if (isGithubDiagMetadataTrusted(extracted, envOrchId)) {
+            diag = extracted
+
+            return true
+          }
+          if (!diag) {
+            diag = extracted
+          }
+        } catch {
+          // Best-effort: unreadable worker logs must not block tag/measure submission.
+        }
+      }
+
+      return false
+    }
+
+    const logsToCheck = getTargetWorkerLogFiles(context, dir, workerLogFiles, useTargetCache ? cache : undefined, true)
+    if (inspectLogs(logsToCheck)) {
+      return true
+    }
+    // If a false-positive substring match narrowed logsToCheck to the wrong file, still scan the
+    // remaining Worker logs in this directory newest-first before giving up on the directory.
+    if (checked.size < workerLogFiles.length) {
+      return inspectLogs([...workerLogFiles].sort().reverse())
+    }
+
+    return false
+  }
+
+  let matched = false
+  try {
+    const firstResult = getGithubWorkerLogFiles(context, cache, true)
+    if (firstResult) {
+      matched = scanDir(firstResult[0], firstResult[1], true)
+    }
+  } catch {
+    // Best-effort: continue searching remaining candidate directories.
+  }
+
+  // If the first _diag directory only had historical/unreadable logs, keep searching later
+  // candidates until we find the log matching the current job's orchestration ID.
+  if (!matched) {
+    for (const currentDir of getGithubDiagnosticDirCandidates()) {
+      if (visitedDirs.has(currentDir)) {
+        continue
+      }
+      try {
+        const files = fs.readdirSync(currentDir, {withFileTypes: true})
+        const potentialLogs = files
+          .filter((file) => file.isFile() && file.name.startsWith('Worker_') && file.name.endsWith('.log'))
+          .map((file) => file.name)
+        if (potentialLogs.length > 0 && scanDir(currentDir, potentialLogs, false)) {
+          break
+        }
+      } catch {
+        // Best-effort: skip missing or unreadable candidate directories.
+      }
+    }
+  }
+
+  if (cache) {
+    cache.jobDiagMetadataResolved = true
+    cache.jobDiagMetadata = diag
+  }
+
+  return diag
+}
+
+/**
+ * Official GitHub contexts passed through `env:` (no `_diag` dependency):
+ * `DD_GITHUB_JOB_INDEX: ${{ strategy.job-index }}`, `DD_GITHUB_JOB_TOTAL: ${{ strategy.job-total }}`,
+ * `DD_GITHUB_MATRIX: ${{ toJSON(matrix) }}` and optional `DD_GITHUB_JOB_GROUP`.
+ */
+export interface GithubOfficialJobContext {
+  jobIndex?: string
+  jobTotal?: string
+  matrix?: string
+  jobGroup?: string
+}
+
+const getGithubOfficialJobContext = (): GithubOfficialJobContext => ({
+  jobIndex: process.env.DD_GITHUB_JOB_INDEX,
+  jobTotal: process.env.DD_GITHUB_JOB_TOTAL,
+  matrix: process.env.DD_GITHUB_MATRIX,
+  jobGroup: process.env.DD_GITHUB_JOB_GROUP,
+})
+
+const parseGithubSafeInteger = (value: string | undefined): number | undefined => {
+  const trimmed = value?.trim()
+  if (!trimmed || !/^\d+$/.test(trimmed)) {
+    return undefined
+  }
+  const parsed = Number(trimmed)
+
+  return Number.isSafeInteger(parsed) && parsed <= MAX_INT32 ? parsed : undefined
+}
+
+// `toJSON(matrix)` is `null` (or `{}`) outside a matrix: only a non-empty value proves a matrix leg.
+const isGithubMatrixJson = (value: string | undefined): boolean => {
+  try {
+    const parsed: unknown = JSON.parse(value ?? '')
+    if (!parsed) {
+      return false
+    }
+    if (typeof parsed === 'string') {
+      return parsed.trim() !== ''
+    }
+    if (typeof parsed === 'object') {
+      return Array.isArray(parsed) ? parsed.length > 0 : Object.keys(parsed).length > 0
+    }
+
+    return true
+  } catch {
+    return false
+  }
+}
+
+const hasOfficialGithubJobContext = (official: GithubOfficialJobContext): boolean =>
+  [official.jobIndex, official.jobTotal, official.matrix].some((v) => v !== undefined && v.trim() !== '')
+
+/**
+ * Derives job parallelization tags for GitHub Actions matrix jobs using the
+ * orchestration ID (`ACTIONS_ORCHESTRATION_ID` / `system.orchestrationId`) and
+ * runner `_diag` metadata (`strategy` + `matrix`).
+ *
+ * Orchestration ID grammar: `<planId>.<callerSegments...>.<leafJobId>.<leafLeg>`
+ * where a non-matrix caller adds 1 segment and a matrix caller adds 2 segments.
+ *
+ * Official step contexts (`official`, see `getGithubOfficialJobContext`) take precedence over `_diag`
+ * strategy/matrix when any of index/total/matrix is set.
+ *
+ * Returns an empty object for non-matrix jobs or when signals are ambiguous.
+ */
+export const deriveGithubParallelJobTags = (
+  envOrchestrationId: string | undefined,
+  diag: GithubJobDiagMetadata | undefined,
+  fallbackDisplayName?: string,
+  envGithubJob?: string,
+  official: GithubOfficialJobContext = {}
+): Record<string, string> => {
+  const officialGroup = official.jobGroup?.trim() || undefined
+  const trimmedEnvOrchId = envOrchestrationId?.trim() || undefined
+  const trustedDiag = isGithubDiagMetadataTrusted(diag, envOrchestrationId) ? diag : undefined
+  const orchId = trimmedEnvOrchId || trustedDiag?.systemOrchestrationId?.trim()
+  const parts = orchId ? orchId.split('.') : []
+  const validOrch = parts.length >= 3 && parts.every((part) => part.length > 0)
+  const orchLeg = validOrch ? parts[parts.length - 1] : undefined
+  const leafJob = validOrch ? parts[parts.length - 2] : undefined
+  const ancestors = validOrch ? parts.slice(1, -2) : []
+
+  const deriveCallerOnly = (): Record<string, string> => {
+    if (ancestors.length < 2 || !leafJob) {
+      return {}
+    }
+    // Each caller adds 1 segment (non-matrix) or 2 (matrix). Only infer when the display name gives the call depth
+    // and every caller is a matrix leg; otherwise `plan.outer.first.leaf` may be a nested non-matrix chain.
+    const displayName = trustedDiag?.jobDisplayName || fallbackDisplayName
+    const callDepth = displayName ? displayName.split(' / ').length - 1 : 0
+    if (callDepth < 1 || ancestors.length !== 2 * callDepth) {
+      return {}
+    }
+    const group = officialGroup || [...ancestors.slice(0, -1), leafJob].join('.')
+
+    return {
+      [CI_JOB_GROUP]: group,
+      [CI_JOB_PARALLEL_TYPE]: 'matrix',
+    }
+  }
+
+  const hasOfficial = hasOfficialGithubJobContext(official)
+  const officialTotal = parseGithubSafeInteger(official.jobTotal)
+  const source: GithubJobDiagMetadata | undefined = hasOfficial
+    ? {
+        strategy: {jobIndex: parseGithubSafeInteger(official.jobIndex), jobTotal: officialTotal},
+        hasMatrix: isGithubMatrixJson(official.matrix),
+        systemGithubJob: envGithubJob?.trim() || undefined,
+      }
+    : trustedDiag !== undefined && (trustedDiag.strategy !== undefined || trustedDiag.hasMatrix)
+      ? trustedDiag
+      : undefined
+
+  const orchGroup = validOrch ? parts.slice(1, -1).join('.') : undefined
+
+  if (source) {
+    const total = source.strategy?.jobTotal
+    const index = source.strategy?.jobIndex
+    const isMatrix = source.hasMatrix || (typeof total === 'number' && Number.isSafeInteger(total) && total > 1)
+    if (!isMatrix) {
+      return orchLeg === '__default' ? deriveCallerOnly() : {}
+    }
+    const group = officialGroup || orchGroup || source.systemGithubJob
+    if (!group) {
+      return {}
+    }
+    const tags: Record<string, string> = {
+      [CI_JOB_GROUP]: group,
+      [CI_JOB_PARALLEL_TYPE]: 'matrix',
+    }
+    if (
+      typeof index === 'number' &&
+      typeof total === 'number' &&
+      Number.isSafeInteger(index) &&
+      Number.isSafeInteger(total) &&
+      index >= 0 &&
+      total >= 1 &&
+      total <= MAX_INT32 &&
+      index < total
+    ) {
+      tags[CI_JOB_PARALLEL_NODE_INDEX] = String(index + 1)
+      tags[CI_JOB_PARALLEL_NODE_TOTAL] = String(total)
+    }
+
+    return tags
+  }
+
+  // No readable _diag strategy/matrix (e.g. container job): use ACTIONS_ORCHESTRATION_ID for group only.
+  if (!orchGroup) {
+    return {}
+  }
+  if (orchLeg === '__default') {
+    return deriveCallerOnly()
+  }
+
+  return {
+    [CI_JOB_GROUP]: officialGroup || orchGroup,
+    [CI_JOB_PARALLEL_TYPE]: 'matrix',
+  }
+}
+
+/**
+ * Best-effort automatic parallelization tags for GitHub Actions job spans.
+ * Reuses the per-execution `GithubLogCache` when provided so `_diag` is read at most once.
+ */
+export const getGithubParallelJobTags = (context: BaseContext, cache?: GithubLogCache): Record<string, string> => {
+  try {
+    if (getCIProvider() !== CI_ENGINES.GITHUB) {
+      return {}
+    }
+
+    const official = getGithubOfficialJobContext()
+    let diag = cache?.jobDiagMetadata
+    if (!hasOfficialGithubJobContext(official)) {
+      try {
+        diag = getGithubJobDiagMetadata(context, cache)
+      } catch {
+        // Best-effort: still allow ACTIONS_ORCHESTRATION_ID fallback when _diag is unreadable.
+      }
+    }
+
+    return deriveGithubParallelJobTags(
+      process.env.ACTIONS_ORCHESTRATION_ID,
+      diag,
+      process.env[envDDGithubJobName],
+      process.env.GITHUB_JOB,
+      official
+    )
+  } catch {
+    return {}
+  }
+}
+
+export const getGithubJobIDFromLogs = (context: BaseContext, cache?: GithubLogCache): string | undefined => {
   if (!shouldGetGithubJobID()) {
     return
   }
 
   context.stdout.write('Determining GitHub job ID\n')
 
-  const result = getGithubWorkerLogFiles(context)
-  if (!result) {
-    return
-  }
-  const [foundDiagDir, workerLogFiles] = result
-
-  const jobID = getGithubJobAttributeFromLogFiles(context, foundDiagDir, workerLogFiles, githubJodIDRegex)
+  const diag = getGithubJobDiagMetadata(context, cache)
+  const jobID = isGithubDiagMetadataTrusted(diag, process.env.ACTIONS_ORCHESTRATION_ID) ? diag?.checkRunId : undefined
 
   if (!jobID) {
     context.stderr.write(`${chalk.yellow.bold('[WARNING]')} could not find "jobID" attribute in GitHub diagnostic logs`)

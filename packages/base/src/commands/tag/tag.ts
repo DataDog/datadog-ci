@@ -7,13 +7,40 @@ import {BaseCommand} from '../..'
 import {FIPS_ENV_VAR, FIPS_IGNORE_ERROR_ENV_VAR} from '../../constants'
 import {getDatadogSite} from '../../helpers/api'
 import {apiKeyAuth} from '../../helpers/auth'
-import {getCIEnv, parseLevels, processLevels} from '../../helpers/ci'
+import {
+  CI_ENGINES,
+  CI_LEVELS,
+  getCIEnv,
+  getCIProvider,
+  getGithubParallelJobTags,
+  LEVEL_TO_NUMBER,
+  parseLevels,
+  processLevels,
+} from '../../helpers/ci'
 import {toBoolean} from '../../helpers/env'
 import {enableFips} from '../../helpers/fips'
 import {datadogRoute} from '../../helpers/request/datadog-route'
 import {retryRequest} from '../../helpers/retry'
-import {parseTags, parseTagsFile} from '../../helpers/tags'
+import {
+  CI_JOB_GROUP,
+  CI_JOB_PARALLEL_NODE_INDEX,
+  CI_JOB_PARALLEL_NODE_TOTAL,
+  parseTags,
+  parseTagsFile,
+} from '../../helpers/tags'
 import {getApiHostForSite, getRequestBuilder} from '../../helpers/utils'
+
+const MAX_INT32 = 2147483647
+
+const parsePositiveInt32 = (value: string | undefined): number | undefined => {
+  const trimmed = value?.trim()
+  if (!trimmed || !/^[1-9]\d*$/.test(trimmed)) {
+    return undefined
+  }
+  const parsed = Number(trimmed)
+
+  return Number.isSafeInteger(parsed) && parsed <= MAX_INT32 ? parsed : undefined
+}
 
 export class TagCommand extends BaseCommand {
   public static paths = [['tag']]
@@ -108,12 +135,11 @@ export class TagCommand extends BaseCommand {
       ...tagsFromFile,
     }
 
-    if (Object.keys(tags).length === 0) {
-      this.context.stderr.write(
-        `${chalk.red.bold(
-          '[ERROR]'
-        )} DD_TAGS environment variable, --tags or --tags-file command line argument is required\n`
-      )
+    const missingTagsError = 'DD_TAGS environment variable, --tags or --tags-file command line argument is required'
+    // `--level job` alone on GitHub Actions may rely on automatic matrix tags; it still fails below if none are derived.
+    const jobOnly = levels.length === 1 && levels[0] === CI_LEVELS.JOB && getCIProvider() === CI_ENGINES.GITHUB
+    if (Object.keys(tags).length === 0 && !jobOnly) {
+      this.context.stderr.write(`${chalk.red.bold('[ERROR]')} ${missingTagsError}\n`)
 
       return 1
     }
@@ -122,9 +148,40 @@ export class TagCommand extends BaseCommand {
       const {provider, ciEnv} = getCIEnv()
 
       // The same tag set is sent to each requested level (one request per level).
-      const anyFailed = await processLevels(this.context, levels, ciEnv, (levelEnv, levelNumber) =>
-        this.sendTags(levelEnv, levelNumber, provider, tags)
-      )
+      // For GitHub Actions job spans, auto-derived matrix parallelization tags are
+      // added as defaults; explicit user tags take precedence for any overlapping key.
+      const anyFailed = await processLevels(this.context, levels, ciEnv, (levelEnv, levelNumber, cache) => {
+        let levelTags = tags
+        if (levelNumber === LEVEL_TO_NUMBER[CI_LEVELS.JOB]) {
+          const autoTags = getGithubParallelJobTags(this.context, cache)
+          // Automatic positions belong to the automatic group: drop them when an explicit group differs.
+          if (tags[CI_JOB_GROUP] !== undefined && tags[CI_JOB_GROUP] !== autoTags[CI_JOB_GROUP]) {
+            delete autoTags[CI_JOB_PARALLEL_NODE_INDEX]
+            delete autoTags[CI_JOB_PARALLEL_NODE_TOTAL]
+          }
+          // Keep the merged position valid when only index or only total is overridden explicitly:
+          // preserve the explicit value and drop the incompatible automatic counterpart.
+          const hasExplicitIndex = tags[CI_JOB_PARALLEL_NODE_INDEX] !== undefined
+          const hasExplicitTotal = tags[CI_JOB_PARALLEL_NODE_TOTAL] !== undefined
+          if (hasExplicitIndex !== hasExplicitTotal) {
+            const mergedIndex = parsePositiveInt32(
+              hasExplicitIndex ? tags[CI_JOB_PARALLEL_NODE_INDEX] : autoTags[CI_JOB_PARALLEL_NODE_INDEX]
+            )
+            const mergedTotal = parsePositiveInt32(
+              hasExplicitTotal ? tags[CI_JOB_PARALLEL_NODE_TOTAL] : autoTags[CI_JOB_PARALLEL_NODE_TOTAL]
+            )
+            if (mergedIndex === undefined || mergedTotal === undefined || mergedIndex > mergedTotal) {
+              delete autoTags[hasExplicitIndex ? CI_JOB_PARALLEL_NODE_TOTAL : CI_JOB_PARALLEL_NODE_INDEX]
+            }
+          }
+          levelTags = {...autoTags, ...tags}
+        }
+        if (Object.keys(levelTags).length === 0) {
+          throw new Error(missingTagsError)
+        }
+
+        return this.sendTags(levelEnv, levelNumber, provider, levelTags)
+      })
 
       if (anyFailed && this.noFail) {
         this.context.stderr.write(

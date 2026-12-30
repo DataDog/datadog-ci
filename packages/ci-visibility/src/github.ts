@@ -6,22 +6,63 @@ import type {Environment, GithubContext} from './types'
 interface WorkerMetadata {
   jobName?: string
   jobId?: string
+  rawJobId?: string
+  trusted?: boolean
   steps: {contextName?: string}[]
 }
 
 const compact = (values: Record<string, string | undefined>): Record<string, string> =>
   Object.fromEntries(Object.entries(values).filter((entry): entry is [string, string] => !!entry[1]))
 
-/** Read only the requested JSON array, respecting brackets inside quoted strings. */
-const readSteps = (content: string): WorkerMetadata['steps'] => {
-  const jobMessage = content.indexOf('Job message:')
-  if (jobMessage < 0) {
-    return []
+// Match the CLI and the canonical positive int64 range accepted by the job tag API (no leading zeros).
+const checkRunId = (value: unknown): string | undefined => {
+  if (typeof value === 'number') {
+    return Number.isSafeInteger(value) && value > 0 ? String(value) : undefined
   }
-  const key = content.indexOf('"steps"', jobMessage)
-  const start = key < 0 ? -1 : content.indexOf('[', key)
+  if (typeof value !== 'string') {
+    return undefined
+  }
+  const trimmed = value.trim()
+  if (!/^[1-9]\d{0,18}$/.test(trimmed)) {
+    return undefined
+  }
+  const id = BigInt(trimmed)
+
+  return id <= 9223372036854775807n ? trimmed : undefined
+}
+
+const readCheckRunId = (job: unknown): string | undefined => {
+  if (!job || typeof job !== 'object') {
+    return undefined
+  }
+  const entries = 'd' in job && Array.isArray(job.d) ? (job.d as {k?: unknown; v?: unknown}[]) : undefined
+  const raw = entries
+    ? entries.find((entry) => entry?.k === 'check_run_id')?.v
+    : 'check_run_id' in job
+      ? job.check_run_id
+      : undefined
+  const value =
+    raw && typeof raw === 'object'
+      ? 'n' in raw && typeof raw.n === 'number' && Number.isFinite(raw.n)
+        ? raw.n
+        : 's' in raw
+          ? raw.s
+          : undefined
+      : raw
+
+  return checkRunId(value)
+}
+
+interface ParsedWorkerMetadata extends WorkerMetadata {
+  trusted: boolean
+}
+
+// Isolate the job message from the surrounding log, respecting braces in JSON strings.
+const readJobMessage = (content: string, env: Environment): ParsedWorkerMetadata | undefined => {
+  const jobMessage = content.indexOf('Job message:')
+  const start = jobMessage < 0 ? -1 : content.indexOf('{', jobMessage)
   if (start < 0) {
-    return []
+    return undefined
   }
   let depth = 0
   let quoted = false
@@ -38,13 +79,19 @@ const readSteps = (content: string): WorkerMetadata['steps'] => {
       }
     } else if (character === '"') {
       quoted = true
-    } else if (character === '[') {
+    } else if (character === '{') {
       depth++
-    } else if (character === ']' && --depth === 0) {
-      const steps: unknown = JSON.parse(content.slice(start, i + 1))
-
-      return Array.isArray(steps)
-        ? (steps as unknown[]).map((step) => {
+    } else if (character === '}' && --depth === 0) {
+      const message = JSON.parse(content.slice(start, i + 1)) as {
+        jobDisplayName?: unknown
+        contextData?: {job?: unknown}
+        variables?: Record<string, {value?: unknown; isSecret?: boolean}>
+        steps?: unknown
+      }
+      const jobName =
+        typeof message.jobDisplayName === 'string' && message.jobDisplayName ? message.jobDisplayName : undefined
+      const steps = Array.isArray(message.steps)
+        ? (message.steps as unknown[]).map((step) => {
             if (typeof step !== 'object' || !step || !('contextName' in step) || typeof step.contextName !== 'string') {
               return {}
             }
@@ -52,10 +99,28 @@ const readSteps = (content: string): WorkerMetadata['steps'] => {
             return {contextName: step.contextName}
           })
         : []
+
+      const orchestration = env.ACTIONS_ORCHESTRATION_ID?.trim()
+      const identity = message.variables?.['system.orchestrationId']
+      const identityValue = typeof identity?.value === 'string' ? identity.value.trim() : undefined
+      const trusted = Boolean(orchestration && !identity?.isSecret && identityValue === orchestration)
+      const rawJobId = readCheckRunId(message.contextData?.job)
+      const jobId = trusted ? rawJobId : undefined
+      if (!jobName && !jobId && steps.length === 0) {
+        return undefined
+      }
+
+      return {
+        jobName,
+        jobId,
+        rawJobId,
+        steps,
+        trusted,
+      }
     }
   }
 
-  return []
+  return undefined
 }
 
 export const diagnosticRoots = (env: Environment): string[] => {
@@ -95,7 +160,9 @@ const diagnosticDirectories = (root: string, depth = 2): string[] => {
 // Keep worker-log resolution aligned with base/src/helpers/ci.ts.
 // Shared fixtures in base/src/helpers/__tests__/ci-visibility-parity.test.ts compare both implementations.
 const workerMetadata = (env: Environment): WorkerMetadata => {
+  const orchestration = env.ACTIONS_ORCHESTRATION_ID?.trim()
   const seen = new Set<string>()
+  let fallback: WorkerMetadata | undefined
   for (const root of diagnosticRoots(env)) {
     const logs: string[] = []
     for (const directory of new Set(diagnosticDirectories(root))) {
@@ -118,22 +185,28 @@ const workerMetadata = (env: Environment): WorkerMetadata => {
       try {
         const content = readFileSync(file, 'utf8')
         if (
-          env.ACTIONS_ORCHESTRATION_ID &&
-          (!content.includes('"system.orchestrationId"') ||
-            !content.includes(JSON.stringify(env.ACTIONS_ORCHESTRATION_ID)))
+          orchestration &&
+          (!content.includes('"system.orchestrationId"') || !content.includes(JSON.stringify(orchestration)))
         ) {
           continue
         }
-        const encodedName = content.match(/"jobDisplayName":\s*"((?:[^"\\]|\\.)*)"/)?.[1]
-        const steps = readSteps(content)
-        if (!encodedName) {
+        const metadata = readJobMessage(content, env)
+        if (!metadata) {
           continue
         }
-
-        return {
-          jobName: JSON.parse(`"${encodedName}"`) as string,
-          jobId: content.match(/"job":\s*{[\s\S]*?"v"\s*:\s*(\d+)(?:\.0)?/)?.[1],
-          steps,
+        if (!orchestration || metadata.trusted) {
+          return {
+            jobName: metadata.jobName,
+            jobId: metadata.jobId,
+            rawJobId: metadata.rawJobId,
+            trusted: metadata.trusted,
+            steps: metadata.steps,
+          }
+        }
+        // Keep scanning for a log whose parsed system.orchestrationId actually matches rather than
+        // returning immediately on a false-positive substring hit.
+        if (!fallback && metadata.jobName) {
+          fallback = {jobName: metadata.jobName, rawJobId: metadata.rawJobId, trusted: false, steps: metadata.steps}
         }
       } catch {
         // A partial worker log must not prevent recording other annotations.
@@ -141,7 +214,7 @@ const workerMetadata = (env: Environment): WorkerMetadata => {
     }
   }
 
-  return {steps: []}
+  return fallback ?? {steps: []}
 }
 
 const normalizeRef = (ref = ''): string => ref.replace(/^(refs\/(heads|tags)\/|origin\/)/, '')
@@ -191,13 +264,15 @@ export const createGithubContext = (env: Environment): (() => GithubContext) => 
     const attempt = env.GITHUB_RUN_ATTEMPT || '1'
     const repository = env.GITHUB_REPOSITORY
     const jobName = env.DD_GITHUB_JOB_NAME || metadata.jobName || env.GITHUB_JOB
-    const resolvedJobId = env.JOB_CHECK_RUN_ID || metadata.jobId
-    const jobId = resolvedJobId && /^\d+$/.test(resolvedJobId) ? resolvedJobId : undefined
+    const jobId = checkRunId(env.JOB_CHECK_RUN_ID) ?? metadata.jobId
     const offset = env.ACTIONS_RUNNER_HOOK_JOB_STARTED ? 1 : 0
     const declaredIndex = metadata.steps.findIndex((step) => step.contextName === env.GITHUB_ACTION)
     const override = env.DD_GITHUB_STEP_INDEX
-    const stepIndex =
-      override && /^\d+$/.test(override) ? override : declaredIndex >= 0 ? String(declaredIndex + offset) : undefined
+    const hasExplicitStepIndex = Boolean(override && /^\d+$/.test(override))
+    const stepIndex = hasExplicitStepIndex ? override : declaredIndex >= 0 ? String(declaredIndex + offset) : undefined
+    const logVerifiedForJob = Boolean(metadata.trusted || (jobId !== undefined && metadata.rawJobId === jobId))
+    const stepIndicesTrusted = metadata.steps.length ? logVerifiedForJob : hasExplicitStepIndex
+    const currentStepTrusted = hasExplicitStepIndex || (declaredIndex >= 0 && logVerifiedForJob)
     const ciEnv = compact({
       GITHUB_SERVER_URL: server,
       GITHUB_REPOSITORY: repository,
@@ -205,6 +280,7 @@ export const createGithubContext = (env: Environment): (() => GithubContext) => 
       GITHUB_RUN_ATTEMPT: attempt,
       GITHUB_JOB: env.GITHUB_JOB,
       DD_GITHUB_JOB_NAME: jobName,
+      JOB_CHECK_RUN_ID: jobId,
       DD_GITHUB_STEP_INDEX: stepIndex,
     })
     const ref = env.GITHUB_HEAD_REF || env.GITHUB_REF || ''
@@ -216,6 +292,8 @@ export const createGithubContext = (env: Environment): (() => GithubContext) => 
         : stepIndex === undefined
           ? []
           : [Number(stepIndex)],
+      stepIndicesTrusted,
+      currentStepTrusted,
       tags: compact({
         'ci.provider.name': 'github',
         // Preserve the existing custom-span intake contract; attempts are also in _dd.ci.env_vars.

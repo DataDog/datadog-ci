@@ -57,6 +57,15 @@ export const planRequests = (records: RecordedEvent[]): {requests: UploadRequest
         if (level !== 'pipeline') {
           target.DD_GITHUB_JOB_NAME = ciEnv.DD_GITHUB_JOB_NAME
         }
+        const includeCheckRunId =
+          level === 'job' ||
+          (level === 'step' &&
+            (record.type === 'tags' && record.steps === 'all'
+              ? record.context.stepIndicesTrusted !== false
+              : record.context.currentStepTrusted !== false))
+        if (includeCheckRunId && ciEnv.JOB_CHECK_RUN_ID) {
+          target.JOB_CHECK_RUN_ID = ciEnv.JOB_CHECK_RUN_ID
+        }
         if (index !== undefined) {
           target.DD_GITHUB_STEP_INDEX = String(index)
         }

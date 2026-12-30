@@ -1,0 +1,28 @@
+[2026-01-01 00:00:01Z INFO Worker] Job message:
+ {
+  "variables": {
+    "system.github.job": {
+      "value": "get_parameters",
+      "isSecret": false
+    },
+    "system.orchestrationId": {
+      "value": "00000000-0000-0000-0000-000000000001.plainReusable.get_parameters.__default",
+      "isSecret": false
+    }
+  },
+  "jobId": "00000000-0000-0000-0000-000000000017",
+  "jobDisplayName": "plainReusable / get_parameters",
+  "jobName": "__default",
+  "contextData": {
+    "matrix": null,
+    "strategy": {
+      "t": 2,
+      "d": [
+        { "k": "fail-fast", "v": { "t": 3, "b": true } },
+        { "k": "job-index", "v": { "t": 4, "n": 0.0 } },
+        { "k": "job-total", "v": { "t": 4, "n": 1.0 } },
+        { "k": "max-parallel", "v": { "t": 4, "n": 1.0 } }
+      ]
+    }
+  }
+}

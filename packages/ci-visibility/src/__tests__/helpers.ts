@@ -20,6 +20,7 @@ export const fixture = () => {
     GITHUB_WORKFLOW: 'CI',
     GITHUB_SHA: 'abc123',
     GITHUB_REF: 'refs/heads/main',
+    ACTIONS_ORCHESTRATION_ID: 'plan.build.default',
     RUNNER_TEMP: join(root, '_work', '_temp'),
   }
   const writeLog = (name = 'Worker_20260101.log', jobName = 'Build', orchestration = 'plan.build.default') => {

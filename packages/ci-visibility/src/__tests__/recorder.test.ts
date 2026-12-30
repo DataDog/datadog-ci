@@ -581,4 +581,59 @@ describe('CI Visibility recorder', () => {
       expect(warning).not.toHaveBeenCalled()
     }
   )
+
+  test('includes JOB_CHECK_RUN_ID in job and step ci_env (tags and measures) and omits it on pipeline or when unavailable', async () => {
+    const send = vi.spyOn(request, 'httpRequest').mockResolvedValue(202)
+    const recorder = createRecorder({env: {...data.env, DD_API_KEY: 'test-key'}})
+    recorder.setTags({leg: '1'}, {levels: ['pipeline', 'job', 'step']})
+    recorder.setMeasure('duration', 42, {level: 'job'})
+    expect(await recorder.flush()).toEqual({sent: 4, failed: 0, skipped: 0})
+
+    const payloads = send.mock.calls.map(([config]) => config.data as any)
+    const pipelineTags = payloads.find(
+      (body) => body.data.type === 'ci_custom_tag' && body.data.attributes.ci_level === 0
+    )
+    const jobTags = payloads.find((body) => body.data.type === 'ci_custom_tag' && body.data.attributes.ci_level === 1)
+    const stepTags = payloads.find((body) => body.data.type === 'ci_custom_tag' && body.data.attributes.ci_level === 3)
+    const jobMeasures = payloads.find(
+      (body) => body.data.type === 'ci_custom_metric' && body.data.attributes.ci_level === 1
+    )
+
+    expect(pipelineTags.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBeUndefined()
+    expect(jobTags.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('200')
+    expect(stepTags.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('200')
+    expect(jobMeasures.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('200')
+
+    // When neither _diag nor env provides a valid check_run_id, JOB_CHECK_RUN_ID is omitted
+    send.mockClear()
+    const noDiagRecorder = createRecorder({
+      env: {...data.env, RUNNER_TEMP: undefined, HOME: undefined, DD_API_KEY: 'test-key'},
+    })
+    noDiagRecorder.setTags({leg: '1'}, {levels: ['job']})
+    expect(await noDiagRecorder.flush()).toEqual({sent: 1, failed: 0, skipped: 0})
+    const noDiagJob = (send.mock.calls[0][0].data as any).data.attributes.ci_env
+    expect(noDiagJob).not.toHaveProperty('JOB_CHECK_RUN_ID')
+
+    // Without ACTIONS_ORCHESTRATION_ID, an explicit JOB_CHECK_RUN_ID for another job must not be
+    // attached to step indices enumerated from an unverified Worker log.
+    send.mockClear()
+    const unverifiedRecorder = createRecorder({
+      env: {
+        ...data.env,
+        ACTIONS_ORCHESTRATION_ID: undefined,
+        JOB_CHECK_RUN_ID: '999',
+        DD_API_KEY: 'test-key',
+      },
+    })
+    unverifiedRecorder.setTags({leg: '1'}, {levels: ['job', 'step'], steps: 'all'})
+    await unverifiedRecorder.flush()
+    const unverifiedPayloads = send.mock.calls.map(([config]) => config.data as any)
+    const unverifiedJob = unverifiedPayloads.find((b) => b.data.attributes.ci_level === 1)
+    const unverifiedSteps = unverifiedPayloads.filter((b) => b.data.attributes.ci_level === 3)
+    expect(unverifiedJob.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBe('999')
+    expect(unverifiedSteps.length).toBeGreaterThan(0)
+    for (const stepPayload of unverifiedSteps) {
+      expect(stepPayload.data.attributes.ci_env.JOB_CHECK_RUN_ID).toBeUndefined()
+    }
+  })
 })

@@ -48,7 +48,7 @@ describe('GitHub context', () => {
   test('discovers job identity and steps, caching log contents', () => {
     const capture = createGithubContext(data.env)
     expect(capture()).toMatchObject({
-      ciEnv: {DD_GITHUB_JOB_NAME: 'Build', DD_GITHUB_STEP_INDEX: '1'},
+      ciEnv: {DD_GITHUB_JOB_NAME: 'Build', JOB_CHECK_RUN_ID: '200', DD_GITHUB_STEP_INDEX: '1'},
       tags: {'ci.job.id': '200', 'git.branch': 'main', 'ci.pipeline.id': '100'},
       stepIndices: [0, 1, 2],
     })
@@ -144,7 +144,11 @@ describe('GitHub context', () => {
       DD_GITHUB_STEP_INDEX: '7',
     })
     const context = createGithubContext(data.env)()
-    expect(context.ciEnv).toMatchObject({DD_GITHUB_JOB_NAME: 'Explicit', DD_GITHUB_STEP_INDEX: '7'})
+    expect(context.ciEnv).toMatchObject({
+      DD_GITHUB_JOB_NAME: 'Explicit',
+      JOB_CHECK_RUN_ID: '300',
+      DD_GITHUB_STEP_INDEX: '7',
+    })
     expect(context.tags).toMatchObject({
       'ci.job.id': '300',
       'ci.job.url': 'https://github.com/example/project/actions/runs/100/job/300',
@@ -161,16 +165,20 @@ describe('GitHub context', () => {
   test('uses the commit checks page when a numeric job ID is unavailable', () => {
     fs.rmSync(data.diagnostic, {recursive: true})
     const context = createGithubContext(data.env)()
+    expect(context.ciEnv.JOB_CHECK_RUN_ID).toBeUndefined()
     expect(context.tags).toMatchObject({
       'ci.job.id': 'build',
       'ci.job.url': 'https://github.com/example/project/commit/abc123/checks',
     })
   })
 
-  test('does not construct a job URL from an invalid explicit ID', () => {
+  test('does not construct a job URL from an invalid explicit ID without diagnostic data', () => {
+    fs.rmSync(data.diagnostic, {recursive: true})
     data.env.JOB_CHECK_RUN_ID = 'build'
     delete data.env.GITHUB_SHA
-    expect(createGithubContext(data.env)().tags['ci.job.url']).toBeUndefined()
+    const context = createGithubContext(data.env)()
+    expect(context.ciEnv.JOB_CHECK_RUN_ID).toBeUndefined()
+    expect(context.tags['ci.job.url']).toBeUndefined()
   })
 
   test.each([
@@ -225,5 +233,40 @@ describe('GitHub context', () => {
   test('derives Windows and macOS installation roots without a path dependency', () => {
     expect(diagnosticRoots({RUNNER_OS: 'Windows', RUNNER_TEMP: 'D:\\runner\\_work\\_temp'})).toContain('D:\\runner')
     expect(diagnosticRoots({RUNNER_OS: 'macOS', RUNNER_TEMP: '/opt/runner/_work/_temp'})).toContain('/opt/runner')
+  })
+
+  test('trims ACTIONS_ORCHESTRATION_ID, skips false-positive substring logs, and handles {n: null, s} check_run_id', () => {
+    writeFileSync(
+      join(data.diagnostic, 'Worker_20260402-000000-utc.log'),
+      `Job message: ${JSON.stringify({
+        jobDisplayName: 'Other Job',
+        variables: {'system.orchestrationId': {value: 'plan.other.__default', isSecret: false}},
+        contextData: {job: {d: [{k: 'check_run_id', v: 999}]}},
+        steps: [{contextName: 'other_step'}],
+      })}\noutput mentions "plan.build.default"`
+    )
+    writeFileSync(
+      join(data.diagnostic, 'Worker_20260401-000000-utc.log'),
+      `Job message: ${JSON.stringify({
+        jobDisplayName: 'Build (ubuntu)',
+        variables: {'system.orchestrationId': {value: 'plan.build.default', isSecret: false}},
+        contextData: {job: {d: [{k: 'check_run_id', v: JSON.parse('{"t":0,"n":null,"s":"200"}')}]}},
+        steps: [{contextName: 'run_tests'}],
+      })}`
+    )
+    data.env.ACTIONS_ORCHESTRATION_ID = ' plan.build.default '
+    data.env.GITHUB_ACTION = 'run_tests'
+    const context = createGithubContext(data.env)()
+    expect(context.ciEnv.DD_GITHUB_JOB_NAME).toBe('Build (ubuntu)')
+    expect(context.ciEnv.JOB_CHECK_RUN_ID).toBe('200')
+    expect(context.ciEnv.DD_GITHUB_STEP_INDEX).toBe('0')
+  })
+
+  test('rejects leading-zero JOB_CHECK_RUN_ID and trims valid whitespace-padded IDs', () => {
+    data.env.JOB_CHECK_RUN_ID = '00123'
+    expect(createGithubContext(data.env)().ciEnv.JOB_CHECK_RUN_ID).toBe('200')
+
+    data.env.JOB_CHECK_RUN_ID = ' 456\n'
+    expect(createGithubContext(data.env)().ciEnv.JOB_CHECK_RUN_ID).toBe('456')
   })
 })
